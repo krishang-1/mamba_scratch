@@ -125,3 +125,115 @@ Chunk sweep at L=4096 (median of 3, [min, max] in `notes/bench_cpu_scan.json`): 
 (the repeat spreads overlap; the same L=4096, chunk-64 configuration gave 0.63 s in the first table and 0.57 s in the sweep).
 64 is kept as the default because it is the lowest median, not because it is shown to be best. The ratios above are single
 runs of 3 repeats without a confidence interval. CPU only; the best chunk on a T4 is not known.
+
+## 3. The GPU kernel (`mamba/ssm_triton.py`, backend `"kernel"`)
+
+### 3.1 Design
+
+One lane is a (batch, channel) pair with its $n$ states. A Triton program owns one batch element and 16 channels, holds their
+$(16\times n)$ state tile in registers and steps through time; $\bar A$, $\bar B$ and $C^\top h$ are formed in registers, so no tensor of
+size $l\cdot d\cdot n$ is ever written to global memory. Forward stores the state at every $K$-th step. Backward visits chunks last to first, recomputes
+the chunk's states into a per-program scratch of $K\times16\times n$ floats (Triton has no per-thread indexable array, so this is global memory; its total size is
+$b\,d\,K\,n\cdot4$ bytes, 4 MiB at the benchmark shape, independent of $l$), then runs $\lambda$ backwards exactly as in ง2.2. The algorithm was written
+first as plain per-lane Python loops (`mamba/ssm_lanes.py`) and checked in fp64 against the reference to 1e-10 (18 planted bugs, 0 survivors).
+$dB$ and $dC$ sum over channels, which sit in different programs, so they are accumulated with `atomic_add`: the order of additions varies from run to run, so their last bits are not reproducible;
+everything else (including $dA$, $dD$, which use per-program partials reduced by torch) is bit-reproducible, and a test checks exactly that split on the GPU.
+Partials for $dB$, $dC$ instead would need $b\,l\lceil d/16\rceil n$ floats (about 0.5 GB at $b=8$, $l=16384$, $d=1024$, $n=16$): the $l$-sized traffic the kernel exists to avoid.
+Inputs may be fp16; state, $\Delta$, $\bar A$ and all accumulators are fp32. The layout is $(b,l,d)$; a length-last layout and the cost of transposes were **not measured**.
+
+### 3.2 What was run, and where
+
+All GPU evidence is from **one machine type**: a Kaggle Tesla T4 (sm_75, 15 GB, driver 580.178.04), `cuda:0`, Triton 3.6.0, PyTorch 2.11.0+cu130, Python 3.13.16.
+Nothing is known about other GPUs, Triton versions or devices. The kernel was never executed before its first T4 run: a Triton CPU interpreter could not be installed in the sandbox.
+Raw results are in `results/`.
+
+- Environment check (Job A): Triton compiles and runs loop-carried recurrences (fp32 and fp16 inputs) correctly on sm_75, despite its README listing 8.0+; `nvcc` 13.0 present; a `load_inline` CUDA extension builds.
+- Correctness (Job B, final tree): `tests/test_ssm_kernel.py`, 153 passed, 1 skipped (the test of the CPU error message, which cannot run where a GPU exists).
+  It covers $n\in\{1,3,4,5,12,16,24,48,64,100,128,256\}$ (power-of-two and padded tiles, 1, 2 and 4 warps), $l\in\{1,7,64,65,200\}$, both discretisations,
+  fp32 to 1e-5 against the reference on the same device, fp16 inputs with an fp32 state to 1e-3 (outputs and all gradients), fp16 $x$ with fp32 $\Delta$ as under autocast,
+  $d=512$ (32 programs sharing the atomics) to 1e-4, extreme $\Delta$, non-contiguous inputs, chunk sizes 1, 5, 16 and longer than $l$, a `MambaLM` forward/backward, and the reproducibility split above.
+  The machine has two T4s; the test with all tensors on `cuda:1` while `cuda:0` is current ran and passed.
+- Bugs planted in the kernel (Job C): 32 planted one at a time, 28 caught, 4 survived. Survivors, by hand: removing either `debug_barrier` (the scratch store and load use identical index layouts, so each thread
+  reads what it wrote; the barriers are defensive and their necessity is **not demonstrated**); removing the mask on the `dB` atomic (it adds exact zeros from padded lanes; the only effect is an out-of-bounds atomic at the very end of the buffer, invisible to value checks; the mask is kept);
+  returning `dh0` in fp32 instead of the input's dtype (autograd casts it back, so unobservable).
+
+### 3.3 Benchmark (T4, fp32, forward + backward, b=2, d=512, n=16, default chunk 64)
+
+`scripts/bench_scan.py`; median over 10 repeats (3 for the reference) with min and max, after one warm-up, `cuda.synchronize()` around each call, peak memory reset per case.
+"Peak memory above inputs" is the peak allocation minus what the input tensors occupy, so it includes the outputs and gradients, which are $(b,l,d)$ tensors in every backend.
+The reference is not run beyond $L=4096$ (it takes seconds per call; this is a time choice, no out-of-memory occurred).
+
+| L | reference (ms) | fast (ms) | kernel (ms) | kernel vs fast | peak MiB: ref / fast / kernel |
+|---|---|---|---|---|---|
+| 256 | 182.3 | 25.3 | 1.32 | 19x | 52 / 48 / 9 |
+| 1024 | 639.0 | 87.8 | 3.67 | 24x | 208 / 58 / 22 |
+| 4096 | 3506 | 353.3 | 12.96 | 27x | 833 / 113 / 73 |
+| 16384 | not run | 1425 | 50.88 | 28x | - / 320 / 280 |
+
+(Full table with min/max in `results/t4_bench_scan.json`, plot in `results/t4_bench_scan.png`.) Caveats: one shape and one dtype; the grid is only
+$b\cdot d/16 = 64$ one-warp programs on a 40-SM T4, so the kernel is latency-bound and the ratios hold for this under-filled shape only; timings include Python and autograd overhead.
+The kernel's time is linear in $L$ (sequential in time inside a program). At $L=16384$ the kernel's peak is dominated by the $(b,l,d)$ tensors (outputs, gradients), not by anything $l\cdot d\cdot n$:
+the memory advantage over the fast scan is real at short and medium $L$ (73 vs 113 MiB at 4096) and small at 16384 (280 vs 320 MiB).
+
+## 4. Mamba-2: state-space duality, reference forms (`mamba/ssd_ref.py`)
+
+Reference only: three forms of one layer on CPU, tested to agree. No performance claim of any kind is made for it.
+
+### 4.1 The layer
+
+Mamba-2 restricts $A$ to a scalar per head, $A_t = a_t I$ with $a_t = e^{\Delta_t A_h}\in(0,1]$. Per head (width $p$) with state size $n$:
+
+$$H_t = a_t H_{t-1} + B_t \tilde x_t^\top,\quad y_t = C_t^\top H_t + D x_t,\qquad \tilde x_t = \Delta_t x_t,\quad H_t\in\mathbb R^{n\times p}.$$
+
+($\tilde x = \Delta x$ is the simplified $\bar B = \Delta B$ of ยง1.2.) Here $B_t, C_t\in\mathbb R^n$ are shared by all heads (one group).
+With $A$ constant over the $n$ states and over the $p$ channels of a head, this is exactly a selective scan with $d = h\cdot p$
+channels: `test_recurrent_equals_the_repos_selective_scan` checks that against `ssm_ref.py`.
+
+### 4.2 Quadratic form
+
+Unrolling gives $H_t = \sum_{s\le t} (a_{s+1}\cdots a_t) B_s\tilde x_s^\top + (a_1\cdots a_t)H_0$. With $S_t=\sum_{r\le t}\log a_r$:
+
+$$y = \big(M \circ (C B^\top)\big)\tilde x + Dx,\qquad M_{ts} = e^{S_t - S_s}\ (s\le t),\ 0\text{ otherwise}.$$
+
+This is masked attention whose scores are $C_t\cdot B_s$ and whose mask is the decay. $M$ is 1-semiseparable: every block strictly
+below the diagonal equals $e^{S_t}e^{-S_s}$, rank 1 (tested with `matrix_rank`), although $M$ as a whole has full rank.
+The code forms $S_t-S_s$ first (always $\le 0$ where kept) and only then exponentiates; $e^{-S_s}$ alone would overflow.
+
+### 4.3 Chunked form
+
+Chunks of $Q$ steps: inside a chunk use the quadratic form (cost $Q^2$, no state needed); between chunks only the $n\times p$ state moves,
+$H_c = e^{S_{c,\mathrm{end}}} H_{c-1} + \sum_{s\in c} e^{S_{c,\mathrm{end}}-S_s} B_s\tilde x_s^\top$ (with $S$ measured from the chunk start), and chunk $c$'s output adds
+$e^{S_t}C_t^\top H_{c-1}$. $Q=1$ is the recurrence, $Q\ge l$ is the quadratic form.
+
+### 4.4 Checks
+
+All three forms agree to 1e-10 in fp64 (outputs and final state, with and without $H_0$, chunk sizes 1, 2, 5, 8, 23 and 100 on $l=23$, so
+divisors, non-divisors and chunk > length), `gradcheck` passes for the chunked form, it is causal, and in fp32 at $l=1024$ with decay down to
+$\sim e^{-10^4}$ the chunked form stays finite and within 1e-4 of the fp64 recurrence. Bugs planted one at a time (`notes/plant_ssd.py`): 16 planted, 0 survivors.
+Not done: multiple groups for $B, C$, the paper's other parametrisations, a GPU implementation, any timing.
+
+## 5. Training-step throughput and generation cost on the T4 (Jobs D and E)
+
+One Kaggle T4, fp16 autocast + GradScaler, AdamW step included, median of 8 steps after 3 warm-up steps, single run per cell (`scripts/bench_train_step.py`,
+raw data `results/t4_bench_train_step*.json`). Parameter counts are matched to within 3% (transformer = SwiGLU width chosen to match). These measure speed, not quality.
+
+| preset (batch x L) | Mamba, kernel | transformer | Mamba, PyTorch fast scan |
+|---|---|---|---|
+| induction heads (8 x 256) | 8.4 ms | 8.9 ms | 48 ms |
+| induction heads (64 x 256) | 13.4 ms | 10.2 ms | 351 ms |
+| selective copy (64 x 512) | 25.7 ms | 18.9 ms | 679 ms |
+| selective copy (16 x 4096) | 63.8 ms | 71.8 ms | 1419 ms |
+| selective copy (64 x 4096) | 199 ms | 283 ms | 6018 ms |
+| MQAR (64 x 256) | 12.6 ms | 9.9 ms | 341 ms |
+| LM d=256, 4 layers, vocab 4096 (32 x 512) | 118 ms | 88 ms | 2996 ms |
+
+So at these small sizes the kernel is on par with an SDPA transformer (slower at short L, faster at L=4096) and 20-30x faster than the PyTorch scan.
+No claim is made beyond this machine, these sizes and eager PyTorch.
+
+Single-token generation (eager, batch 1, d=256, 4 layers, fp32, 50 steps, `scripts/bench_generate.py`): Mamba 2.93-2.95 ms/token at every context from 256 to 16384
+with a fixed 152 KiB of state; the transformer with a KV cache goes from 4.25 ms (context 256) to 13.4 ms (16384), its cache from 2 MiB to 128 MiB.
+At this size the Mamba figure is dominated by launch overhead (it does not move at all), so it says nothing about large models or about CUDA-graph inference.
+
+Training path check (Job D): a 300-step fp16-AMP run on a tiny Selective Copying task (L=64) ran without skipped steps (loss scale stayed at 65536, finite gradients), and the kernel and fast backends gave
+the same loss at every logged step to 3 digits (e.g. 1.8324 at step 50). In that run the transformer learned (token accuracy 0.55, chance 0.17) and Mamba stayed at chance (0.18) after 300 steps;
+this is an under-training/difficulty observation of a smoke run, not a result, and was not investigated further.

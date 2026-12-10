@@ -63,3 +63,33 @@
   (fp32, and fp16 inputs with fp32 state) compile and match PyTorch (rel err 4e-8), a trivial `load_inline` CUDA extension builds,
   the repo's test suite passes there, and the PyTorch fast scan matches the reference on cuda.
 - **Decision: Triton.** Not shown: that tl.associative_scan, atomics or the full backward work on sm_75 (not tried).
+
+## 2026-12-11: Stage 3 (kernel), Stage 4 (experiment code), Stage 6 (SSD reference)
+
+- Kernel route: Triton, backend `"kernel"` (`mamba/ssm_triton.py`); algorithm specified first on CPU in `mamba/ssm_lanes.py` (fp64, 18 planted bugs, 0 survivors).
+- Kernel design choices: one program = one batch element x 16 channels, state tile in registers; per-program scratch for the recomputed
+  chunk states (Triton has no indexable per-thread array); dB, dC via `atomic_add` (run-to-run variation in their last bits), dA, dD via per-program partials.
+  Layout stays (b, l, d); transposes and a length-last layout were **not** measured.
+- T4 results: see "T4 runs" below and `results/`.
+- Stage 4: `mamba/baseline.py` (transformer), `mamba/data.py` (Selective Copying, Induction Heads, MQAR, byte-level text, optional BPE),
+  `mamba/train.py`, `mamba/eval.py`, ablation switches in `MambaConfig` (selective delta/B/C, conv on/off; d_state, delta range, b_disc already existed),
+  `scripts/stats.py`, `scripts/bench_generate.py`, `scripts/bench_train_step.py`, `scripts/smoke_cpu.py`. Task formats are our reading of the papers; details
+  that the papers do not fix are marked "unconfirmed" in `data.py`. CPU smoke runs only show the pipeline works.
+- Stage 6: `mamba/ssd_ref.py`, recurrent / quadratic / chunked forms of the Mamba-2 layer, tested equal in fp64, 16 planted bugs, 0 survivors. Reference only.
+- Fixed non-selective B = 1 and C ~ N(0, 1/n) at init for the ablation switches: our choice, not the paper's.
+- The `pip install` of a Triton CPU interpreter into `.venv` was refused by the sandbox, so the kernel was never run before the T4.
+
+### T4 runs (Kaggle, private kernels, one Tesla T4 each; Triton 3.6.0, torch 2.11.0+cu130)
+| job | what | result |
+|---|---|---|
+| A | environment; Triton and CUDA-extension smoke; fast scan on cuda | all ok; Triton works on sm_75 |
+| B | kernel tests + scan benchmark, final tree | 153 passed, 1 skipped; kernel 25-28x faster than the PyTorch scan at L >= 1024 (b=2, d=512, n=16) |
+| C | 32 planted kernel bugs | 28 caught, 4 survived (2 barrier removals: not detectable; unmasked atomic: adds zeros; dh0 dtype: autograd re-casts) |
+| D | full suite, AMP smoke training, throughput, generation | suite: only a too-tight golden test failed (fixed, see below); training path ran; throughput and generation tables in REPORT section 5 |
+| E | throughput for the remaining presets | in REPORT section 5 and `notes/EXPERIMENT_PLAN.md` (not committed) |
+- The BPE round-trip test failed on the first Kaggle run (no byte-level decoder), a bug predicted by review; fixed, passes on Kaggle in Job D.
+- A golden-value test I wrote (sum of all parameters at seed 5, 1e-9) failed on Kaggle: torch builds differ in the last bits of exp/log/normal. Replaced by a golden sum over
+  the uniformly initialised weights only, still 1e-9 (no tolerance was loosened).
+- GPU use: scripts ran 28.2 min in total over 7 jobs (sum of the scripts' own timers); with session start-up this is at most about 45 min (estimate), against the 2 h limit.
+- Planted-bug totals: scan 38 (0 survivors), lane spec 18 (0), kernel 32 (4 survivors, classified), Stage 4 code 31 (0, 2 equivalent mutants discarded), SSD 16 (0).
+- Stage 5: costed plan in `notes/EXPERIMENT_PLAN.md` (git-ignored, as CLAUDE.md requires for notes/). Nothing in it has been run as an experiment.

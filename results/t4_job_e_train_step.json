@@ -1,0 +1,26 @@
+{
+ "environment": {
+  "status": "ok",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "cuda_available": true,
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "capability": [
+   7,
+   5
+  ],
+  "smem_per_block_optin_kb": 64,
+  "triton": "3.6.0",
+  "nvidia_smi": "Tesla T4, 580.178.04, 15360 MiB\nTesla T4, 580.178.04, 15360 MiB",
+  "seconds": 7.16
+ },
+ "train_step_throughput": {
+  "status": "ok",
+  "returncode": 0,
+  "tail": "57000003122, 'peak_MiB': 200.76904296875, 'last_loss': 4.097625255584717, 'finite': True, 'tokens_per_s': 1301220.5693550848}\n{'preset': 'mqar_L256', 'model': 'mamba/fast', 'batch': 64, 'seq_len': 256, 'tokens_per_step': 16384, 'params': 69632, 'median_s': 0.3411096330000021, 'min_s': 0.34072588699999073, 'max_s': 0.3413238629999853, 'peak_MiB': 532.2373046875, 'last_loss': 4.097624778747559, 'finite': True, 'tokens_per_s': 48031.47848949754}\n{'preset': 'mqar_L256', 'model': 'transformer', 'batch': 64, 'seq_len': 256, 'tokens_per_step': 16384, 'params': 71040, 'median_s': 0.009910894499995493, 'min_s': 0.009759236000007832, 'max_s': 0.010752676000009842, 'peak_MiB': 135.0576171875, 'last_loss': 4.145277976989746, 'finite': True, 'tokens_per_s': 1653130.3001971669}\n{'preset': 'mqar_L512', 'model': 'mamba/kernel', 'batch': 32, 'seq_len': 512, 'tokens_per_step': 16384, 'params': 73728, 'median_s': 0.013744852000002084, 'min_s': 0.01348004400000491, 'max_s': 0.01384700799999905, 'peak_MiB': 189.46337890625, 'last_loss': 4.760861396789551, 'finite': True, 'tokens_per_s': 1192009.9248793307}\n{'preset': 'mqar_L512', 'model': 'mamba/fast', 'batch': 32, 'seq_len': 512, 'tokens_per_step': 16384, 'params': 73728, 'median_s': 0.34190069500000675, 'min_s': 0.34180122800000845, 'max_s': 0.3420609650000017, 'peak_MiB': 357.7529296875, 'last_loss': 4.760861396789551, 'finite': True, 'tokens_per_s': 47920.347163961385}\n{'preset': 'mqar_L512', 'model': 'transformer', 'batch': 32, 'seq_len': 512, 'tokens_per_step': 16384, 'params': 75136, 'median_s': 0.010653337999997348, 'min_s': 0.010533460999994304, 'max_s': 0.010827018999975735, 'peak_MiB': 148.41650390625, 'last_loss': 4.803097724914551, 'finite': True, 'tokens_per_s': 1537921.7293212775}\n| preset | model | batch | step (s) median [min, max] | tokens/s | peak MiB | params |\n|---|---|---|---|---|---|---|\n| selective_copy_L512 | mamba/kernel | 64 | 0.0257 [0.0240, 0.0327] | 1274551 | 347 | 66496 |\n| selective_copy_L512 | mamba/fast | 64 | 0.6790 [0.6788, 0.6793] | 48258 | 690 | 66496 |\n| selective_copy_L512 | transformer | 64 | 0.0189 [0.0188, 0.0190] | 1730799 | 251 | 67904 |\n| mqar_L256 | mamba/kernel | 64 | 0.0126 [0.0124, 0.0128] | 1301221 | 201 | 69632 |\n| mqar_L256 | mamba/fast | 64 | 0.3411 [0.3407, 0.3413] | 48031 | 532 | 69632 |\n| mqar_L256 | transformer | 64 | 0.0099 [0.0098, 0.0108] | 1653130 | 135 | 71040 |\n| mqar_L512 | mamba/kernel | 32 | 0.0137 [0.0135, 0.0138] | 1192010 | 189 | 73728 |\n| mqar_L512 | mamba/fast | 32 | 0.3419 [0.3418, 0.3421] | 47920 | 358 | 73728 |\n| mqar_L512 | transformer | 32 | 0.0107 [0.0105, 0.0108] | 1537922 | 148 | 75136 |\n/kaggle/working/repo/scripts/bench_train_step.py:59: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\nConsider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n  \"last_loss\": float(loss), \"finite\": bool(torch.isfinite(loss))}\n",
+  "seconds": 34.89
+ },
+ "total_seconds": 42.1
+}
