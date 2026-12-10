@@ -40,7 +40,7 @@ def _linear_scan(a: Tensor, b: Tensor, h0: Tensor) -> Tensor:
     return a * h0.unsqueeze(1) + b       # a is now the product a_t ... a_1, b the scan from h0 = 0
 
 
-_PHI_TERMS = 13   # series to z^11 (k up to 13); the first omitted term is below 1e-14 relative at |z| = 0.2
+_PHI_TERMS = 13   # series through z^12 (k up to 13); the first omitted term is below 1e-14 relative at |z| = 0.2
 
 
 def _phi(z: Tensor) -> Tensor:

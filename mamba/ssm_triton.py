@@ -2,7 +2,8 @@
 
 Needs a CUDA GPU and Triton; on any other machine calling it raises a clear RuntimeError and everything else
 in the package is unaffected. The algorithm is mamba/ssm_lanes.py (CPU, tested in fp64); this file only maps it onto
-a GPU. NOT validated on a T4 until tests/test_ssm_kernel.py has been run there.
+a GPU. Validation so far: Kaggle T4 (sm_75), Triton 3.6.0, torch 2.11, cuda:0 and cuda:1 of one machine; see PROJECT_LOG.md.
+Nothing is known about other GPUs or Triton versions.
 
 Mapping. One program handles one batch element and BD channels; it holds their (BD, BN) state tile in registers and
 steps through time. A_bar, B_bar and C h are formed inside the kernel, so nothing of size l*d*n is written to global
@@ -44,7 +45,7 @@ if HAVE_TRITON:
 
     @triton.jit
     def _phi(z):
-        # (z e^z - expm1(z)) / z^2; series below |z| = 0.2, same coefficients as mamba/ssm_scan.py up to z^10 (that one has two more terms)
+        # (z e^z - expm1(z)) / z^2; series below |z| = 0.2, same coefficients as mamba/ssm_scan.py through z^11 (that one goes to z^12)
         small = tl.abs(z) < 0.2
         zs = tl.where(small, 1.0, z)
         direct = (zs * tl.exp(zs) - _expm1(zs)) / (zs * zs)

@@ -1,6 +1,6 @@
 # Report
 
-Only the method section for the reference implementation exists so far.
+Sections 1-4 are the method and evidence for the reference scan, the fast scan, the GPU kernel and the Mamba-2 reference forms; section 5 has T4 timings. There are no training results yet.
 
 ## 1. The selective SSM
 
@@ -82,7 +82,7 @@ With $\lambda_t = \partial L/\partial h_t$ (total, through all later steps and t
 $\lambda_t = g^y_t C_t + a_{t+1}\lambda_{t+1}$, $\lambda_L = g^y_L C_L + g^h$: the same recurrence in reverse time, so the
 forward primitive is reused on flipped tensors. The parameter gradients are sums of $\lambda$ times local
 derivatives (formulas in `PLAN.md`, Stage 1, and in the docstring). ZOH adds $\partial g/\partial A = \Delta^2\varphi(z)$ with
-$\varphi(z) = (ze^z - (e^z-1))/z^2$, which cancels badly near 0, so below $|z|=0.2$ a Taylor series (terms up to $z^{11}$) is used. An earlier version stopped at $z^7$; that left a relative error of about
+$\varphi(z) = (ze^z - (e^z-1))/z^2$, which cancels badly near 0, so below $|z|=0.2$ a Taylor series (terms through $z^{12}$) is used. An earlier version stopped at $z^7$; that left a relative error of about
 $10^{-11}$ just inside the switch and showed up as a $6\times10^{-13}$ error in the ZOH $\partial L/\partial A$ (found in review).
 Test `test_phi_is_accurate_elementwise` covers both branches and the join.
 
@@ -93,8 +93,7 @@ $a_0\lambda_0$ (its $\partial L/\partial h_0$) to the previous chunk as the extr
 The recurrence is not inverted to recover old states (dividing by a small $a_t$ amplifies rounding).
 A first version kept the boundary states as views of whole chunk tensors, which held every state alive during
 the forward pass (found in review; fixed with `.clone()`, checked by `test_chunk_boundary_states_do_not_pin_whole_chunks`).
-Forward and backward do still create $O(b\cdot K\cdot d\cdot n)$ temporaries per chunk. **Peak memory (forward + backward) was not measured on
-any device**; only the bytes saved for backward were, with `saved_tensors_hooks` (b=2, l=512, d=32, n=16, fp32; storing every state would be 2.10 MB):
+Forward and backward do still create $O(b\cdot K\cdot d\cdot n)$ temporaries per chunk. **Peak memory (forward + backward) was not measured on the CPU**; on the T4 the benchmark's peak is in section 3.3. The bytes saved for backward were measured here, with `saved_tensors_hooks`, counting each saved tensor's `numel * element_size` (b=2, l=512, d=32, n=16, fp32; storing every state would be 2.10 MB). Counting the underlying storage instead (the committed test's metric, which also catches small views of big tensors) gives 0.43 MB for the fast scan and 347 MB for the reference, whose saved tensors are views into large buffers:
 
 | backend | bytes saved for backward | largest single tensor |
 |---|---|---|
@@ -109,10 +108,10 @@ all seven gradients agree to 1e-10 (fp64) and 1e-5 (fp32), norm-wise relative. T
 error was 4e-16 (euler) and 1.3e-13 (zoh, before the series fix above) in fp64, and 4e-7 / 6e-7 in fp32. Double backward is blocked
 (`once_differentiable`): the saved boundary states are constants, so a second derivative would have been silently wrong. Also tested: `gradcheck`, chunk sizes from 1 to larger than $L$, $L$ not a multiple of the chunk, carried
 state, fp16 inputs, extreme $\Delta$, $L$ up to 8192 (marked `slow`), and `MambaLM` with `scan="fast"` against `scan="ref"`.
-Bugs planted one at a time in a scratch copy (`notes/plant_scan.py`, not committed): 38, all caught. Six further mutants were
+Bugs planted one at a time in a scratch copy (`scripts/planted_bugs/plant_scan.py`): 38, all caught. Six further mutants were
 discarded as no-ops or equivalent (listed in that script; e.g. Python slices clamp, autograd casts returned gradient dtypes itself).
 
-### 2.5 CPU timing (forward + backward, b=1, d=128, n=16, 8 logical cores; median of 3, `scripts/bench_cpu_scan.py`)
+### 2.5 CPU timing (forward + backward, b=1, d=128, n=16, torch used 4 threads; median of 3, `scripts/bench_cpu_scan.py`)
 
 | L | reference | fast (chunk 64) | ratio |
 |---|---|---|---|
@@ -120,10 +119,10 @@ discarded as no-ops or equivalent (listed in that script; e.g. Python slices cla
 | 1024 | 1.021 s | 0.126 s | 8.1x |
 | 4096 | 5.083 s | 0.626 s | 8.1x |
 
-Chunk sweep at L=4096 (median of 3, [min, max] in `notes/bench_cpu_scan.json`): 8: 1.28 s, 16: 0.95, 32: 0.72, 64: 0.57,
-128: 0.63, 256: 0.68, 512: 0.95. Small chunks (8-16) and 512 are clearly slower; **64, 128 and 256 are not resolved** from each other
-(the repeat spreads overlap; the same L=4096, chunk-64 configuration gave 0.63 s in the first table and 0.57 s in the sweep).
-64 is kept as the default because it is the lowest median, not because it is shown to be best. The ratios above are single
+Chunk sweep at L=4096 (median of 3, [min, max] in `notes/bench_cpu_scan.json`; the numbers are also in `results/cpu_bench_scan.json`): 8: 1.28 s, 16: 0.95, 32: 0.72, 64: 0.57,
+128: 0.63, 256: 0.68, 512: 0.95. Chunks 8-32 and 512 are clearly slower than 64, and 256 (min-max 0.68-0.71 s) is slower than 64 (0.56-0.57 s) in this run; **64 and 128 are not resolved** from each other
+(their repeat spreads overlap, 0.51-0.66 against 0.56-0.57; the same L=4096, chunk-64 configuration gave 0.63 s in the first table and 0.57 s in the sweep).
+64 is kept as the default because it has the lowest median, not because it is shown to be better than 128. The ratios above are single
 runs of 3 repeats without a confidence interval. CPU only; the best chunk on a T4 is not known.
 
 ## 3. The GPU kernel (`mamba/ssm_triton.py`, backend `"kernel"`)
@@ -134,8 +133,8 @@ One lane is a (batch, channel) pair with its $n$ states. A Triton program owns o
 $(16\times n)$ state tile in registers and steps through time; $\bar A$, $\bar B$ and $C^\top h$ are formed in registers, so no tensor of
 size $l\cdot d\cdot n$ is ever written to global memory. Forward stores the state at every $K$-th step. Backward visits chunks last to first, recomputes
 the chunk's states into a per-program scratch of $K\times16\times n$ floats (Triton has no per-thread indexable array, so this is global memory; its total size is
-$b\,d\,K\,n\cdot4$ bytes, 4 MiB at the benchmark shape, independent of $l$), then runs $\lambda$ backwards exactly as in ง2.2. The algorithm was written
-first as plain per-lane Python loops (`mamba/ssm_lanes.py`) and checked in fp64 against the reference to 1e-10 (18 planted bugs, 0 survivors).
+$b\,d\,K\,n\cdot4$ bytes, 4 MiB at the benchmark shape, independent of $l$), then runs $\lambda$ backwards exactly as in ยง2.2. The algorithm was written
+first as plain per-lane Python loops (`mamba/ssm_lanes.py`) and checked in fp64 against the reference to 1e-10 (18 planted bugs, 0 survivors: `scripts/planted_bugs/plant_lanes.py`).
 $dB$ and $dC$ sum over channels, which sit in different programs, so they are accumulated with `atomic_add`: the order of additions varies from run to run, so their last bits are not reproducible;
 everything else (including $dA$, $dD$, which use per-program partials reduced by torch) is bit-reproducible, and a test checks exactly that split on the GPU.
 Partials for $dB$, $dC$ instead would need $b\,l\lceil d/16\rceil n$ floats (about 0.5 GB at $b=8$, $l=16384$, $d=1024$, $n=16$): the $l$-sized traffic the kernel exists to avoid.
@@ -209,7 +208,7 @@ $e^{S_t}C_t^\top H_{c-1}$. $Q=1$ is the recurrence, $Q\ge l$ is the quadratic fo
 
 All three forms agree to 1e-10 in fp64 (outputs and final state, with and without $H_0$, chunk sizes 1, 2, 5, 8, 23 and 100 on $l=23$, so
 divisors, non-divisors and chunk > length), `gradcheck` passes for the chunked form, it is causal, and in fp32 at $l=1024$ with decay down to
-$\sim e^{-10^4}$ the chunked form stays finite and within 1e-4 of the fp64 recurrence. Bugs planted one at a time (`notes/plant_ssd.py`): 16 planted, 0 survivors.
+$\sim e^{-10^4}$ the chunked form stays finite and within 1e-4 of the fp64 recurrence. Bugs planted one at a time (`scripts/planted_bugs/plant_ssd.py`): 16 planted, 0 survivors.
 Not done: multiple groups for $B, C$, the paper's other parametrisations, a GPU implementation, any timing.
 
 ## 5. Training-step throughput and generation cost on the T4 (Jobs D and E)
@@ -227,7 +226,7 @@ raw data `results/t4_bench_train_step*.json`). Parameter counts are matched to w
 | MQAR (64 x 256) | 12.6 ms | 9.9 ms | 341 ms |
 | LM d=256, 4 layers, vocab 4096 (32 x 512) | 118 ms | 88 ms | 2996 ms |
 
-So at these small sizes the kernel is on par with an SDPA transformer (slower at short L, faster at L=4096) and 20-30x faster than the PyTorch scan.
+At these small sizes the kernel's step time ranges from 6% below to 36% above the SDPA transformer's for L <= 512 and is 11-30% below at L = 4096, and it is 22-30x faster than the PyTorch scan (5.8x for the smallest case, 8 x 256).
 No claim is made beyond this machine, these sizes and eager PyTorch.
 
 Single-token generation (eager, batch 1, d=256, 4 layers, fp32, 50 steps, `scripts/bench_generate.py`): Mamba 2.93-2.95 ms/token at every context from 256 to 16384

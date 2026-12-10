@@ -2,7 +2,8 @@
 
 Mamba ([Gu & Dao, 2023](https://arxiv.org/abs/2312.00752)) written from scratch in PyTorch: the
 selective state space layer, the Mamba block and a small language model, each checked against a slow
-reference. A custom GPU scan kernel and a controlled comparison with a same-size transformer come next.
+reference. A Triton GPU scan kernel (validated on one Kaggle T4) and the code for a controlled comparison with a same-size
+transformer exist; the comparison experiments themselves have not been run.
 
 The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes.
 

@@ -25,7 +25,7 @@
 - 20 bugs were planted one at a time and all 20 are caught. The first pass caught 18: the fp16 RMSNorm check was
   vacuous, and nothing covered the 1/sqrt(n_layer) scaling. Both tests were fixed; the model code was right.
 
-### Timing of the reference scan (2-core CPU, one run each, d_model=64, 2 layers, batch 1, forward + backward)
+### Timing of the reference scan (CPU, one run each; the machine has 8 logical cores and torch used 4 threads, d_model=64, 2 layers, batch 1, forward + backward)
 | L | seconds |
 |---|---|
 | 256 | 0.17 |
@@ -49,7 +49,7 @@
   Six further mutants were no-ops or equivalent (Python slice clamping, autograd casting gradient dtypes, autocast irrelevant
   without matmuls) and were discarded, not counted.
 - Found by the first comparison: the ZOH series/direct switch in phi was inverted (fixed).
-- Default chunk 64 = lowest median in a CPU sweep; 64/128/256 are not resolved from each other. Not known for the T4.
+- Default chunk 64 = lowest median in a CPU sweep; 64 and 128 are not resolved from each other (256 and 8-32 are slower). Not known for the T4.
 - Fresh-subagent review found: forward kept every state alive via views (fixed), double backward silently wrong (now blocked),
   an under-truncated phi series (fixed), weak fp16/dtype/non-contiguous tests (added), several over-precise claims (corrected).
 - Backward computes all seven gradients even when some are not needed (autograd discards them). Cost not measured.
@@ -83,7 +83,7 @@
 | job | what | result |
 |---|---|---|
 | A | environment; Triton and CUDA-extension smoke; fast scan on cuda | all ok; Triton works on sm_75 |
-| B | kernel tests + scan benchmark, final tree | 153 passed, 1 skipped; kernel 25-28x faster than the PyTorch scan at L >= 1024 (b=2, d=512, n=16) |
+| B | kernel tests + scan benchmark, final tree | 153 passed, 1 skipped; kernel 24-28x faster than the PyTorch scan at L >= 1024 (b=2, d=512, n=16) |
 | C | 32 planted kernel bugs | 28 caught, 4 survived (2 barrier removals: not detectable; unmasked atomic: adds zeros; dh0 dtype: autograd re-casts) |
 | D | full suite, AMP smoke training, throughput, generation | suite: only a too-tight golden test failed (fixed, see below); training path ran; throughput and generation tables in REPORT section 5 |
 | E | throughput for the remaining presets | in REPORT section 5 and `notes/EXPERIMENT_PLAN.md` (not committed) |
