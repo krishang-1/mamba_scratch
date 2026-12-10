@@ -41,3 +41,16 @@
 
 ### Next
 - Phase 2: the fast PyTorch scan, tested against `ssm_ref.py`.
+
+## 2026-12-10: Phase 2 (fast scan)
+
+- `mamba/ssm_scan.py`, backend `"fast"`: chunked recursive-doubling forward, explicit backward with chunk recomputation.
+- Matches the reference to 1e-10 (fp64) / 1e-5 (fp32) on outputs, final state and all seven gradients; 38 planted bugs, 0 survivors.
+  Six further mutants were no-ops or equivalent (Python slice clamping, autograd casting gradient dtypes, autocast irrelevant
+  without matmuls) and were discarded, not counted.
+- Found by the first comparison: the ZOH series/direct switch in phi was inverted (fixed).
+- Default chunk 64 = lowest median in a CPU sweep; 64/128/256 are not resolved from each other. Not known for the T4.
+- Fresh-subagent review found: forward kept every state alive via views (fixed), double backward silently wrong (now blocked),
+  an under-truncated phi series (fixed), weak fp16/dtype/non-contiguous tests (added), several over-precise claims (corrected).
+- Backward computes all seven gradients even when some are not needed (autograd discards them). Cost not measured.
+- Added `slow` and `gpu` pytest markers; `slow` tests are off by default.

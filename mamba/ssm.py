@@ -13,8 +13,9 @@ from torch import Tensor, nn
 
 from .config import MambaConfig
 from .ssm_ref import scan_dtype, selective_scan_ref, ssm_step
+from .ssm_scan import selective_scan_fast
 
-SCANS = {"ref": selective_scan_ref}
+SCANS = {"ref": selective_scan_ref, "fast": selective_scan_fast}
 
 
 def inverse_softplus(y: Tensor) -> Tensor:

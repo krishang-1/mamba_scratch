@@ -12,7 +12,7 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 |---|---|---|
 | 0 | Configs, seeding, run logging, test set-up | done |
 | 1 | Reference selective scan, Mamba block, recurrent `step()` | done |
-| 2 | Fast scan in PyTorch | next |
+| 2 | Fast scan in PyTorch (`mamba/ssm_scan.py`), tested against the reference on CPU | done |
 | 3 | Custom GPU kernel, forward and backward, with benchmarks | planned |
 | 4 | Experiments against an in-repo transformer | planned |
 | 5 | Mamba-2 / SSD (optional) | planned |
@@ -25,6 +25,7 @@ There are no training results yet.
 mamba/
   config.py     model and run configs
   ssm_ref.py    reference scan: discretisation and recurrence, one time step at a time
+  ssm_scan.py   fast chunked scan with hand-written backward (backend "fast")
   ssm.py        SelectiveSSM: parameters, initialisation, choice of scan backend
   block.py      RMSNorm, Mamba block, residual wrapper, per-layer recurrent state
   model.py      MambaLM: full-sequence forward() and one-token step()

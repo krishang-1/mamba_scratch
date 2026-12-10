@@ -7,3 +7,5 @@ wandb/
 *.pt
 kaggle.json
 .env
+notes/
+kaggle/jobs/
