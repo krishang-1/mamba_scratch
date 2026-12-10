@@ -1,0 +1,43 @@
+# Project log
+
+## 2026-12-10: Phases 0 and 1
+
+### Built
+- Configs, seeding, run logger.
+- Reference selective scan (sequential, exact ZOH optional), SelectiveSSM, Mamba block, MambaLM, recurrent `step()`.
+
+### Decisions
+- `ssm.py` added to the suggested layout. It owns the parameters; scan backends are pure functions with one
+  signature, so Phase 2 and 3 backends slot in without touching checkpoints.
+- Tensors are (batch, length, channel), as in the paper's Algorithm 2. The official code uses (b, d, l). Revisit for the kernel.
+- Default `b_disc="euler"`, as in the official code. `"zoh"` is the paper's Eq. 4.
+- Delta init is log-uniform, as in the official code. The paper's text says Uniform([0.001, 0.1]).
+- The official code also clamps the initial delta at 1e-4. Left out: it would silently alter the delta-range ablation.
+- RMSNorm. The paper's architecture section says LayerNorm (optional); its LM recipe and the official LM config use RMSNorm.
+- `out_proj` is scaled by 1/sqrt(n_layer) at init and embeddings use std 0.02, as in the official LM.
+
+### Results (CPU, PyTorch 2.15.0)
+- 57 tests pass; `test_external_reference.py` is skipped unless `mamba_ssm` is importable.
+- That file passes against state-spaces/mamba commit e9594ce. The scan and the whole block agree with the
+  official ones in fp32, outputs and gradients. With identical weights the block outputs differ by about 3e-8
+  relative and the worst parameter gradient by 3e-7. The official CUDA scan was replaced by the official CPU
+  reference, so this does not test their GPU kernel.
+- 20 bugs were planted one at a time and all 20 are caught. The first pass caught 18: the fp16 RMSNorm check was
+  vacuous, and nothing covered the 1/sqrt(n_layer) scaling. Both tests were fixed; the model code was right.
+
+### Timing of the reference scan (2-core CPU, one run each, d_model=64, 2 layers, batch 1, forward + backward)
+| L | seconds |
+|---|---|
+| 256 | 0.17 |
+| 1024 | 0.72 |
+| 4096 | 4.98 |
+
+### Open questions
+- Triton on the T4: its README lists compute capability 8.0+ only, and the T4 is 7.5. Third parties do run Triton
+  kernels on 7.5, so it may work. Needs a smoke test on Kaggle before Phase 3 is designed.
+- The paper's Selective Copying run is L=4096, batch 64, 400K steps. Not yet costed on a T4; it probably needs shrinking.
+- The paper gives 74K parameters for its 2-layer, D=64 induction-heads model. This repo and the official code both give
+  66,496 at vocab 16, so the paper's run must have used a different setting. Which one is unknown.
+
+### Next
+- Phase 2: the fast PyTorch scan, tested against `ssm_ref.py`.
