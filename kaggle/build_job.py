@@ -8,17 +8,21 @@ import base64, io, json, pathlib, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 USER = "krishangraju"           # kaggle username, used only to form the kernel id
-JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300)}
+JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
+        "b": ("job_b.py", "mamba-scratch-job-b", 25 * 60 + 300),
+        "d": ("job_d.py", "mamba-scratch-job-d", 25 * 60 + 300),
+        "e": ("job_e.py", "mamba-scratch-job-e", 15 * 60 + 300),
+        "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
 
 
 def build(job: str) -> pathlib.Path:
     entry, slug, timeout = JOBS[job]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for folder in ("mamba", "tests"):
+        for folder in ("mamba", "tests", "scripts"):
             for p in sorted((ROOT / folder).rglob("*.py")):
                 z.write(p, p.relative_to(ROOT).as_posix())
-        for name in ("pyproject.toml",):
+        for name in ("pyproject.toml", "kaggle/kernel_mutants.py"):
             z.write(ROOT / name, name)
     out = ROOT / "kaggle" / "jobs" / job
     out.mkdir(parents=True, exist_ok=True)

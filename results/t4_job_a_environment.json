@@ -1,0 +1,64 @@
+{
+ "environment": {
+  "status": "ok",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "cuda_available": true,
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "capability": [
+   7,
+   5
+  ],
+  "smem_per_block_optin_kb": 64,
+  "triton": "3.6.0",
+  "nvidia_smi": "Tesla T4, 580.178.04, 15360 MiB\nTesla T4, 580.178.04, 15360 MiB",
+  "seconds": 14.96
+ },
+ "pytest_suite": {
+  "status": "ok",
+  "returncode": 0,
+  "tail": "........................................................................ [ 58%]\n...................................................                      [100%]\n",
+  "seconds": 23.87
+ },
+ "fast_scan_on_cuda_vs_ref": {
+  "status": "ok",
+  "float64_euler_max_rel_err": 4.3038468904866693e-16,
+  "float64_zoh_max_rel_err": 1.283446367021828e-13,
+  "float32_euler_max_rel_err": 3.8517526945724967e-07,
+  "float32_zoh_max_rel_err": 6.369568836817052e-07,
+  "seconds": 1.46
+ },
+ "triton_vector_add": {
+  "status": "ok",
+  "max_abs_err": 0.0,
+  "seconds": 4.6
+ },
+ "triton_recurrence_fp32": {
+  "status": "ok",
+  "max_abs_err": 9.5367431640625e-07,
+  "rel_err": 4.182318491530168e-08,
+  "finite": true,
+  "seconds": 0.42
+ },
+ "triton_recurrence_fp16_inputs": {
+  "status": "ok",
+  "max_abs_err": 9.5367431640625e-07,
+  "rel_err": 3.907245371692625e-08,
+  "finite": true,
+  "seconds": 0.1
+ },
+ "nvcc": {
+  "status": "ok",
+  "path": "/usr/local/cuda/bin/nvcc",
+  "version": "Build cuda_13.0.r13.0/compiler.36424714_0",
+  "seconds": 0.02
+ },
+ "cpp_extension_cuda": {
+  "status": "ok",
+  "max_abs_err": 0.0,
+  "seconds": 37.74
+ },
+ "total_seconds": 83.2
+}

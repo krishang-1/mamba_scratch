@@ -1,0 +1,78 @@
+{
+ "meta": {
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "mamba_params": 1817856,
+  "transformer_params": 1829120,
+  "batch": 1,
+  "reps": 50,
+  "dtype": "fp32"
+ },
+ "rows": [
+  {
+   "model": "mamba",
+   "context": 256,
+   "median_ms": 2.9345650000323076,
+   "min_ms": 2.8671439999925497,
+   "max_ms": 3.63079200002403,
+   "state_bytes": 155648
+  },
+  {
+   "model": "transformer",
+   "context": 256,
+   "median_ms": 4.245519999983571,
+   "min_ms": 4.173600000001443,
+   "max_ms": 4.710368999951697,
+   "state_bytes": 2097152
+  },
+  {
+   "model": "mamba",
+   "context": 1024,
+   "median_ms": 2.936259500017968,
+   "min_ms": 2.882182999996985,
+   "max_ms": 3.1512589999920237,
+   "state_bytes": 155648
+  },
+  {
+   "model": "transformer",
+   "context": 1024,
+   "median_ms": 4.305904500000679,
+   "min_ms": 4.163856999980453,
+   "max_ms": 6.566797000004954,
+   "state_bytes": 8388608
+  },
+  {
+   "model": "mamba",
+   "context": 4096,
+   "median_ms": 2.944073000037406,
+   "min_ms": 2.9060500000355205,
+   "max_ms": 3.191804999971737,
+   "state_bytes": 155648
+  },
+  {
+   "model": "transformer",
+   "context": 4096,
+   "median_ms": 7.020588499955238,
+   "min_ms": 5.050960999994913,
+   "max_ms": 7.803321000039887,
+   "state_bytes": 33554432
+  },
+  {
+   "model": "mamba",
+   "context": 16384,
+   "median_ms": 2.9488350000121955,
+   "min_ms": 2.8650630000015553,
+   "max_ms": 3.2890290000295863,
+   "state_bytes": 155648
+  },
+  {
+   "model": "transformer",
+   "context": 16384,
+   "median_ms": 13.422289000004639,
+   "min_ms": 13.328283999953783,
+   "max_ms": 14.22709399997757,
+   "state_bytes": 134217728
+  }
+ ]
+}

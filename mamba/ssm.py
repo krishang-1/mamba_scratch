@@ -14,8 +14,9 @@ from torch import Tensor, nn
 from .config import MambaConfig
 from .ssm_ref import scan_dtype, selective_scan_ref, ssm_step
 from .ssm_scan import selective_scan_fast
+from .ssm_triton import selective_scan_triton
 
-SCANS = {"ref": selective_scan_ref, "fast": selective_scan_fast}
+SCANS = {"ref": selective_scan_ref, "fast": selective_scan_fast, "kernel": selective_scan_triton}
 
 
 def inverse_softplus(y: Tensor) -> Tensor:
@@ -39,9 +40,20 @@ class SelectiveSSM(nn.Module):
         self.A_log = nn.Parameter(torch.log(n).repeat(d, 1))
         self.D = nn.Parameter(torch.ones(d))
 
-        # One projection for (low-rank delta, B, C), then delta: R -> d_inner with a bias.
-        self.x_proj = nn.Linear(d, self.dt_rank + 2 * cfg.d_state, bias=False)
-        self.dt_proj = nn.Linear(self.dt_rank, d, bias=True)
+        # One projection for the selective parts of (low-rank delta, B, C), then delta: R -> d_inner with a bias.
+        # A part that is not selective becomes a learned constant instead (ablation); with the defaults the
+        # parameters are exactly those of the paper's layer.
+        self.sel_delta, self.sel_B, self.sel_C = cfg.selective_delta, cfg.selective_B, cfg.selective_C
+        n_proj = (self.dt_rank if self.sel_delta else 0) + (cfg.d_state if self.sel_B else 0) + (cfg.d_state if self.sel_C else 0)
+        self.x_proj = nn.Linear(d, n_proj, bias=False) if n_proj else None
+        if self.sel_delta:
+            self.dt_proj = nn.Linear(self.dt_rank, d, bias=True)
+        else:
+            self.dt_bias = nn.Parameter(torch.empty(d))
+        if not self.sel_B:
+            self.B_fixed = nn.Parameter(torch.ones(cfg.d_state))                     # S4D-style constant B = 1
+        if not self.sel_C:
+            self.C_fixed = nn.Parameter(torch.randn(cfg.d_state) * cfg.d_state ** -0.5)
         self._init_dt(cfg.dt_min, cfg.dt_max)
 
     @torch.no_grad()
@@ -49,20 +61,28 @@ class SelectiveSSM(nn.Module):
         # delta = softplus(W z + bias). Choose the bias so that softplus(bias) is log-uniform in
         # [dt_min, dt_max]: 1/delta is a channel's memory length, so this spreads the channels
         # evenly over the decades from 1/dt_max to 1/dt_min steps.
-        std = self.dt_rank ** -0.5
-        self.dt_proj.weight.uniform_(-std, std)
-        u = torch.rand_like(self.dt_proj.bias)
+        if self.sel_delta:
+            std = self.dt_rank ** -0.5
+            self.dt_proj.weight.uniform_(-std, std)      # drawn first, as before the ablation switches existed
+        u = torch.rand(self.D.shape[0])
         dt = torch.exp(math.log(dt_min) + u * (math.log(dt_max) - math.log(dt_min)))
-        self.dt_proj.bias.copy_(inverse_softplus(dt))
+        (self.dt_proj.bias if self.sel_delta else self.dt_bias).copy_(inverse_softplus(dt))
 
     def ssm_params(self, x: Tensor) -> tuple[Tensor, ...]:
         """x (..., d) -> delta (..., d), A (d, n), B (..., n), C (..., n), D (d,), all >= fp32."""
-        dt, B, C = self.x_proj(x).split([self.dt_rank, self.d_state, self.d_state], dim=-1)
+        sizes = [self.dt_rank if self.sel_delta else 0, self.d_state if self.sel_B else 0, self.d_state if self.sel_C else 0]
+        parts = iter(self.x_proj(x).split([s_ for s_ in sizes if s_], dim=-1)) if self.x_proj is not None else iter(())
+        dt = next(parts) if self.sel_delta else None
+        B = next(parts) if self.sel_B else self.B_fixed.expand(*x.shape[:-1], -1)
+        C = next(parts) if self.sel_C else self.C_fixed.expand(*x.shape[:-1], -1)
         dtype = scan_dtype(x)
         with torch.autocast(device_type=x.device.type, enabled=False):
             # delta enters through exp(delta A), so it is formed in fp32 even under fp16 autocast.
-            delta = F.softplus(F.linear(dt.to(dtype), self.dt_proj.weight.to(dtype),
-                                        self.dt_proj.bias.to(dtype)))
+            if self.sel_delta:
+                pre = F.linear(dt.to(dtype), self.dt_proj.weight.to(dtype), self.dt_proj.bias.to(dtype))
+            else:
+                pre = self.dt_bias.to(dtype).expand(*x.shape[:-1], -1)
+            delta = F.softplus(pre)
             A = -torch.exp(self.A_log.to(dtype))
         return delta, A, B.to(dtype), C.to(dtype), self.D.to(dtype)
 

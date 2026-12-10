@@ -14,7 +14,7 @@ NAMES = ("x", "delta", "A", "B", "C", "D", "h0")
 TOL = {F64: 1e-10, F32: 1e-5}
 
 
-@pytest.fixture(params=[k for k in SCANS if k != "ref"])
+@pytest.fixture(params=[k for k in SCANS if k not in ("ref", "kernel")])   # "kernel" is GPU-only: test_ssm_kernel.py
 def backend(request):
     return SCANS[request.param]
 
@@ -23,23 +23,24 @@ def rel(a, b):
     return ((a - b).norm() / b.norm().clamp_min(1e-30)).item()
 
 
-def run(fn, inputs, gy, gh, b_disc, **kw):
+def run(fn, inputs, gy, gh, b_disc, device="cpu", **kw):
     """Outputs, and gradients of <gy,y> + <gh,h_last> w.r.t. all seven inputs (None if h0 absent)."""
-    leaves = [None if t is None else t.detach().clone().requires_grad_() for t in inputs]
+    leaves = [None if t is None else t.detach().to(device).clone().requires_grad_() for t in inputs]
+    gy, gh = gy.to(device), gh.to(device)
     y, h = fn(*leaves[:6], h0=leaves[6], b_disc=b_disc, **kw)
     ((y * gy).sum() + (h * gh).sum()).backward()
     return y.detach(), h.detach(), [None if t is None else t.grad for t in leaves]
 
 
-def check_against_ref(fn, shape, dtype, b_disc, with_h0=True, **kw):
+def check_against_ref(fn, shape, dtype, b_disc, with_h0=True, device="cpu", tol=None, **kw):
     b, l, d, n = shape
     x, delta, A, B, C, D = random_ssm_inputs(b, l, d, n, dtype=dtype)
     h0 = torch.randn(b, d, n, dtype=dtype) if with_h0 else None
     gy, gh = torch.randn(b, l, d, dtype=dtype), torch.randn(b, d, n, dtype=dtype)
     inputs = (x, delta, A, B, C, D, h0)
-    y0, h0_, g0 = run(selective_scan_ref, inputs, gy, gh, b_disc)
-    y1, h1, g1 = run(fn, inputs, gy, gh, b_disc, **kw)
-    tol = TOL[dtype]
+    y0, h0_, g0 = run(selective_scan_ref, inputs, gy, gh, b_disc, device)
+    y1, h1, g1 = run(fn, inputs, gy, gh, b_disc, device, **kw)
+    tol = tol or TOL[dtype]
     assert rel(y1, y0) < tol, "y"
     assert rel(h1, h0_) < tol, "final state"
     for name, a, r in zip(NAMES, g1, g0):
