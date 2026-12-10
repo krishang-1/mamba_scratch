@@ -1,0 +1,197 @@
+"""Data for the experiments: three synthetic tasks, byte-level text, and TinyStories with a small BPE.
+
+Every batch is a pure function of (config, split, index): train and eval draw from different seed streams, so
+batch i of one split never depends on a global RNG and stop-and-resume reproduces the same data.
+
+Task formats are our reading of the papers, written from memory of them; this session could not re-read the sources, so
+treat every detail as unconfirmed until checked against the paper (CLAUDE.md lists only L, vocab and layers as checked).
+- Selective Copying (Gu & Dao 2023, Sec. 3.1, Fig. 2): random positions of the tokens to memorise, output them in
+  order. The token layout and the marker used for the output slots are our choice.
+- Induction Heads (Sec. 4.1.2, App. E.1): a special token seen earlier, the model must emit the token that followed it.
+  Uniform position of the first special token is our choice.
+- MQAR (Arora et al. 2023, "Zoology"): key-value pairs then queries, answer is the value. We do not reproduce their
+  power-law spacing of the queries; ours are uniform among the free positions.
+Targets are -100 where no loss is taken (F.cross_entropy ignore_index).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import torch
+from torch import Tensor
+
+IGNORE = -100
+SPLITS = {"train": 0, "eval": 1}
+
+
+def rng_for(seed: int, split: str, index: int) -> np.random.Generator:
+    """Independent stream for (seed, split, batch index): the split id is part of the entropy, so streams never coincide."""
+    return np.random.default_rng(np.random.SeedSequence([seed, SPLITS[split], index]))
+
+
+@dataclass(frozen=True)
+class SelectiveCopyTask:
+    seq_len: int = 256          # total length, including the M output slots
+    vocab: int = 16             # 0 noise, 1 output-slot marker, 2..vocab-1 data tokens
+    n_memorize: int = 16
+
+    def __post_init__(self):
+        if self.vocab < 3 or self.seq_len <= 2 * self.n_memorize:
+            raise ValueError("need vocab >= 3 and seq_len > 2 * n_memorize")
+
+
+@dataclass(frozen=True)
+class InductionTask:
+    seq_len: int = 256
+    vocab: int = 16             # token vocab-1 is the special token; 0..vocab-2 are ordinary
+
+    def __post_init__(self):
+        if self.vocab < 3 or self.seq_len < 4:
+            raise ValueError("need vocab >= 3 and seq_len >= 4")
+
+
+@dataclass(frozen=True)
+class MQARTask:
+    seq_len: int = 128
+    n_pairs: int = 8
+    n_queries: int = 8
+    n_keys: int = 32            # keys are 0..n_keys-1, values n_keys..n_keys+n_values-1, filler is the last id
+    n_values: int = 32
+
+    def __post_init__(self):
+        if self.n_queries > self.n_pairs or self.n_pairs > self.n_keys:
+            raise ValueError("need n_queries <= n_pairs <= n_keys")
+        if self.seq_len < 2 * self.n_pairs + 2 * self.n_queries:
+            raise ValueError("seq_len too short for the pairs and queries")
+
+    @property
+    def vocab(self) -> int:
+        return self.n_keys + self.n_values + 1
+
+
+def selective_copy_batch(task: SelectiveCopyTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    rng = rng_for(seed, split, index)
+    L, M = task.seq_len, task.n_memorize
+    body = L - M
+    x = np.zeros((batch, L), dtype=np.int64)
+    y = np.full((batch, L), IGNORE, dtype=np.int64)
+    for i in range(batch):
+        pos = np.sort(rng.choice(body, size=M, replace=False))
+        data = rng.integers(2, task.vocab, size=M)
+        x[i, pos] = data
+        x[i, body:] = 1
+        y[i, body:] = data                       # at output slot j the model must say the j-th data token
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+def induction_batch(task: InductionTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    rng = rng_for(seed, split, index)
+    L, special = task.seq_len, task.vocab - 1
+    x = rng.integers(0, special, size=(batch, L)).astype(np.int64)         # ordinary tokens only
+    y = np.full((batch, L), IGNORE, dtype=np.int64)
+    for i in range(batch):
+        p = rng.integers(0, L - 2)                # special at p, its successor at p+1, special again at the end
+        x[i, p] = special
+        x[i, L - 1] = special
+        y[i, L - 1] = x[i, p + 1]
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+def mqar_batch(task: MQARTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    rng = rng_for(seed, split, index)
+    L, P, Q = task.seq_len, task.n_pairs, task.n_queries
+    filler = task.vocab - 1
+    x = np.full((batch, L), filler, dtype=np.int64)
+    y = np.full((batch, L), IGNORE, dtype=np.int64)
+    for i in range(batch):
+        keys = rng.choice(task.n_keys, size=P, replace=False)
+        vals = task.n_keys + rng.integers(0, task.n_values, size=P)
+        x[i, 0:2 * P:2], x[i, 1:2 * P:2] = keys, vals
+        q = rng.choice(P, size=Q, replace=False)                           # which pairs are queried
+        slots = np.sort(rng.choice(np.arange(2 * P, L), size=Q, replace=False))   # positions of the query keys
+        x[i, slots] = keys[q]
+        y[i, slots] = vals[q]                    # at a query key the model must emit its value
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+# ----------------------------------------------------------------------------------------------------- text
+
+@dataclass(frozen=True)
+class TextTask:
+    seq_len: int = 256
+    val_fraction: float = 0.1
+
+
+def text_to_ids(text: str) -> np.ndarray:
+    """Byte-level ids (vocab 256): lossless for any text, no tokenizer to train."""
+    return np.frombuffer(text.encode("utf-8"), dtype=np.uint8).astype(np.int64)
+
+
+def text_batch(ids: np.ndarray, task: TextTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    """Random windows. train windows come from the first (1-val_fraction) of the stream, eval from the last part,
+    so no eval byte is ever in a train window."""
+    n_train = int(len(ids) * (1 - task.val_fraction))
+    lo, hi = (0, n_train) if split == "train" else (n_train, len(ids))
+    if hi - lo < task.seq_len + 1:
+        raise ValueError(f"{split} part of the text has {hi - lo} tokens; need more than seq_len={task.seq_len}")
+    rng = rng_for(seed, split, index)
+    starts = rng.integers(lo, hi - task.seq_len, size=batch)
+    win = np.stack([ids[s:s + task.seq_len + 1] for s in starts])
+    return torch.from_numpy(win[:, :-1].copy()), torch.from_numpy(win[:, 1:].copy())
+
+
+def train_bpe(texts, vocab_size: int):
+    """Small BPE (Hugging Face `tokenizers`, optional package) trained on an iterator of strings.
+    Written but NOT validated: `tokenizers` is not installed in this repo's .venv, so its test is skipped."""
+    try:
+        from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
+    except ImportError as e:
+        raise ImportError("train_bpe needs the optional package `tokenizers`") from e
+    tok = Tokenizer(models.BPE(unk_token="<unk>"))
+    tok.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+    tok.decoder = decoders.ByteLevel()      # without it decode() leaves the byte-level markers in the text
+    tok.train_from_iterator(texts, trainers.BpeTrainer(vocab_size=vocab_size, special_tokens=["<unk>", "<eos>"],
+                                                       initial_alphabet=pre_tokenizers.ByteLevel.alphabet()))
+    return tok
+
+
+def tinystories_texts(split: str = "train", limit: int | None = None):
+    """Yield TinyStories stories (needs the optional `datasets` package and network access; not used by tests)."""
+    from datasets import load_dataset
+    ds = load_dataset("roneneldan/TinyStories", split="train" if split == "train" else "validation", streaming=True)
+    for i, row in enumerate(ds):
+        if limit is not None and i >= limit:
+            return
+        yield row["text"]
+
+
+# ------------------------------------------------------------------------------------- hand-written solvers
+
+def solve_selective_copy(x: Tensor, task: SelectiveCopyTask) -> Tensor:
+    """What a perfect model outputs at the target positions: the data tokens (id >= 2) in order of appearance."""
+    out = torch.full_like(x, IGNORE)
+    for i in range(x.shape[0]):
+        data = x[i, : task.seq_len - task.n_memorize]
+        out[i, task.seq_len - task.n_memorize:] = data[data >= 2]
+    return out
+
+
+def solve_induction(x: Tensor, task: InductionTask) -> Tensor:
+    special = task.vocab - 1
+    out = torch.full_like(x, IGNORE)
+    for i in range(x.shape[0]):
+        p = int((x[i, :-1] == special).nonzero()[0])     # first occurrence; the last token is the query
+        out[i, -1] = x[i, p + 1]
+    return out
+
+
+def solve_mqar(x: Tensor, task: MQARTask) -> Tensor:
+    out = torch.full_like(x, IGNORE)
+    P = task.n_pairs
+    for i in range(x.shape[0]):
+        table = {int(x[i, 2 * j]): int(x[i, 2 * j + 1]) for j in range(P)}
+        for t in range(2 * P, x.shape[1]):
+            if int(x[i, t]) in table:
+                out[i, t] = table[int(x[i, t])]
+    return out

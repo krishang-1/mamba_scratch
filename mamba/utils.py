@@ -54,16 +54,21 @@ class RunLogger:
     columns is known (train and eval rows log different keys).
     """
 
-    def __init__(self, run: RunConfig, **configs):
+    def __init__(self, run: RunConfig, resume: bool = False, **configs):
         self.dir = Path(run.out_dir) / run.name
-        if (self.dir / "metrics.jsonl").exists():
+        exists = (self.dir / "metrics.jsonl").exists()
+        if exists and not resume:
             raise FileExistsError(f"{self.dir} already holds a run; pick another name")
         self.dir.mkdir(parents=True, exist_ok=True)
         record = {"run": to_dict(run), **{k: to_dict(v) for k, v in configs.items()},
                   "env": environment()}
-        (self.dir / "config.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-        self._file = open(self.dir / "metrics.jsonl", "w", encoding="utf-8", newline="\n")
-        self._t0 = time.time()
+        # on resume keep the original config.json (it describes the run's start) and write this session's next to it
+        cfg_path = self.dir / "config.json"
+        if exists:
+            cfg_path = self.dir / f"config.resume{len(list(self.dir.glob('config.resume*.json'))) + 1}.json"
+        cfg_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
+        self._file = open(self.dir / "metrics.jsonl", "a" if resume else "w", encoding="utf-8", newline="\n")
+        self._t0 = time.time() - (last_wall_s(self.dir / "metrics.jsonl") if resume else 0.0)   # wall_s keeps counting
         self._wandb = None
         if run.use_wandb:
             import wandb  # optional; not in requirements.txt
@@ -90,6 +95,19 @@ class RunLogger:
 
     def __exit__(self, *exc):
         self.close()
+
+
+def last_wall_s(path: Path) -> float:
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    return rows[-1].get("wall_s", 0.0) if rows else 0.0
+
+
+def truncate_metrics(path: Path, max_step: int) -> None:
+    """Keep only rows with step <= max_step. A run that died after its last checkpoint logged rows the resumed run will log again."""
+    if not path.exists():
+        return
+    rows = [line for line in path.read_text(encoding="utf-8").splitlines() if line and json.loads(line)["step"] <= max_step]
+    path.write_text("".join(r + "\n" for r in rows), encoding="utf-8", newline="\n")
 
 
 def jsonl_to_csv(path: str | Path) -> Path:
