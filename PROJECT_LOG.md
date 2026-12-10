@@ -54,3 +54,12 @@
   an under-truncated phi series (fixed), weak fp16/dtype/non-contiguous tests (added), several over-precise claims (corrected).
 - Backward computes all seven gradients even when some are not needed (autograd discards them). Cost not measured.
 - Added `slow` and `gpu` pytest markers; `slow` tests are off by default.
+
+## 2026-12-11: Stage 2 (T4 check, Job A)
+
+- `kaggle/build_job.py` bundles `mamba/`, `tests/` into one private kernel script; `kaggle/job_a.py` is the entry.
+- Job A ran once on a Kaggle T4 (2x T4 machine, capability 7.5, 64 KB opt-in shared memory per block, driver 580.178.04,
+  torch 2.11.0+cu130, Triton 3.6.0, Python 3.13.16, nvcc 13.0 present): Triton vector add, a loop-carried recurrence h = a*h + b
+  (fp32, and fp16 inputs with fp32 state) compile and match PyTorch (rel err 4e-8), a trivial `load_inline` CUDA extension builds,
+  the repo's test suite passes there, and the PyTorch fast scan matches the reference on cuda.
+- **Decision: Triton.** Not shown: that tl.associative_scan, atomics or the full backward work on sm_75 (not tried).
