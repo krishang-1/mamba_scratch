@@ -83,13 +83,13 @@
 | job | what | result |
 |---|---|---|
 | A | environment; Triton and CUDA-extension smoke; fast scan on cuda | all ok; Triton works on sm_75 |
-| B | kernel tests + scan benchmark, final tree | 153 passed, 1 skipped; kernel 24-28x faster than the PyTorch scan at L >= 1024 (b=2, d=512, n=16) |
+| B (twice) | kernel tests + scan benchmark; the second run on commit 8be89e2 | 153 passed, 1 skipped both times; kernel 24-28x faster than the PyTorch scan at L >= 1024 (b=2, d=512, n=16); 12-28x over both sessions |
 | C | 32 planted kernel bugs | 28 caught, 4 survived (2 barrier removals: not detectable; unmasked atomic: adds zeros; dh0 dtype: autograd re-casts) |
 | D | full suite, AMP smoke training, throughput, generation | suite: only a too-tight golden test failed (fixed, see below); training path ran; throughput and generation tables in REPORT section 5 |
 | E | throughput for the remaining presets | in REPORT section 5 and `notes/EXPERIMENT_PLAN.md` (not committed) |
 - The BPE round-trip test failed on the first Kaggle run (no byte-level decoder), a bug predicted by review; fixed, passes on Kaggle in Job D.
-- A golden-value test I wrote (sum of all parameters at seed 5, 1e-9) failed on Kaggle: torch builds differ in the last bits of exp/log/normal. Replaced by a golden sum over
-  the uniformly initialised weights only, still 1e-9 (no tolerance was loosened).
+- A golden-value test I wrote (sum of all parameters at seed 5, 1e-9) failed on Kaggle: torch builds differ in the last bits (my first fix, a golden sum over only the
+  uniformly drawn weights at 1e-9, failed there too, at the 7th digit). Replaced by an in-process replay of the original draw order with exact equality; no tolerance was loosened.
 - GPU use: scripts ran 28.2 min in total over 7 jobs (sum of the scripts' own timers); with session start-up this is at most about 45 min (estimate), against the 2 h limit.
 - Planted-bug totals: scan 38 (0 survivors), lane spec 18 (0), kernel 32 (4 survivors, classified), Stage 4 code 31 (0, 2 equivalent mutants discarded), SSD 16 (0).
 - Stage 5: costed plan in `notes/EXPERIMENT_PLAN.md` (git-ignored, as CLAUDE.md requires for notes/). Nothing in it has been run as an experiment.

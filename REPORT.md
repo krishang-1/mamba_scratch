@@ -147,7 +147,7 @@ Nothing is known about other GPUs, Triton versions or devices. The kernel was ne
 Raw results are in `results/`.
 
 - Environment check (Job A): Triton compiles and runs loop-carried recurrences (fp32 and fp16 inputs) correctly on sm_75, despite its README listing 8.0+; `nvcc` 13.0 present; a `load_inline` CUDA extension builds.
-- Correctness (Job B, final tree): `tests/test_ssm_kernel.py`, 153 passed, 1 skipped (the test of the CPU error message, which cannot run where a GPU exists).
+- Correctness (Job B; re-run on commit 8be89e2, whose kernel, `ssm.py` and kernel-test files are byte-identical to the final tree, with the same result, 153 passed, 1 skipped): `tests/test_ssm_kernel.py`, 153 passed, 1 skipped (the test of the CPU error message, which cannot run where a GPU exists).
   It covers $n\in\{1,3,4,5,12,16,24,48,64,100,128,256\}$ (power-of-two and padded tiles, 1, 2 and 4 warps), $l\in\{1,7,64,65,200\}$, both discretisations,
   fp32 to 1e-5 against the reference on the same device, fp16 inputs with an fp32 state to 1e-3 (outputs and all gradients), fp16 $x$ with fp32 $\Delta$ as under autocast,
   $d=512$ (32 programs sharing the atomics) to 1e-4, extreme $\Delta$, non-contiguous inputs, chunk sizes 1, 5, 16 and longer than $l$, a `MambaLM` forward/backward, and the reproducibility split above.
@@ -169,7 +169,7 @@ The reference is not run beyond $L=4096$ (it takes seconds per call; this is a t
 | 4096 | 3506 | 353.3 | 12.96 | 27x | 833 / 113 / 73 |
 | 16384 | not run | 1425 | 50.88 | 28x | - / 320 / 280 |
 
-(Full table with min/max in `results/t4_bench_scan.json`, plot in `results/t4_bench_scan.png`.) Caveats: one shape and one dtype; the grid is only
+(Full table with min/max in `results/t4_bench_scan.json`, plot in `results/t4_bench_scan.png`.) A repeat in a later session (`results/t4_bench_scan_repeat_final_tree.json`) agreed within 4% for the kernel and fast scan at L >= 512, but gave 2.04 ms instead of 1.32 ms for the kernel at L=256 and 8-22% slower for the reference; the kernel-vs-fast ratio over both sessions is 12-28x (12x only at L=256, 20-28x from L=512 up). Session-to-session variation on Kaggle is therefore not negligible at small sizes. Caveats: one shape and one dtype; the grid is only
 $b\cdot d/16 = 64$ one-warp programs on a 40-SM T4, so the kernel is latency-bound and the ratios hold for this under-filled shape only; timings include Python and autograd overhead.
 The kernel's time is linear in $L$ (sequential in time inside a program). At $L=16384$ the kernel's peak is dominated by the $(b,l,d)$ tensors (outputs, gradients), not by anything $l\cdot d\cdot n$:
 the memory advantage over the fast scan is real at short and medium $L$ (73 vs 113 MiB at 4096) and small at 16384 (280 vs 320 MiB).

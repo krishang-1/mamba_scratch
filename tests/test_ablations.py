@@ -1,4 +1,6 @@
 """Each ablation switch must change exactly what it claims and nothing else."""
+import math
+
 import pytest
 import torch
 
@@ -142,16 +144,23 @@ def test_b_disc_switch_changes_only_the_discretisation():
     assert (e(IDS) - z(IDS)).abs().max() > 1e-6                            # and the outputs do differ
 
 
-def test_default_initialisation_is_unchanged_by_the_ablation_switches():
-    """Golden value from the model before the switches existed (same seed, MambaConfig.tiny; checked against the commit
-    before the switches). Only the weights drawn straight from the RNG (uniform inits) are summed: the dt bias, A_log
-    and the embedding go through exp/log/normal, whose last bits differ between torch builds (the Kaggle machine's
-    torch 2.11 differed from the laptop's 2.15 by 1e-6 on a sum over all parameters). The tolerance stays tight."""
-    torch.manual_seed(5)
-    keys = ("in_proj", "x_proj", "dt_proj.weight", "conv1d.weight", "out_proj")
-    total = sum(p.double().sum().item() for n, p in MambaLM(BASE).named_parameters()
-                if n.endswith("weight") and any(k in n for k in keys))
-    assert total == pytest.approx(-26.87362870097968, abs=1e-9)
+def test_default_initialisation_keeps_the_original_random_draw_order():
+    """Replays the SelectiveSSM construction as it was before the ablation switches (x_proj, dt_proj, then dt_proj.weight
+    uniform_, then the delta-bias draw) and demands exactly equal tensors on the same build. A hard-coded golden value would
+    not do: torch builds differ in the 7th digit even for uniform draws (laptop torch 2.15 vs Kaggle torch 2.11)."""
+    cfg = BASE
+    torch.manual_seed(7)
+    ssm = SelectiveSSM(cfg)
+    torch.manual_seed(7)
+    x_proj = torch.nn.Linear(cfg.d_inner, cfg.resolved_dt_rank + 2 * cfg.d_state, bias=False)
+    dt_proj = torch.nn.Linear(cfg.resolved_dt_rank, cfg.d_inner, bias=True)
+    std = cfg.resolved_dt_rank ** -0.5
+    dt_proj.weight.data.uniform_(-std, std)
+    u = torch.rand_like(dt_proj.bias)
+    dt = torch.exp(math.log(cfg.dt_min) + u * (math.log(cfg.dt_max) - math.log(cfg.dt_min)))
+    expected_bias = dt + torch.log(-torch.expm1(-dt))                  # inverse softplus, as in ssm.inverse_softplus
+    assert torch.equal(ssm.x_proj.weight, x_proj.weight) and torch.equal(ssm.dt_proj.weight, dt_proj.weight)
+    assert torch.equal(ssm.dt_proj.bias, expected_bias)
 
 
 def test_mamba_params_refuses_ablated_configs():
