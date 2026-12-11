@@ -61,7 +61,7 @@ Backend contract (all backends share it, so checkpoints never depend on the back
 - At delta=0.1, A=-16, ZOH's B_bar is half of the Euler one. The learned B cannot absorb this, because the ratio
   depends on the channel and B is shared across channels.
 - fp16 rounding of A_bar changes the decay rate 1 - A_bar by up to 20% over the delta init range; fp32 by 0.003%.
-- Triton's README lists compute capability 8.0+. The T4 is 7.5. It may work; only a test on a T4 settles it.
+- Triton 3.6.0 works on sm_75, confirmed on one Kaggle T4 (Job A, `results/t4_job_a_environment.json`). Other Triton versions are untested.
 - Paper setups. Selective Copying: L=4096, vocab 16, 16 tokens to memorise, 2 layers, D=64, 400K steps, batch 64, lr 1e-4.
   Induction Heads: train L=256, vocab 16, 2 layers, D=64 for Mamba and 128 for the others, batch 8, Adam without
   weight decay, lr 2e-4 or 1e-3. Two Mamba blocks have about the parameters of one transformer layer at the same width.
