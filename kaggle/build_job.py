@@ -16,6 +16,7 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "g": ("job_g.py", "mamba-scratch-job-g", 50 * 60 + 300),
         "h": ("job_h.py", "mamba-scratch-job-h", 30 * 60 + 300),
         "i": ("job_i.py", "mamba-scratch-job-i", 4 * 3600 + 1800),
+        "b14": ("job_b14.py", "mamba-scratch-job-b14", 30 * 60 + 300),
         "e5": ("job_e5.py", "mamba-scratch-job-e5", 2 * 3600),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
 
