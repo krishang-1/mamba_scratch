@@ -22,9 +22,15 @@ from stats import mean_ci
 COLOURS = {"mamba": "#1b6ca8", "transformer": "#c0562b"}
 
 
-def plot_length(runs_dir, out, title=None):
+def plot_length(runs_dir, out, title=None, show_all=False):
     runs = load_runs(runs_dir)
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    if show_all:                       # thin lines: every seed of every (model, lr) cell
+        for (e, model, lr), seeds in sorted(runs.items()):
+            if e == "e1" and all(r["lengths"] for r in seeds.values()):
+                for sd, r in sorted(seeds.items()):
+                    Ls = sorted(int(k) for k in r["lengths"])
+                    ax.plot(Ls, [acc(r, L) for L in Ls], lw=0.6, alpha=0.35, color=COLOURS[model], ls="-" if lr < 5e-4 else ":")
     for model in ("mamba", "transformer"):
         lr = better_lr(runs, model)
         if lr is None:
@@ -48,10 +54,12 @@ def plot_length(runs_dir, out, title=None):
     plt.close(fig)
 
 
-def plot_curves(runs_dir, out, metric="seq_acc", chance=None, title=None):
+def plot_curves(runs_dir, out, metric="seq_acc", chance=None, title=None, prefix=""):
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     n = 0
     for d in sorted(pathlib.Path(runs_dir).iterdir()):
+        if not d.name.startswith(prefix):
+            continue
         f = d / "metrics.jsonl"
         if not f.exists():
             continue
@@ -83,6 +91,8 @@ if __name__ == "__main__":
     ap.add_argument("--metric", default="seq_acc")
     ap.add_argument("--chance", type=float, default=None)
     ap.add_argument("--title", default=None)
+    ap.add_argument("--prefix", default="", help="curves: only run directories starting with this")
+    ap.add_argument("--all", action="store_true", help="length: also draw every seed of every lr as thin lines (solid lr 2e-4, dotted 1e-3)")
     a = ap.parse_args()
-    plot_length(a.runs_dir, a.out, a.title) if a.kind == "length" else plot_curves(a.runs_dir, a.out, a.metric, a.chance, a.title)
+    plot_length(a.runs_dir, a.out, a.title, a.all) if a.kind == "length" else plot_curves(a.runs_dir, a.out, a.metric, a.chance, a.title, a.prefix)
     print("wrote", a.out)

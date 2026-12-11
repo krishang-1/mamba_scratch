@@ -1,0 +1,56 @@
+{
+  "run": {
+    "name": "e1_mamba_lr0.0002_s2",
+    "seed": 2,
+    "out_dir": "/kaggle/working/runs",
+    "use_wandb": false,
+    "wandb_project": "mamba_scratch"
+  },
+  "train": {
+    "steps": 50000,
+    "batch_size": 64,
+    "lr": 0.0002,
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "weight_decay": 0.0,
+    "warmup_steps": 100,
+    "min_lr_frac": 0.1,
+    "grad_clip": 1.0,
+    "amp": true,
+    "log_every": 100,
+    "eval_every": 2500,
+    "eval_batches": 16,
+    "ckpt_every": 5000,
+    "seed": 2
+  },
+  "model": {
+    "d_model": 64,
+    "n_layer": 2,
+    "vocab_size": 16,
+    "d_state": 16,
+    "d_conv": 4,
+    "expand": 2,
+    "dt_rank": null,
+    "dt_min": 0.001,
+    "dt_max": 0.1,
+    "selective_delta": true,
+    "selective_B": true,
+    "selective_C": true,
+    "use_conv": true,
+    "b_disc": "euler",
+    "scan": "kernel",
+    "norm_eps": 1e-05
+  },
+  "env": {
+    "git_commit": null,
+    "git_dirty": null,
+    "torch": "2.11.0+cu130",
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "gpus": [
+      "Tesla T4"
+    ]
+  }
+}

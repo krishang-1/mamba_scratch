@@ -1,0 +1,165 @@
+{
+ "runs": {},
+ "lanes": {
+  "1": [
+   {
+    "run": "e1_mamba_lr2e-4_s0",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 708.7,
+    "tail": ""
+   },
+   {
+    "run": "e1_transformer_lr1e-3_s0",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 572.6,
+    "tail": ""
+   },
+   {
+    "run": "e2a_transformer_s0",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 860.9,
+    "tail": ""
+   },
+   {
+    "run": "e1_mamba_lr2e-4_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 695.8,
+    "tail": ""
+   },
+   {
+    "run": "e1_transformer_lr2e-4_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 575.8,
+    "tail": ""
+   },
+   {
+    "run": "e2a_mamba_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 1074.8,
+    "tail": ""
+   },
+   {
+    "run": "e1_mamba_lr1e-3_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 663.4,
+    "tail": ""
+   },
+   {
+    "run": "e1_transformer_lr1e-3_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 575.7,
+    "tail": ""
+   },
+   {
+    "run": "e2a_transformer_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 863.5,
+    "tail": ""
+   }
+  ],
+  "0": [
+   {
+    "run": "e1_mamba_lr1e-3_s0",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 708.6,
+    "tail": ""
+   },
+   {
+    "run": "e1_transformer_lr2e-4_s0",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 572.0,
+    "tail": ""
+   },
+   {
+    "run": "e2a_mamba_s0",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 1048.1,
+    "tail": ""
+   },
+   {
+    "run": "e1_mamba_lr1e-3_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 647.2,
+    "tail": ""
+   },
+   {
+    "run": "e1_transformer_lr1e-3_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 579.1,
+    "tail": ""
+   },
+   {
+    "run": "e2a_transformer_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 861.2,
+    "tail": ""
+   },
+   {
+    "run": "e1_mamba_lr2e-4_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 672.1,
+    "tail": ""
+   },
+   {
+    "run": "e1_transformer_lr2e-4_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 581.0,
+    "tail": ""
+   },
+   {
+    "run": "e2a_mamba_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 1052.9,
+    "tail": ""
+   }
+  ]
+ },
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "triton": "3.6.0"
+ },
+ "gpu_seconds_total": 13313.3,
+ "total_seconds": 6731.9,
+ "finished_runs": [],
+ "not_run": [
+  "e1_mamba_lr2e-4_s0",
+  "e1_mamba_lr1e-3_s0",
+  "e1_transformer_lr2e-4_s0",
+  "e1_transformer_lr1e-3_s0",
+  "e2a_mamba_s0",
+  "e2a_transformer_s0",
+  "e1_mamba_lr2e-4_s1",
+  "e1_mamba_lr1e-3_s1",
+  "e1_transformer_lr2e-4_s1",
+  "e1_transformer_lr1e-3_s1",
+  "e2a_mamba_s1",
+  "e2a_transformer_s1",
+  "e1_mamba_lr2e-4_s2",
+  "e1_mamba_lr1e-3_s2",
+  "e1_transformer_lr2e-4_s2",
+  "e1_transformer_lr1e-3_s2",
+  "e2a_mamba_s2",
+  "e2a_transformer_s2"
+ ]
+}
