@@ -300,3 +300,19 @@ What follows for EXPERIMENTS.md (none of this is changed here, because pushed cr
 2. E1 learning-rate schedule: constant in the paper, warmup and cosine here.
 3. E4 differs from Zoology in five ways (table); results must not be described as reproducing Zoology.
 4. E2: whether the paper's vocabulary of 16 contains a marker token is unknown; this changes chance level (ln 14 vs ln 15) and nothing else we measure.
+
+### 5.1 Runs fixed by EXPERIMENTS.md Amendments 1 and 2 (Jobs G and H, 2026-12-11; one seed each, pipeline preconditions, not experiment results)
+
+Raw: `results/t4_amend2_job_g.json`, `results/t4_amend2_job_h_fallback.json`. One Tesla T4 per run, fp16 AMP, no non-finite loss, loss scale never below 8192. Final evaluation on fresh held-out sequences.
+
+| run | model, batch, lr | steps | eval sequences | eval loss | token acc | chance (loss / acc) |
+|---|---|---|---|---|---|---|
+| E1 precondition | transformer, 8, 2e-4 | 50,000 | 1000 | 2.701 | 0.073 | 2.708 / 0.067 |
+| E1 precondition | transformer, 8, 1e-3 | 50,000 | 1000 | 2.707 | 0.071 | 2.708 / 0.067 |
+| E1 fallback (Amendment 2b) | transformer, **64**, 2e-4, seed 1 | 50,000 | 1024 | 0.000 (2.6e-8) | **1.000** | 2.708 / 0.067 |
+| E2b pilot | Mamba (kernel), 16, 1e-3 | 20,000 | 256 (4,096 target tokens) | 2.154 | 0.247 (seq acc 0.000) | 2.639 / 0.071 |
+
+The batch-8 transformer sat at the chance loss (ln 15 = 2.708) for all 50,000 steps at both learning rates. At batch 64 the same transformer (same code, lr 2e-4) stayed at chance until about step 7,500
+and solved the task by step 10,000 (evaluations every 2,500 steps: 0.08 at 7.5k, 1.00 at 10k). So the transformer baseline works, and what batch 8 lacks is signal per step (8 supervised tokens per step), as Amendment 2b assumed.
+Mamba reached 1.00 at batch 8 in under 3,000 steps in the learnability check (Job F), so at batch 8 the two models are not on equal footing; this is a property of how the training signal is used, not shown to be a property of the architectures.
+The E2b pilot left chance (0.247 against 0.071) and was still improving slowly (0.21 at 8k, 0.24 at 16k, 0.25 at 20k), but sequence accuracy is 0 (all 16 tokens right never happens), far from the 0.9 of claim C2.
