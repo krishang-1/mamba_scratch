@@ -1,10 +1,10 @@
 """Job B14b: validation of the B14 fix and the remaining diagnosis questions, ONE GPU, in series. Together with job B14 (941 s) the budget is 0.5 GPU-h = 1,800 s;
-the caps below add up to 780 s.
+the caps below add up to 820 s.
 
  1. GPU tests of the fix (kernel path) and the CPU block tests                         (cap 120 s)
  2. the saved failing step (weights + batch of step 5,165) four ways: old/fixed mixer x fp32/fp16   (60 s)
- 3. continue the fixed model from the step-5,000 checkpoint of job B14 through the steps that failed   (100 s)
- 4. continue the OLD model from the same checkpoint without stopping at a streak, until a parameter is non-finite (150 s): how do overflow steps end in NaN weights?
+ 3. the FIXED model trained from step 0 with the probes on from step 4,500, to step 6,500 (the old model's failure was at 5,165 to 5,455)  (150 s)
+ 4. the OLD model the same way but not stopping at a streak, until a parameter is non-finite (160 s): how do overflow steps end in NaN weights?
  5. speed of one training step, old against fixed, E1 and E5 shapes                                (120 s)
  6. E2a (Selective Copying) seed 0 with the OLD mixer, instrumented from step 5,000: is its loss-scale collapse the same overflow?  (250 s)
 Results: /kaggle/working/b14b/ and /kaggle/working/job_b14b_results.json.
@@ -26,15 +26,15 @@ try:
 except BaseException as e:
     R["environment_error"] = f"{type(e).__name__}: {e}"
 print(R, flush=True)
-CK, EV = "b14_inputs/ckpt_05000.pt", "b14_inputs/event_forward_05165.pt"
+EV = "b14_inputs/event_forward_05165.pt"
 D = [sys.executable, "scripts/diagnose_fp16.py", "--scan", "kernel"]
 STEPS = [
-    ("tests", [sys.executable, "-m", "pytest", "tests/test_block.py", "tests/test_ssm_kernel.py", "-q", "-o", "addopts=", "-k", "gate_product or autocast or fp16"], 120),
+    ("tests", [sys.executable, "-m", "pytest", "tests/test_block.py", "tests/test_ssm_kernel.py", "-q", "-o", "addopts=", "-k", "gate_product or autocast or fp16"], 90),
     ("validate_event", [sys.executable, "scripts/validate_b14.py", EV, f"{OUT}/validate_event.json"], 60),
-    ("fixed_resume", D + ["--resume", CK, "--out", f"{OUT}/fixed_resume", "--from-step", "4000", "--max-steps", "6500", "--streak", "0", "--max-seconds", "90"], 100),
-    ("legacy_resume", D + ["--legacy-mixer", "--resume", CK, "--out", f"{OUT}/legacy_resume", "--from-step", "4000", "--max-steps", "7000", "--streak", "0", "--max-seconds", "140"], 150),
+    ("fixed_scratch", D + ["--out", f"{OUT}/fixed_scratch", "--from-step", "4500", "--max-steps", "6500", "--streak", "0", "--ckpt-every", "100000", "--max-seconds", "140"], 150),
+    ("legacy_scratch", D + ["--legacy-mixer", "--out", f"{OUT}/legacy_scratch", "--from-step", "4500", "--max-steps", "7000", "--streak", "0", "--ckpt-every", "100000", "--max-seconds", "150"], 160),
     ("bench", [sys.executable, "scripts/bench_b14_fix.py", f"{OUT}/bench.json"], 120),
-    ("e2a_legacy", D + ["--task", "e2a", "--legacy-mixer", "--out", f"{OUT}/e2a_legacy", "--from-step", "5000", "--max-steps", "9000", "--ckpt-every", "100000", "--max-seconds", "230"], 250),
+    ("e2a_legacy", D + ["--task", "e2a", "--legacy-mixer", "--out", f"{OUT}/e2a_legacy", "--from-step", "5000", "--max-steps", "9000", "--ckpt-every", "100000", "--max-seconds", "215"], 230),
 ]
 for name, cmd, cap in STEPS:
     t = time.time()

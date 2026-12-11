@@ -22,8 +22,7 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
-EXTRA = {"b14b": {"b14_inputs/ckpt_05000.pt": "runs/kaggle_b14/b14/kernel/ckpt_05000.pt",
-                  "b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165.pt"}}
+EXTRA = {"b14b": {"b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165_slim.pt"}}   # int16 copy of the batch: a Kaggle push rejects large scripts
 DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"]}        # private dataset made by scripts/prepare_tinystories.py
 
 

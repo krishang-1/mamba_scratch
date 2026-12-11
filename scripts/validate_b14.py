@@ -28,7 +28,7 @@ ev = torch.load(a.event, map_location="cpu", weights_only=False)
 dev = a.device
 model = MambaLM(MambaConfig(d_model=64, n_layer=2, vocab_size=16, scan="kernel" if dev == "cuda" else "fast")).to(dev)
 model.load_state_dict(ev["model"])
-x, y = ev["x"].to(dev), ev["y"].to(dev)
+x, y = ev["x"].to(dev).long(), ev["y"].to(dev).long()      # the slim copy stores them as int16
 fixed = MambaMixer.forward
 res, ref_logits = {}, None
 for name, fwd, amp in (("old_fp32", legacy_mixer_forward, False), ("old_fp16", legacy_mixer_forward, True), ("fixed_fp32", fixed, False), ("fixed_fp16", fixed, True)):
