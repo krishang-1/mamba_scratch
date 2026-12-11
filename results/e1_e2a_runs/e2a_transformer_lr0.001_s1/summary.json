@@ -1,0 +1,17 @@
+{
+ "loss": 0.005272296973998891,
+ "token_acc": 0.99798583984375,
+ "seq_acc": 0.970703125,
+ "n_target_tokens": 16384,
+ "run": "e2a_transformer_lr0.001_s1",
+ "exp": "e2a",
+ "model": "transformer",
+ "lr": 0.001,
+ "seed": 1,
+ "batch": 64,
+ "steps": 40000,
+ "params": 67904,
+ "eval_sequences": 1024,
+ "train_seconds": 858.8,
+ "script_seconds": 858.8
+}

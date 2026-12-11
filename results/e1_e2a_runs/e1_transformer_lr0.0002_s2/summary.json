@@ -1,0 +1,27 @@
+{
+ "loss": 2.677552146668205e-08,
+ "token_acc": 1.0,
+ "seq_acc": 1.0,
+ "n_target_tokens": 1024,
+ "run": "e1_transformer_lr0.0002_s2",
+ "exp": "e1",
+ "model": "transformer",
+ "lr": 0.0002,
+ "seed": 2,
+ "batch": 64,
+ "steps": 50000,
+ "params": 67904,
+ "eval_sequences": 1024,
+ "train_seconds": 561.5,
+ "length_eval_seconds": 17.1,
+ "acc_by_length": {
+  "256": 1.0,
+  "512": 0.7509765625,
+  "1024": 0.1455078125,
+  "2048": 0.0625,
+  "4096": 0.0615234375,
+  "8192": 0.0673828125,
+  "16384": 0.09027777777777778
+ },
+ "script_seconds": 578.6
+}

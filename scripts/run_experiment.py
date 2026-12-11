@@ -1,0 +1,80 @@
+"""One run of E1 or E2a exactly as fixed in EXPERIMENTS.md (Amendments 1-3). Writes summary.json (and lengths.json for E1) next to metrics.jsonl.
+
+    .venv\\Scripts\\python.exe scripts\\run_experiment.py e1 --model mamba --lr 2e-4 --seed 0 --out runs\\e1 --device cuda
+
+e1:  induction heads L=256 vocab 16, batch 64, 50,000 steps, AdamW wd 0, then accuracy at L = 256 ... 16384 on >= 1,000 sequences per length.
+e2a: selective copying L=512 vocab 16 with 16 tokens, batch 64, 40,000 steps, lr 1e-3, wd 0.1.
+Common: betas (0.9, 0.95), warmup 100 then cosine to 10%, clip 1.0, fp16 AMP; Mamba d=64 2 layers scan=kernel; transformer d=64, 2 layers, 2 heads, d_ff matched within 3%.
+The model init seed and the data seed are both --seed, so both models of one seed see the same training and evaluation sequences.
+"""
+import argparse
+import json
+import pathlib
+import sys
+import time
+
+import torch
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from mamba import MambaConfig, MambaLM, RunConfig
+from mamba.baseline import TransformerLM, match_to_mamba
+from mamba.config import TrainConfig
+from mamba.data import InductionTask, SelectiveCopyTask, induction_batch, selective_copy_batch
+from mamba.eval import eval_lengths
+from mamba.train import train
+
+LENGTHS = (256, 512, 1024, 2048, 4096, 8192, 16384)
+EXPERIMENTS = {
+    "e1": dict(task=InductionTask(seq_len=256, vocab=16), make=induction_batch, steps=50_000, wd=0.0, eval_every=2500, lr=None),
+    "e2a": dict(task=SelectiveCopyTask(seq_len=512, vocab=16, n_memorize=16), make=selective_copy_batch, steps=40_000, wd=0.1, eval_every=2000, lr=1e-3),
+}
+BATCH, EVAL_SEQ = 64, 1024
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("exp", choices=list(EXPERIMENTS))
+    ap.add_argument("--model", choices=["mamba", "transformer"], required=True)
+    ap.add_argument("--lr", type=float, default=None)
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--out", default="runs/experiments")
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--scan", default="kernel")
+    ap.add_argument("--steps", type=int, default=None, help="override, for pipeline tests only")
+    ap.add_argument("--lengths", type=int, nargs="+", default=list(LENGTHS), help="evaluation lengths (e1); change only for pipeline tests")
+    a = ap.parse_args()
+    e = EXPERIMENTS[a.exp]
+    lr, steps, task, make = a.lr or e["lr"], a.steps or e["steps"], e["task"], e["make"]
+    if lr is None:
+        sys.exit("e1 needs --lr")
+    name = f"{a.exp}_{a.model}_lr{lr:g}_s{a.seed}"
+    run_dir = pathlib.Path(a.out) / name
+    if (run_dir / "summary.json").exists():
+        print("already done:", name, flush=True)
+        return
+    mcfg = MambaConfig(d_model=64, n_layer=2, vocab_size=task.vocab, scan=a.scan)
+    tcfg = match_to_mamba(mcfg, 64, 2, 2, tol=0.03)
+    torch.manual_seed(a.seed)
+    model = MambaLM(mcfg) if a.model == "mamba" else TransformerLM(tcfg)
+    cfg = TrainConfig(steps=steps, batch_size=BATCH, lr=lr, weight_decay=e["wd"], warmup_steps=100, log_every=100, eval_every=min(e["eval_every"], steps),
+                      eval_batches=EVAL_SEQ // BATCH, ckpt_every=5000, seed=a.seed, amp=a.device.startswith("cuda"))
+    t0 = time.time()
+    final = train(model, lambda split, i: make(task, BATCH, a.seed, split, i), cfg, RunConfig(name=name, seed=a.seed, out_dir=a.out),
+                  model_cfg=mcfg if a.model == "mamba" else tcfg, resume=True, device=a.device)
+    t_train = time.time() - t0
+    summary = {**final, "run": name, "exp": a.exp, "model": a.model, "lr": lr, "seed": a.seed, "batch": BATCH, "steps": steps, "params": model.num_params(),
+               "eval_sequences": cfg.eval_batches * BATCH, "train_seconds": round(t_train, 1)}
+    if a.exp == "e1":
+        t1 = time.time()
+        res = eval_lengths(model, lambda L: (lambda bs, i, T=InductionTask(seq_len=L, vocab=16): induction_batch(T, bs, a.seed, "eval", i)),
+                           a.lengths, n_min=1000, device=a.device, amp=cfg.amp)
+        (run_dir / "lengths.json").write_text(json.dumps({str(k): v for k, v in res.items()}, indent=1))
+        summary["length_eval_seconds"] = round(time.time() - t1, 1)
+        summary["acc_by_length"] = {str(k): v["seq_acc"] for k, v in res.items()}
+    summary["script_seconds"] = round(time.time() - t0, 1)
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary), flush=True)
+
+
+if __name__ == "__main__":
+    main()

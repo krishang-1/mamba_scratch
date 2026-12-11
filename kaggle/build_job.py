@@ -15,7 +15,11 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "f": ("job_f.py", "mamba-scratch-job-f", 35 * 60 + 300),
         "g": ("job_g.py", "mamba-scratch-job-g", 50 * 60 + 300),
         "h": ("job_h.py", "mamba-scratch-job-h", 30 * 60 + 300),
+        "i": ("job_i.py", "mamba-scratch-job-i", 4 * 3600 + 1800),
+        "e5": ("job_e5.py", "mamba-scratch-job-e5", 2 * 3600),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
+
+DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"]}        # private dataset made by scripts/prepare_tinystories.py
 
 
 def build(job: str) -> pathlib.Path:
@@ -34,7 +38,7 @@ def build(job: str) -> pathlib.Path:
     (out / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{USER}/{slug}", "title": slug, "code_file": "script.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": False,
-        "dataset_sources": [], "competition_sources": [], "kernel_sources": []}, indent=1))
+        "dataset_sources": DATASETS.get(job, []), "competition_sources": [], "kernel_sources": []}, indent=1))
     return out
 
 
