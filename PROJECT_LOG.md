@@ -96,3 +96,5 @@
 - Planted-bug totals: scan 38 (0 survivors), lane spec 18 (0), kernel 32 (4 survivors, classified), Stage 4 code 31 (0, 2 equivalent mutants discarded), SSD 16 (0).
 - Stage 5: costed plan in `notes/EXPERIMENT_PLAN.md` (git-ignored, as CLAUDE.md requires for notes/). Nothing in it has been run as an experiment.
 - `EXPERIMENTS.md` (committed 2026-12-11): the run table E1-E6 and the pass/fail criteria for claims C1-C8, fixed before any run; later changes only as dated amendments.
+- Learnability check (Job F, 2026-12-11, `results/t4_learnability_check_job_f.json`): one seed, 10% of planned steps. Mamba solves induction heads (L=256) by step 3000; the matched transformer stays at chance
+  (5000 steps); Mamba on selective copy is slow at L=512 and flat at chance at L=4096 (2000 steps); both leave chance on MQAR. Consequences are recorded as Amendment 1 in `EXPERIMENTS.md`.
