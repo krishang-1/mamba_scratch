@@ -95,3 +95,4 @@
 - GPU use: scripts ran 28.2 min in total over 7 jobs (sum of the scripts' own timers); with session start-up this is at most about 45 min (estimate), against the 2 h limit.
 - Planted-bug totals: scan 38 (0 survivors), lane spec 18 (0), kernel 32 (4 survivors, classified), Stage 4 code 31 (0, 2 equivalent mutants discarded), SSD 16 (0).
 - Stage 5: costed plan in `notes/EXPERIMENT_PLAN.md` (git-ignored, as CLAUDE.md requires for notes/). Nothing in it has been run as an experiment.
+- `EXPERIMENTS.md` (committed 2026-12-11): the run table E1-E6 and the pass/fail criteria for claims C1-C8, fixed before any run; later changes only as dated amendments.
