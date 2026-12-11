@@ -1,5 +1,30 @@
 # E1 and E2a tables (3 seeds; 95% t-intervals, df = 2, factor 4.303; an interval can extend outside [0, 1], it is not a probability interval)
 
+**Numerical health comes first: 6 of 9 Mamba runs failed numerically** (rule in `scripts/run_health.py`: non-finite parameters at the end, or the fp16 loss scale below 1 at any logged point). The verdicts below are the literal outputs of the criteria (C1 against, C2 not resolved). Runs that failed numerically do not test C1 or C2, because what they measure is the failure, not the model's ability; no transformer run failed. The cause is under diagnosis (REPORT section 7.1).
+
+## Numerical health per run
+
+| run | numerically failed | why | min loss scale | first logged step with scale < 1 | final eval seq acc |
+|---|---|---|---|---|---|
+| e1_mamba_lr0.0002_s0 | **yes** | loss scale fell to 1.2e-07 | 1.2e-07 | 47700 | 1.000 |
+| e1_mamba_lr0.0002_s1 | no | - | 3.3e+04 | - | 1.000 |
+| e1_mamba_lr0.0002_s2 | **yes** | non-finite parameters; loss scale fell to 0 | 0 | 29100 | 0.064 |
+| e1_mamba_lr0.001_s0 | no | - | 2e+03 | - | 1.000 |
+| e1_mamba_lr0.001_s1 | **yes** | non-finite parameters; loss scale fell to 0 | 0 | 5500 | 0.053 |
+| e1_mamba_lr0.001_s2 | **yes** | non-finite parameters; loss scale fell to 0 | 0 | 19600 | 0.064 |
+| e1_transformer_lr0.0002_s0 | no | - | 8.2e+03 | - | 0.969 |
+| e1_transformer_lr0.0002_s1 | no | - | 4.1e+03 | - | 1.000 |
+| e1_transformer_lr0.0002_s2 | no | - | 4.1e+03 | - | 1.000 |
+| e1_transformer_lr0.001_s0 | no | - | 4.1e+03 | - | 0.975 |
+| e1_transformer_lr0.001_s1 | no | - | 6.6e+04 | - | 0.082 |
+| e1_transformer_lr0.001_s2 | no | - | 6.6e+04 | - | 0.090 |
+| e2a_mamba_lr0.001_s0 | **yes** | loss scale fell to 9.3e-10 | 9.3e-10 | 6000 | 0.000 |
+| e2a_mamba_lr0.001_s1 | no | - | 64 | - | 1.000 |
+| e2a_mamba_lr0.001_s2 | **yes** | loss scale fell to 2.2e-16 | 2.2e-16 | 7100 | 0.000 |
+| e2a_transformer_lr0.001_s0 | no | - | 1.3e+02 | - | 0.993 |
+| e2a_transformer_lr0.001_s1 | no | - | 5.1e+02 | - | 0.971 |
+| e2a_transformer_lr0.001_s2 | no | - | 1.3e+02 | - | 0.982 |
+
 ## E1 accuracy by evaluation length, mean +- half-width (per-seed values 0 / 1 / 2 below each mean)
 
 | model, lr | L=256 | L=512 | L=1024 | L=2048 | L=4096 | L=8192 | L=16384 |
@@ -31,5 +56,7 @@
 |---|---|---|---|---|
 | mamba | 0.000 | 1.000 | 0.000 | 0.333 +- 1.434 |
 | transformer | 0.993 | 0.971 | 0.982 | 0.982 +- 0.028 |
+
+Mamba runs in these tables that failed numerically: e1_mamba_lr0.0002_s0, e1_mamba_lr0.0002_s2, e1_mamba_lr0.001_s1, e1_mamba_lr0.001_s2, e2a_mamba_lr0.001_s0, e2a_mamba_lr0.001_s2.
 
 Exploratory paired difference (Mamba minus transformer): -0.649 +- 1.459, not resolved (interval includes 0).

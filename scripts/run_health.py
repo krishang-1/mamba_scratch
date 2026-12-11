@@ -1,34 +1,66 @@
-"""Training-health facts per run from metrics.jsonl: non-finite logged losses or gradient norms, the first one, the loss scale at the end, the smallest scale.
+"""Numerical health per run, from metrics.jsonl (and ckpt.pt when a checkpoint root is given).
 
     .venv\\Scripts\\python.exe scripts\\run_health.py results\\e1_e2a_runs results\\e1_e2a_health.json [CKPT_ROOT]
-'collapsed' = the last logged training loss is not finite (it never looks at evaluation accuracy). With CKPT_ROOT (a directory of run directories that
-still hold ckpt.pt) it also reports whether every parameter is finite and how many optimizer steps were applied (Adam's step counter; the loss scaler skips a
-step when it sees a non-finite gradient, so steps - applied = skipped steps).
+
+A run is "numerically failed" if its parameters are non-finite at the end, or if its fp16 loss scale fell below 1 at any logged point.
+A scale below 1 means the scaler kept finding inf/nan and halving; a healthy run's scale only grows from its initial 65536 (it can dip
+and recover, but never below 1). The rule does not look at accuracy, so a run can be flagged and still have learned the task.
+Without CKPT_ROOT the parameter test is unknown (None) and only the scale rule is applied.
 """
 import json
 import math
 import pathlib
 import sys
 
-root, dest = pathlib.Path(sys.argv[1]), sys.argv[2]
-ckroot = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
-out = {}
-for d in sorted(root.iterdir()):
-    tr = [r for r in map(json.loads, (d / "metrics.jsonl").open()) if "grad_norm" in r]
+
+def trace_health(rows):
+    """rows: parsed metrics.jsonl records. Returns the facts that need no checkpoint."""
+    tr = [r for r in rows if "grad_norm" in r]
     bad = [r["step"] for r in tr if not (math.isfinite(r["loss"]) and math.isfinite(r["grad_norm"]))]
     scales = [r["loss_scale"] for r in tr]
-    s = json.loads((d / "summary.json").read_text())
-    out[d.name] = {"logged_points": len(tr), "nonfinite_logged_points": len(bad), "first_nonfinite_step": bad[0] if bad else None,
-                   "last_train_loss": tr[-1]["loss"], "final_loss_scale": scales[-1], "min_loss_scale": min(scales),
-                   "collapsed": not math.isfinite(tr[-1]["loss"]), "final_eval_token_acc": s["token_acc"], "final_eval_seq_acc": s["seq_acc"],
-                   "script_seconds": s["script_seconds"]}
-    if ckroot is not None and (ckroot / d.name / "ckpt.pt").exists():
-        import torch
-        ck = torch.load(ckroot / d.name / "ckpt.pt", map_location="cpu", weights_only=False)
-        steps = sorted({int(v["step"]) for v in ck["opt"]["state"].values()})
-        out[d.name].update(params_all_finite=all(torch.isfinite(v).all().item() for v in ck["model"].values()), optimizer_steps_applied=steps[-1] if steps else 0,
-                           planned_steps=s["steps"], final_scaler_scale=ck["scaler"]["scale"])
-pathlib.Path(dest).write_text(json.dumps(out, indent=1))
-for k, v in out.items():
-    print(f"{k:30s} collapsed={str(v['collapsed']):5s} nonfinite_logs={v['nonfinite_logged_points']:3d} first={v['first_nonfinite_step']} min_scale={v['min_loss_scale']:.2g} "
-          f"final_acc={v['final_eval_seq_acc']:.3f} params_finite={v.get('params_all_finite')} applied={v.get('optimizer_steps_applied')}/{v.get('planned_steps')}")
+    below = [r["step"] for r in tr if r["loss_scale"] < 1.0]
+    return {"logged_points": len(tr), "nonfinite_logged_points": len(bad), "first_nonfinite_step": bad[0] if bad else None,
+            "last_train_loss": tr[-1]["loss"], "final_loss_scale": scales[-1], "min_loss_scale": min(scales),
+            "first_step_scale_below_1": below[0] if below else None}
+
+
+def numerically_failed(params_all_finite, min_loss_scale):
+    """params_all_finite may be None (unknown); then only the scale rule counts."""
+    return params_all_finite is False or min_loss_scale < 1.0
+
+
+def reasons(h):
+    out = []
+    if h.get("params_all_finite") is False:
+        out.append("non-finite parameters")
+    if h["min_loss_scale"] < 1.0:
+        out.append(f"loss scale fell to {h['min_loss_scale']:.2g}")
+    return out
+
+
+def main(root, dest, ckroot=None):
+    out = {}
+    for d in sorted(pathlib.Path(root).iterdir()):
+        h = trace_health([json.loads(line) for line in (d / "metrics.jsonl").open()])
+        s = json.loads((d / "summary.json").read_text())
+        h.update(final_eval_token_acc=s["token_acc"], final_eval_seq_acc=s["seq_acc"], script_seconds=s["script_seconds"], planned_steps=s["steps"])
+        if ckroot is not None and (pathlib.Path(ckroot) / d.name / "ckpt.pt").exists():
+            import torch
+            ck = torch.load(pathlib.Path(ckroot) / d.name / "ckpt.pt", map_location="cpu", weights_only=False)
+            steps = sorted({int(v["step"]) for v in ck["opt"]["state"].values()})
+            h.update(params_all_finite=all(torch.isfinite(v).all().item() for v in ck["model"].values()),
+                     optimizer_steps_applied=steps[-1] if steps else 0, final_scaler_scale=ck["scaler"]["scale"])
+        else:
+            h["params_all_finite"] = None
+        h["collapsed"] = not math.isfinite(h["last_train_loss"])
+        h["numerically_failed"] = numerically_failed(h["params_all_finite"], h["min_loss_scale"])
+        h["failure_reasons"] = reasons(h)
+        out[d.name] = h
+    pathlib.Path(dest).write_text(json.dumps(out, indent=1))
+    for k, v in out.items():
+        print(f"{k:30s} failed={str(v['numerically_failed']):5s} {'; '.join(v['failure_reasons']) or 'healthy':45s} acc={v['final_eval_seq_acc']:.3f}")
+    return out
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)

@@ -321,26 +321,48 @@ The E2b pilot left chance (0.247 against 0.071) and was still improving slowly (
 
 ## 7. E1 and E2a results (Job I, one Kaggle session, 2 x T4; EXPERIMENTS.md Amendment 3)
 
+**Read this first: 6 of the 9 Mamba runs failed numerically, so these results do not test C1 or C2.** The criteria below are applied to the numbers exactly as the rule is written, and their literal outputs are given (C1 "against", C2 "not resolved"), but a failed run measures the failure and not the model. No transformer run failed numerically.
+The health rule (`scripts/run_health.py`, tested in `tests/test_run_health.py`): a run is numerically failed if its parameters are non-finite at the end or its fp16 loss scale fell below 1 at any logged point (healthy runs start at 65536 and only grow or dip a little).
+The five failures noted when the results were first read: E1 lr 2e-4 seed 2, E1 lr 1e-3 seeds 1 and 2 ended with NaN weights; E2a seeds 0 and 2 had the loss scale collapse to 9.3e-10 and 2.2e-16, so the scaled fp16 gradients underflow and updates stop (derived from the scale values; not measured separately). The sixth, flagged by the rule as written, is E1 lr 2e-4 seed 0: its scale fell from 2048 to 1.2e-7 between steps 46,200 and 50,000 (about 30 skipped steps), its parameters stayed finite and it solved the task. So the rule is stricter than "did the model end up usable", on purpose.
+
 Setup as fixed in Amendment 3: 3 seeds (0, 1, 2), batch 64 for both models, fp16 AMP, `kernel` scan for Mamba. E1: 50,000 steps at lr 2e-4 and at 1e-3, then accuracy at seven lengths on 1,024 sequences (1,008 at L=16384; same for both models). E2a: Selective Copying L=512, 40,000 steps, lr 1e-3, 1,024 evaluation sequences.
 All 18 runs exited with code 0. Raw data: `results/e1_e2a_runs/` (config, metrics, summary, lengths per run), `results/t4_job_i_e1_e2a_job.json`, `results/e1_e2a_analysis.json`, `results/e1_e2a_health.json`, `results/e1_e2a_tables.md`; plots `results/e1_accuracy_vs_length.png`, `results/e1_training_curves.png`, `results/e2a_training_curves.png`.
 Intervals are 95% t-intervals over 3 seeds (df = 2, factor 4.303). They are very wide and can extend outside [0, 1].
 GPU time (script timers, both lanes summed): 13,313 s = 3.70 GPU-h, wall time 6,732 s. The estimate was 3.7 GPU-h; the 4.2 GPU-h stop rule did not trigger. A naming mismatch in the job's own bookkeeping (queue names `lr2e-4`, run directories `lr0.0002`) made its `not_run` list and its skip check wrong; it did not change what ran (all 18 directories hold a `summary.json`), but the in-job budget projection therefore never used a measured/estimated ratio.
 
-### 7.1 Training health: three Mamba E1 runs ended with NaN weights
+### 7.1 Training health, run by run
 
-| run | what the saved files show |
-|---|---|
-| Mamba E1 lr 2e-4, seed 2 | at step 15,000 it had solved L=256 (accuracy 1.00); at the end every parameter and every Adam state is NaN; Adam's step counter stopped at 31,948 of 50,000; logged losses are NaN from step 29,800; final accuracy 0.064 is the argmax of NaN logits (token 0), not a measurement of a trained model |
-| Mamba E1 lr 1e-3, seed 1 | the same; counter stopped at 5,529; it never learned (0.05 at step 15,000) |
-| Mamba E1 lr 1e-3, seed 2 | the same; counter stopped at 19,523; it had solved L=256 at step 15,000 |
-| Mamba E2a, seed 2 | parameters finite; loss rose to 3.49 (chance is ln 14 = 2.64), gradient norms 50 to 150 before clipping; final token accuracy 0.000 |
-| Mamba E2a, seed 0 | parameters finite; stayed at the chance plateau (loss 2.667) for all 40,000 steps |
-| transformer runs | no NaN weights. At lr 1e-3 two of three E1 seeds never left chance (0.082, 0.090) |
-
-In the E1 runs the training loss was exactly 0.0 and the gradient norm below 1e-6 for thousands of steps before the NaN. The cause is **not identified**. Not tested on the GPU: whether the kernel's backward or the optimizer state misbehaves once the loss is exactly zero. A CPU probe of the PyTorch scan backends (fp32 and fp64, 240 combinations of delta, A and x scale with zero, tiny and unit output gradients) gave finite gradients everywhere, so that probe does not point at the scan formulas. Hypotheses, none tested: Adam with beta2 = 0.95 and exactly zero gradients; fp16 overflow in an activation outside the scan.
-Consequence for the claims below: the criteria were applied as written, which counts a NaN-collapsed seed as a seed below 0.9.
+E1: training loss exactly 0.0 (fp32 cross-entropy underflows once the logit margin is large) and gradient norm below 1e-6 for thousands of steps preceded every collapse.
+In the three NaN runs every parameter and every Adam state is NaN at the end. Adam's step counter stopped at 31,948 (E1 lr 2e-4 s2), 5,529 (lr 1e-3 s1) and 19,523 (lr 1e-3 s2) of 50,000. Two of them had solved L=256 (accuracy 1.00 at step 15,000) before that; so the accuracy of about 0.06 at the end is the argmax of NaN logits (token 0), not a measurement of a trained model. E2a seed 2 also had a loss above chance (3.49, chance ln 14 = 2.64); E2a seed 0 sat at the chance plateau (2.667) for all 40,000 steps. The per-run table is in 7.2.
+The cause is **not identified in this section** (see the diagnosis in section 8 once it exists). A CPU probe of the PyTorch scan backends (fp32 and fp64, 240 combinations of delta, A and x scale with zero, tiny and unit output gradients) gave finite gradients everywhere, so that probe does not point at the scan formulas; the GPU kernel was not probed that way.
+E2a Mamba seed 1 and E1 Mamba lr 2e-4 seed 1 and lr 1e-3 seed 0 are the three Mamba runs that passed the health rule.
 
 ### 7.2 Tables
+
+**Numerical health comes first: 6 of 9 Mamba runs failed numerically** (rule in `scripts/run_health.py`: non-finite parameters at the end, or the fp16 loss scale below 1 at any logged point). The verdicts below are the literal outputs of the criteria (C1 against, C2 not resolved). Runs that failed numerically do not test C1 or C2, because what they measure is the failure, not the model's ability; no transformer run failed. The cause is under diagnosis (REPORT section 7.1).
+
+#### Numerical health per run
+
+| run | numerically failed | why | min loss scale | first logged step with scale < 1 | final eval seq acc |
+|---|---|---|---|---|---|
+| e1_mamba_lr0.0002_s0 | **yes** | loss scale fell to 1.2e-07 | 1.2e-07 | 47700 | 1.000 |
+| e1_mamba_lr0.0002_s1 | no | - | 3.3e+04 | - | 1.000 |
+| e1_mamba_lr0.0002_s2 | **yes** | non-finite parameters; loss scale fell to 0 | 0 | 29100 | 0.064 |
+| e1_mamba_lr0.001_s0 | no | - | 2e+03 | - | 1.000 |
+| e1_mamba_lr0.001_s1 | **yes** | non-finite parameters; loss scale fell to 0 | 0 | 5500 | 0.053 |
+| e1_mamba_lr0.001_s2 | **yes** | non-finite parameters; loss scale fell to 0 | 0 | 19600 | 0.064 |
+| e1_transformer_lr0.0002_s0 | no | - | 8.2e+03 | - | 0.969 |
+| e1_transformer_lr0.0002_s1 | no | - | 4.1e+03 | - | 1.000 |
+| e1_transformer_lr0.0002_s2 | no | - | 4.1e+03 | - | 1.000 |
+| e1_transformer_lr0.001_s0 | no | - | 4.1e+03 | - | 0.975 |
+| e1_transformer_lr0.001_s1 | no | - | 6.6e+04 | - | 0.082 |
+| e1_transformer_lr0.001_s2 | no | - | 6.6e+04 | - | 0.090 |
+| e2a_mamba_lr0.001_s0 | **yes** | loss scale fell to 9.3e-10 | 9.3e-10 | 6000 | 0.000 |
+| e2a_mamba_lr0.001_s1 | no | - | 64 | - | 1.000 |
+| e2a_mamba_lr0.001_s2 | **yes** | loss scale fell to 2.2e-16 | 2.2e-16 | 7100 | 0.000 |
+| e2a_transformer_lr0.001_s0 | no | - | 1.3e+02 | - | 0.993 |
+| e2a_transformer_lr0.001_s1 | no | - | 5.1e+02 | - | 0.971 |
+| e2a_transformer_lr0.001_s2 | no | - | 1.3e+02 | - | 0.982 |
 
 #### E1 accuracy by evaluation length, mean +- half-width (per-seed values 0 / 1 / 2 below each mean)
 
@@ -374,16 +396,19 @@ Consequence for the claims below: the criteria were applied as written, which co
 | mamba | 0.000 | 1.000 | 0.000 | 0.333 +- 1.434 |
 | transformer | 0.993 | 0.971 | 0.982 | 0.982 +- 0.028 |
 
+Mamba runs in these tables that failed numerically: e1_mamba_lr0.0002_s0, e1_mamba_lr0.0002_s2, e1_mamba_lr0.001_s1, e1_mamba_lr0.001_s2, e2a_mamba_lr0.001_s0, e2a_mamba_lr0.001_s2.
+
 Exploratory paired difference (Mamba minus transformer): -0.649 +- 1.459, not resolved (interval includes 0).
 
-### 7.3 What each criterion gave
+### 7.3 What each criterion gave, literally, and what it is worth
 
-- **C1 (E1, length generalisation, Mamba at its better lr 2e-4 against the transformer at its better lr 2e-4): against, by the rule as written.** Mamba accuracy at L=4096 is 0.957, 0.780, 0.078 for seeds 0, 1, 2, so not all three seeds reach 0.9. The paired difference at L=4096 is +0.542 +- 1.149, which includes 0 (not resolved). The failing seed 2 is one of the NaN runs above (it had solved L=256 before the NaN), so this "against" mostly records numerical instability of the Mamba runs at this budget, not evidence that a stably trained Mamba cannot extrapolate. Seed 0 alone reaches 0.957 at 4096 and 0.816 at 16384; the transformer is at chance (0.063 +- 0.020) from L=4096. Seed 1 (0.780 at 4096) also misses 0.9. With 3 seeds, two of which were not clean, nothing stronger than "not supported at this budget" is justified.
-- **Better lr:** 2e-4 for both models (Mamba 0.688 against 0.372 at L=256, but this comparison is dominated by the NaN runs; transformer 0.990 against 0.382). The transformer at lr 1e-3 learned in one seed of three.
-- **C2 (E2a only): not resolved at this budget.** Default Mamba sequence accuracy is 0.000, 1.000, 0.000 (mean 0.333 +- 1.434), so the necessary condition (>= 0.9 in all three seeds) is not met. Seed 1 shows the task is solvable at L=512 by Mamba; seeds 0 and 2 did not. C2 itself (are the delta/B/C selections necessary) was not tested; that needs the all-fixed arm (E3).
-- **E2a Mamba against transformer (exploratory, not a criterion):** transformer 0.993, 0.971, 0.982; paired difference Mamba minus transformer -0.649 +- 1.459, not resolved.
-- **Transformer at L=256, E1:** solved in every seed at lr 2e-4 (0.969, 1.000, 1.000); the E1 precondition for comparing lengths holds for the transformer only. Mamba solved L=256 in two of three seeds at lr 2e-4.
+- **C1 (E1, length generalisation, Mamba at its better lr 2e-4 against the transformer at its better lr 2e-4): the rule's output is "against".** Mamba accuracy at L=4096 is 0.957, 0.780, 0.078 for seeds 0, 1, 2 (not all at least 0.9). The paired difference at L=4096 is +0.542 +- 1.149, which includes 0 (not resolved). **This output is not a test of C1:** of these three Mamba runs, seed 2 ended with NaN weights and seed 0 is flagged by the scale rule; only seed 1 (0.780) passed the health rule, so the verdict rests on numerical failures. Nothing can be said about Mamba's length generalisation from it.
+- **Better lr:** the rule picks 2e-4 for both models (Mamba mean 0.688 against 0.372 at L=256, transformer 0.990 against 0.382). The Mamba comparison is dominated by the failed runs.
+- **C2 (E2a only): the rule's output is "not resolved at this budget".** Default Mamba sequence accuracy is 0.000, 1.000, 0.000 (mean 0.333 +- 1.434); the necessary condition (at least 0.9 in all three seeds) is not met. Seeds 0 and 2 are the two E2a runs that failed numerically (loss scale collapse), so **they do not test C2**; the only healthy E2a Mamba run, seed 1, solved the task (1.000). C2 itself (are the delta/B/C selections necessary) needs the all-fixed arm (E3) and was never tested.
+- **E2a Mamba against transformer (exploratory, not a criterion):** transformer 0.993, 0.971, 0.982; paired difference Mamba minus transformer -0.649 +- 1.459, not resolved; confounded by the same failures.
+- **Transformer at L=256, E1:** solved in every seed at lr 2e-4 (0.969, 1.000, 1.000); at lr 1e-3 two of three seeds stayed at chance with no numerical failure. Mamba solved L=256 in two of three seeds at lr 2e-4, the third being a NaN run.
+- **Unconfirmed observation, not a result:** among the two Mamba runs at lr 2e-4 that kept finite weights (seeds 0 and 1), accuracy at L=4096 was 0.957 and 0.780, against 0.056 to 0.071 for the three transformer seeds. Seed 0 is itself flagged by the scale rule and there are only two seeds, so this is a pointer for the repeat runs and not evidence. It does not appear in the README for that reason.
 
 ### 7.4 What was not tested
 
-One machine type (T4), one Triton version, seeds 0 to 2 only, one training length (256), one lr grid of two values, constant-length training. Warmup + cosine schedule, not the paper's constant lr (recorded in Amendment 3). The NaN failures were not diagnosed, so whether they depend on this repo's kernel, on fp16 AMP, or on the hyper-parameters is open; the same task at fp32 was not run.
+One machine type (T4), one Triton version, seeds 0 to 2 only, one training length (256), one lr grid of two values. Warmup + cosine schedule, not the paper's constant lr (recorded in Amendment 3). The numerical failures were not diagnosed when this section was written, so whether they depend on this repo's kernel, on fp16 AMP, or on the hyper-parameters was open; the same task at fp32 was not run.
