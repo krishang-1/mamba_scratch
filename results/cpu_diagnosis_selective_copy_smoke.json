@@ -1,0 +1,77 @@
+{
+ "config": "d_model=32, n_layer=2, vocab 8, d_state 8, batch 32, lr 3e-3, warmup 20, selective copy vocab 8 n_memorize 4, chance loss ln 6 = 1.792, chance token_acc 1/6",
+ "cpu_fp32_runs": [
+  {
+   "model": "transformer",
+   "L": 64,
+   "steps": 300,
+   "loss": 1.089,
+   "token_acc": 0.5537
+  },
+  {
+   "model": "mamba",
+   "L": 64,
+   "steps": 300,
+   "loss": 1.793,
+   "token_acc": 0.1826
+  },
+  {
+   "model": "mamba",
+   "L": 24,
+   "steps": 300,
+   "loss": 1.4674,
+   "token_acc": 0.3662
+  },
+  {
+   "model": "mamba",
+   "L": 64,
+   "steps": 1000,
+   "loss": 1.2761,
+   "token_acc": 0.3086
+  }
+ ],
+ "mamba_L64_300steps_gpu_amp_vs_cpu_fp32": [
+  {
+   "step": 50,
+   "loss_gpu_amp": 1.8323733806610107,
+   "loss_cpu_fp32": 1.8323955535888672,
+   "gradnorm_gpu_amp": 0.8550520539283752,
+   "gradnorm_cpu_fp32": 0.8553441762924194
+  },
+  {
+   "step": 100,
+   "loss_gpu_amp": 1.7897517681121826,
+   "loss_cpu_fp32": 1.7897886037826538,
+   "gradnorm_gpu_amp": 0.33955609798431396,
+   "gradnorm_cpu_fp32": 0.33966064453125
+  },
+  {
+   "step": 150,
+   "loss_gpu_amp": 1.8045932054519653,
+   "loss_cpu_fp32": 1.804626226425171,
+   "gradnorm_gpu_amp": 0.696843147277832,
+   "gradnorm_cpu_fp32": 0.6969093680381775
+  },
+  {
+   "step": 200,
+   "loss_gpu_amp": 1.7917649745941162,
+   "loss_cpu_fp32": 1.7917306423187256,
+   "gradnorm_gpu_amp": 0.2770404517650604,
+   "gradnorm_cpu_fp32": 0.2769952714443207
+  },
+  {
+   "step": 250,
+   "loss_gpu_amp": 1.7996622323989868,
+   "loss_cpu_fp32": 1.7996488809585571,
+   "gradnorm_gpu_amp": 0.6184151768684387,
+   "gradnorm_cpu_fp32": 0.618545651435852
+  },
+  {
+   "step": 300,
+   "loss_gpu_amp": 1.7936482429504395,
+   "loss_cpu_fp32": 1.7936877012252808,
+   "gradnorm_gpu_amp": 0.6868683695793152,
+   "gradnorm_cpu_fp32": 0.6870079636573792
+  }
+ ]
+}

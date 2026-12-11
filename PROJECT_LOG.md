@@ -87,6 +87,8 @@
 | C | 32 planted kernel bugs | 28 caught, 4 survived (2 barrier removals: not detectable; unmasked atomic: adds zeros; dh0 dtype: autograd re-casts) |
 | D | full suite, AMP smoke training, throughput, generation | suite: only a too-tight golden test failed (fixed, see below); training path ran; throughput and generation tables in REPORT section 5 |
 | E | throughput for the remaining presets | in REPORT section 5 and `notes/EXPERIMENT_PLAN.md` (not committed) |
+- Smoke-run diagnosis: the GPU selective-copy run where Mamba stayed at chance is reproduced step for step on CPU in fp32 (loss to 4 digits), so fp16 AMP is not the cause; Mamba learns with more steps
+  (L=64, 1000 steps: accuracy 0.31) or a shorter sequence (L=24, 300 steps: 0.37). Details in REPORT section 5, `results/cpu_diagnosis_selective_copy_smoke.json`.
 - The BPE round-trip test failed on the first Kaggle run (no byte-level decoder), a bug predicted by review; fixed, passes on Kaggle in Job D.
 - A golden-value test I wrote (sum of all parameters at seed 5, 1e-9) failed on Kaggle: torch builds differ in the last bits (my first fix, a golden sum over only the
   uniformly drawn weights at 1e-9, failed there too, at the 7th digit). Replaced by an in-process replay of the original draw order with exact equality; no tolerance was loosened.

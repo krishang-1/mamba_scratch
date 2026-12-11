@@ -235,4 +235,11 @@ At this size the Mamba figure is dominated by launch overhead (it does not move 
 
 Training path check (Job D): a 300-step fp16-AMP run on a tiny Selective Copying task (L=64) ran without skipped steps (loss scale stayed at 65536, finite gradients), and the kernel and fast backends gave
 the same loss at every logged step to 3 digits (e.g. 1.8324 at step 50). In that run the transformer learned (token accuracy 0.55, chance 0.17) and Mamba stayed at chance (0.18) after 300 steps;
-this is an under-training/difficulty observation of a smoke run, not a result, and was not investigated further.
+the diagnosis is below.
+
+Diagnosis of the Mamba-at-chance smoke run (`scripts/diagnose_smoke_copy.py`, `results/cpu_diagnosis_selective_copy_smoke.json`). The same config rerun on the CPU in fp32
+(no autocast, no loss scaling) reproduces the GPU fp16 run: at every logged step the loss agrees to 4 digits (1.8324 vs 1.8324 at step 50) and so does the gradient norm (0.8551 vs 0.8553).
+fp16 AMP is therefore not the cause. Final CPU results (chance: loss ln 6 = 1.792, token accuracy 1/6 = 0.167): Mamba L=64, 300 steps: loss 1.793, accuracy 0.183 (as on the GPU);
+Mamba L=24, 300 steps: 1.467 / 0.366; Mamba L=64, 1000 steps: 1.276 / 0.309; transformer L=64, 300 steps: 1.089 / 0.554 (as on the GPU). So Mamba does learn this task, more slowly than the
+transformer, and more slowly the longer the sequence (more noise tokens between the data and the output slots) and the shorter the training; 300 steps at L=64 is simply too little. One seed per cell, so differences
+between cells are indicative only. This says nothing about the paper-scale task.
