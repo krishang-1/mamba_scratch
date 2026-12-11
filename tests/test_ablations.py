@@ -144,23 +144,58 @@ def test_b_disc_switch_changes_only_the_discretisation():
     assert (e(IDS) - z(IDS)).abs().max() > 1e-6                            # and the outputs do differ
 
 
-def test_default_initialisation_keeps_the_original_random_draw_order():
-    """Replays the SelectiveSSM construction as it was before the ablation switches (x_proj, dt_proj, then dt_proj.weight
-    uniform_, then the delta-bias draw) and demands exactly equal tensors on the same build. A hard-coded golden value would
-    not do: torch builds differ in the 7th digit even for uniform draws (laptop torch 2.15 vs Kaggle torch 2.11)."""
-    cfg = BASE
+def legacy_mambalm_state(cfg):
+    """Every tensor of a MambaLM built the way the code did before the ablation switches existed, from plain torch modules,
+    drawing random numbers in the original order: embedding; then per layer in_proj, conv1d, x_proj, dt_proj (default
+    inits), dt_proj.weight uniform_, the delta-bias draw, out_proj; then the embedding re-init and the residual scaling."""
+    d, n, r = cfg.d_inner, cfg.d_state, cfg.resolved_dt_rank
+    lin = torch.nn.Linear
+    embed = torch.nn.Embedding(cfg.vocab_size, cfg.d_model)
+    state = {}
+    for i in range(cfg.n_layer):
+        in_proj = lin(cfg.d_model, 2 * d, bias=False)
+        conv = torch.nn.Conv1d(d, d, cfg.d_conv, groups=d, bias=True)
+        x_proj = lin(d, r + 2 * n, bias=False)
+        dt_proj = lin(r, d, bias=True)
+        std = r ** -0.5
+        with torch.no_grad():
+            dt_proj.weight.uniform_(-std, std)
+            u = torch.rand_like(dt_proj.bias)
+            dt = torch.exp(math.log(cfg.dt_min) + u * (math.log(cfg.dt_max) - math.log(cfg.dt_min)))
+            dt_proj.bias.copy_(dt + torch.log(-torch.expm1(-dt)))       # inverse softplus
+        out_proj = lin(d, cfg.d_model, bias=False)
+        k = f"layers.{i}."
+        state.update({
+            k + "norm.weight": torch.ones(cfg.d_model),
+            k + "mixer.in_proj.weight": in_proj.weight, k + "mixer.conv1d.weight": conv.weight,
+            k + "mixer.conv1d.bias": conv.bias,
+            k + "mixer.ssm.A_log": torch.log(torch.arange(1, n + 1, dtype=torch.float32)).repeat(d, 1),
+            k + "mixer.ssm.D": torch.ones(d),
+            k + "mixer.ssm.x_proj.weight": x_proj.weight, k + "mixer.ssm.dt_proj.weight": dt_proj.weight,
+            k + "mixer.ssm.dt_proj.bias": dt_proj.bias, k + "mixer.out_proj.weight": out_proj.weight,
+        })
+    torch.nn.init.normal_(embed.weight, std=0.02)
+    for i in range(cfg.n_layer):
+        with torch.no_grad():
+            state[f"layers.{i}.mixer.out_proj.weight"] = state[f"layers.{i}.mixer.out_proj.weight"] / math.sqrt(cfg.n_layer)
+    state["embed.weight"] = embed.weight
+    state["norm.weight"] = torch.ones(cfg.d_model)
+    return state
+
+
+@pytest.mark.parametrize("cfg", [BASE, MambaConfig.tiny(n_layer=3, d_state=5, b_disc="zoh")], ids=["tiny", "3-layer-zoh"])
+def test_default_initialisation_keeps_the_original_random_draw_order(cfg):
+    """Every tensor of MambaLM (embedding, norms, in_proj, conv, A_log, D, x_proj, dt_proj, out_proj; all layers) must equal,
+    exactly and in the same process, the tensors the pre-switch construction produces from the same seed. A hard-coded golden
+    value would not do: torch builds differ in the 7th digit even for uniform draws (laptop torch 2.15 vs Kaggle torch 2.11)."""
     torch.manual_seed(7)
-    ssm = SelectiveSSM(cfg)
+    model = MambaLM(cfg)
     torch.manual_seed(7)
-    x_proj = torch.nn.Linear(cfg.d_inner, cfg.resolved_dt_rank + 2 * cfg.d_state, bias=False)
-    dt_proj = torch.nn.Linear(cfg.resolved_dt_rank, cfg.d_inner, bias=True)
-    std = cfg.resolved_dt_rank ** -0.5
-    dt_proj.weight.data.uniform_(-std, std)
-    u = torch.rand_like(dt_proj.bias)
-    dt = torch.exp(math.log(cfg.dt_min) + u * (math.log(cfg.dt_max) - math.log(cfg.dt_min)))
-    expected_bias = dt + torch.log(-torch.expm1(-dt))                  # inverse softplus, as in ssm.inverse_softplus
-    assert torch.equal(ssm.x_proj.weight, x_proj.weight) and torch.equal(ssm.dt_proj.weight, dt_proj.weight)
-    assert torch.equal(ssm.dt_proj.bias, expected_bias)
+    legacy = legacy_mambalm_state(cfg)
+    got = model.state_dict()
+    assert set(got) == set(legacy)                                     # no extra parameter or buffer by default
+    for k, v in legacy.items():
+        assert got[k].shape == v.shape and torch.equal(got[k], v), k
 
 
 def test_mamba_params_refuses_ablated_configs():
