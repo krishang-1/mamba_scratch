@@ -191,3 +191,18 @@ def test_size_guards_and_chunk_longer_than_l():
         selective_scan_triton(x[:, :0], delta[:, :0], A, B[:, :0], C[:, :0], D)
     with pytest.raises(ValueError):
         selective_scan_triton(x.double(), delta, A, B, C, D)
+
+
+@pytest.mark.gpu
+@needs_gpu
+def test_gate_product_beyond_fp16_range_kernel_path():
+    """Bug B14 on the T4 path: y * silu(z) ~ 1e5 under fp16 autocast with the Triton scan must stay finite and agree with fp32."""
+    from test_block import big_gate_mixer
+    mixer = big_gate_mixer("kernel").cuda()
+    u = torch.randn(2, 32, mixer.in_proj.in_features, device="cuda")
+    with torch.no_grad():
+        full = mixer(u)
+        with torch.autocast("cuda", dtype=torch.float16):
+            y = mixer(u)
+    assert torch.isfinite(full).all() and torch.isfinite(y).all()
+    assert (y.float() - full).norm() / full.norm() < 1e-2

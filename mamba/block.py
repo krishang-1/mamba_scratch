@@ -46,9 +46,16 @@ class MambaMixer(nn.Module):
         if self.conv1d is not None:
             x = F.pad(x.transpose(1, 2), (self.d_conv - 1, 0))     # left pad only: causal
             x = self.conv1d(x).transpose(1, 2)
-        x = F.silu(x)
-        y = self.ssm(x)
-        return self.out_proj(y * F.silu(z))
+        y = self.ssm(F.silu(x).to(scan_dtype(x)))                 # fp32 in, so y comes back in fp32 (see _gated_out)
+        return self._gated_out(y, z)
+
+    def _gated_out(self, y: Tensor, z: Tensor) -> Tensor:
+        """out_proj(y * silu(z)) in fp32 even under fp16 autocast (bug B14). y is the scan's output and grows with the state (|y| reached 3e4 in a
+        trained model); the gate multiplies it by silu(z), up to about 7, so the product passed 65504 in one element of one batch and the fp16
+        product, and then every output of that token, became inf. Under autocast the matmul would cast its input back to fp16, hence the disabled region."""
+        dt = scan_dtype(y)
+        with torch.autocast(device_type=y.device.type, enabled=False):
+            return self.out_proj(y.to(dt) * F.silu(z.to(dt)))
 
     def init_state(self, batch: int) -> MambaState:
         w = self.in_proj.weight
@@ -65,8 +72,8 @@ class MambaMixer(nn.Module):
             x, conv = self.conv1d(window).squeeze(-1), window[..., 1:]
         else:
             conv = state.conv
-        y, h = self.ssm.step(F.silu(x), state.h)
-        return self.out_proj(y * F.silu(z)), MambaState(conv, h)
+        y, h = self.ssm.step(F.silu(x).to(scan_dtype(x)), state.h)
+        return self._gated_out(y, z), MambaState(conv, h)
 
 
 class ResidualBlock(nn.Module):

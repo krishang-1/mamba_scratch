@@ -17,9 +17,13 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "h": ("job_h.py", "mamba-scratch-job-h", 30 * 60 + 300),
         "i": ("job_i.py", "mamba-scratch-job-i", 4 * 3600 + 1800),
         "b14": ("job_b14.py", "mamba-scratch-job-b14", 30 * 60 + 300),
+        "b14b": ("job_b14b.py", "mamba-scratch-job-b14b", 20 * 60 + 300),
         "e5": ("job_e5.py", "mamba-scratch-job-e5", 2 * 3600),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
 
+# data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
+EXTRA = {"b14b": {"b14_inputs/ckpt_05000.pt": "runs/kaggle_b14/b14/kernel/ckpt_05000.pt",
+                  "b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165.pt"}}
 DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"]}        # private dataset made by scripts/prepare_tinystories.py
 
 
@@ -32,6 +36,8 @@ def build(job: str) -> pathlib.Path:
                 z.write(p, p.relative_to(ROOT).as_posix())
         for name in ("pyproject.toml", "kaggle/kernel_mutants.py"):
             z.write(ROOT / name, name)
+        for arc, path in EXTRA.get(job, {}).items():
+            z.write(ROOT / path, arc)
     out = ROOT / "kaggle" / "jobs" / job
     out.mkdir(parents=True, exist_ok=True)
     code = (ROOT / "kaggle" / entry).read_text()

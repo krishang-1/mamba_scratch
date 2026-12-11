@@ -91,7 +91,7 @@ def test_fp16_autocast_keeps_delta_and_state_in_fp32():
         y = mixer(u)
         delta, *_ = mixer.ssm.ssm_params(torch.randn(1, 1, TINY.d_inner).half())
         _, state = mixer.step(u[:, 0], mixer.init_state(2))
-    assert y.dtype == torch.float16
+    assert y.dtype == torch.float32          # the gate product and out_proj run in fp32 since B14 (it was fp16 before)
     assert delta.dtype == state.h.dtype == torch.float32
     assert (y.float() - full).norm() / full.norm() < 1e-2
 
@@ -102,3 +102,59 @@ def test_rmsnorm():
     torch.testing.assert_close(y.pow(2).mean(-1), torch.ones(4, 5))
     # x^2 overflows fp16; done in fp16, rsqrt(inf) = 0 would silently return zeros.
     torch.testing.assert_close(RMSNorm(64)(x.half()).float(), y, rtol=2e-3, atol=2e-3)
+
+
+def big_gate_mixer(scan="fast"):
+    """A mixer whose pre-out_proj product y * silu(z) is about 1e5 in places: D = 2e4 makes y ~ 2e4 * x, and the z half of in_proj is scaled so silu(z) ~ 5.
+    Both y and silu(z) are inside fp16's range (65504); their product is not."""
+    torch.manual_seed(3)
+    mixer = MambaMixer(dataclasses.replace(TINY, d_state=4, scan=scan))
+    with torch.no_grad():
+        mixer.ssm.D.fill_(2e4)
+        mixer.in_proj.weight[mixer.d_inner:] *= 8.0
+    return mixer
+
+
+def test_gate_product_beyond_fp16_range_stays_finite_under_autocast():
+    """Bug B14: y * silu(z) overflowed fp16 (one element at 66,818 in a trained E1 model), made the whole token inf, then the loss NaN."""
+    mixer = big_gate_mixer()
+    u = torch.randn(2, 32, TINY.d_model)
+    with torch.no_grad():
+        full = mixer(u)
+        x, z = mixer.in_proj(u).chunk(2, -1)
+    assert torch.isfinite(full).all()
+    y32 = mixer.ssm(F.silu(mixer.conv1d(F.pad(x.transpose(1, 2), (mixer.d_conv - 1, 0))).transpose(1, 2)))
+    assert (y32 * F.silu(z)).abs().max() > 65504 and y32.abs().max() < 65504            # the precondition: only the product is out of range
+    with torch.no_grad(), torch.autocast("cpu", dtype=torch.float16):
+        y = mixer(u)
+    assert torch.isfinite(y).all()
+    assert (y.float() - full).norm() / full.norm() < 1e-2
+
+
+def test_gate_product_beyond_fp16_range_has_finite_gradients_under_autocast():
+    """The loss is scaled down so that the true gradients fit fp16 too; what is tested is that the overflow of the product does not poison them."""
+    mixer = big_gate_mixer()
+    u = torch.randn(2, 32, TINY.d_model)
+    grads = {}
+    for amp in (False, True):
+        mixer.zero_grad()
+        with torch.autocast("cpu", dtype=torch.float16, enabled=amp):
+            out = mixer(u)
+        (out.float().sum() * 1e-4).backward()
+        grads[amp] = {n: p.grad.clone() for n, p in mixer.named_parameters()}
+    for n, g in grads[True].items():
+        assert torch.isfinite(g).all(), n
+        assert (g - grads[False][n]).norm() <= 3e-2 * grads[False][n].norm() + 1e-30, n
+
+
+def test_step_uses_the_same_fp32_gate_as_forward_under_autocast():
+    mixer = big_gate_mixer()
+    u = torch.randn(1, 6, TINY.d_model)
+    with torch.no_grad(), torch.autocast("cpu", dtype=torch.float16):
+        state, ys = mixer.init_state(1), []
+        for t in range(6):
+            y, state = mixer.step(u[:, t], state)
+            ys.append(y)
+        full = mixer(u)
+    assert torch.isfinite(torch.stack(ys, 1)).all()
+    assert (torch.stack(ys, 1).float() - full.float()).norm() / full.float().norm() < 1e-2

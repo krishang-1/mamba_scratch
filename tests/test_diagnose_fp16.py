@@ -1,11 +1,22 @@
 import pathlib
 import sys
 
+import pytest
 import torch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import diagnose_fp16 as dg
 from mamba import MambaConfig, MambaLM
+from mamba.data import InductionTask, SelectiveCopyTask
+
+
+@pytest.fixture(autouse=True)
+def tiny_tasks(monkeypatch):
+    """The run tests use short sequences and a small batch: same code path, a fraction of the CPU time."""
+    monkeypatch.setattr(dg, "BATCH", 4)
+    e1, e2a = dg.TASKS["e1"], dg.TASKS["e2a"]
+    monkeypatch.setitem(dg.TASKS, "e1", (InductionTask(seq_len=32, vocab=16),) + e1[1:])
+    monkeypatch.setitem(dg.TASKS, "e2a", (SelectiveCopyTask(seq_len=64, vocab=16, n_memorize=4),) + e2a[1:])
 
 
 def small(scan="fast"):
@@ -94,3 +105,37 @@ def test_stat_counts_nonfinite_and_reports_the_largest_finite_value():
     s = p._stat(torch.tensor([1.0, -7.5, float("inf"), float("nan"), 3.0]))
     assert s.tolist() == [2.0, 7.5]
     assert p._stat(torch.tensor([0.5, -2.0], dtype=torch.float16)).tolist() == [0.0, 2.0]
+
+
+def test_legacy_forward_is_the_same_function_in_fp32_and_differs_under_a_large_gate_product():
+    from test_block import big_gate_mixer
+    mixer = big_gate_mixer()
+    u = torch.randn(2, 32, 64 // 4)
+    with torch.no_grad():
+        torch.testing.assert_close(dg.legacy_mixer_forward(mixer, u), mixer(u), rtol=1e-5, atol=1e-5)     # the same maths in fp32
+        with torch.autocast("cpu", dtype=torch.float16):
+            assert not torch.isfinite(dg.legacy_mixer_forward(mixer, u)).all()                             # the B14 overflow
+            assert torch.isfinite(mixer(u)).all()                                                           # the fix
+
+
+def test_out_proj_input_is_probed(tmp_path):
+    m = small()
+    r = one_step(m, dg.Probe(m), torch.randint(0, 16, (2, 24)))
+    assert any(n == "layers.1.mixer.out_proj.input" for n, *_ in r["fwd"])
+
+
+def test_resume_reproduces_the_uninterrupted_run(tmp_path, monkeypatch):
+    from mamba.block import MambaMixer
+    monkeypatch.setattr(MambaMixer, "forward", MambaMixer.forward)          # the --legacy-mixer path replaces the class attribute; this restores it
+    common = ["--scan", "fast", "--device", "cpu", "--amp", "0", "--from-step", "0", "--ckpt-every", "2", "--legacy-mixer"]
+    dg.run(dg.parser().parse_args(common + ["--out", str(tmp_path / "a"), "--max-steps", "4"]))
+    dg.run(dg.parser().parse_args(common + ["--out", str(tmp_path / "b"), "--max-steps", "4", "--resume", str(tmp_path / "a" / "ckpt_00002.pt")]))
+    import json
+    la = {r["step"]: r["loss"] for r in json.loads((tmp_path / "a" / "ring_last_400_steps.json").read_text())}
+    lb = {r["step"]: r["loss"] for r in json.loads((tmp_path / "b" / "ring_last_400_steps.json").read_text())}
+    assert sorted(lb) == [3, 4] and la[3] == lb[3] and la[4] == lb[4]
+
+
+def test_e2a_task_smoke(tmp_path):
+    rep = dg.run(dg.parser().parse_args(["--task", "e2a", "--scan", "fast", "--device", "cpu", "--amp", "0", "--out", str(tmp_path), "--from-step", "0", "--max-steps", "1"]))
+    assert rep["steps_done"] == 1 and rep["args"]["task"] == "e2a"

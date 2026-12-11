@@ -23,18 +23,33 @@ import sys
 import time
 
 import torch
+import torch.nn.functional as F
 from torch import Tensor, nn
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from mamba import MambaConfig, MambaLM
+from mamba.block import MambaMixer
 from mamba.config import TrainConfig
-from mamba.data import InductionTask, induction_batch
+from mamba.data import InductionTask, SelectiveCopyTask, induction_batch, selective_copy_batch
 from mamba.ssm import SelectiveSSM
-from mamba.train import loss_fn, lr_at, param_groups, save_checkpoint
+from mamba.train import load_checkpoint, loss_fn, lr_at, param_groups, save_checkpoint
 from mamba.utils import seed_everything
 
-SCHEDULE_STEPS = 50_000        # the lr schedule of the E1 run being reproduced; --max-steps only stops earlier
 BATCH = 64
+# task -> (task object, batch function, schedule length, weight decay, default lr, default seed). The schedule length is that of the full run being
+# reproduced (the lr at step 5,000 depends on it); --max-steps only stops earlier. Values from scripts/run_experiment.py.
+TASKS = {"e1": (InductionTask(seq_len=256, vocab=16), induction_batch, 50_000, 0.0, 1e-3, 1),
+         "e2a": (SelectiveCopyTask(seq_len=512, vocab=16, n_memorize=16), selective_copy_batch, 40_000, 0.1, 1e-3, 0)}
+
+
+def legacy_mixer_forward(self, u: Tensor) -> Tensor:
+    """MambaMixer.forward as it was before the B14 fix: the scan output and the gate product y * silu(z) stay fp16 under autocast."""
+    x, z = self.in_proj(u).chunk(2, dim=-1)
+    if self.conv1d is not None:
+        x = F.pad(x.transpose(1, 2), (self.d_conv - 1, 0))
+        x = self.conv1d(x).transpose(1, 2)
+    y = self.ssm(F.silu(x))
+    return self.out_proj(y * F.silu(z))
 
 
 class Probe:
@@ -47,6 +62,8 @@ class Probe:
         for name, m in model.named_modules():
             if name:
                 m.register_forward_hook(self._module_hook(name))
+            if name.endswith("out_proj"):             # its input is y * silu(z), which is not the output of any module
+                m.register_forward_pre_hook(lambda mod, inp, n=name: self.track(n + ".input", inp[0]))
             if isinstance(m, SelectiveSSM):
                 m.scan = self._wrap_scan(name, m.scan)
 
@@ -122,11 +139,14 @@ def history(ring, name, kind):
 
 
 def run(a) -> dict:
-    task = InductionTask(seq_len=256, vocab=16)
+    task, make, schedule_steps, wd, lr0, seed0 = TASKS[a.task]
+    lr, seed = (a.lr if a.lr is not None else lr0), (a.seed if a.seed is not None else seed0)
+    if a.legacy_mixer:
+        MambaMixer.forward = legacy_mixer_forward
     mcfg = MambaConfig(d_model=64, n_layer=2, vocab_size=task.vocab, scan=a.scan)
-    torch.manual_seed(a.seed)
+    torch.manual_seed(seed)
     model = MambaLM(mcfg)
-    cfg = TrainConfig(steps=SCHEDULE_STEPS, batch_size=BATCH, lr=a.lr, weight_decay=0.0, warmup_steps=100, seed=a.seed, amp=bool(a.amp))
+    cfg = TrainConfig(steps=schedule_steps, batch_size=BATCH, lr=lr, weight_decay=wd, warmup_steps=100, seed=seed, amp=bool(a.amp))
     seed_everything(cfg.seed)
     model.to(a.device)
     dev = a.device.split(":")[0]
@@ -137,7 +157,8 @@ def run(a) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     events, saved, tables, ring = [], [], [], probe.ring
     n_skipped, streak, t0, status, first_fwd_step = 0, 0, time.time(), "max_steps", None
-    step = 0
+    step = load_checkpoint(pathlib.Path(a.resume), model, opt, scaler) if a.resume else 0
+    model.to(a.device)
     while step < a.max_steps:
         if time.time() - t0 > a.max_seconds:
             status = "max_seconds"
@@ -145,7 +166,7 @@ def run(a) -> dict:
         for g in opt.param_groups:
             g["lr"] = lr_at(step, cfg)
         probe.begin(step >= a.from_step)
-        x, y = (t.to(a.device) for t in induction_batch(task, BATCH, a.seed, "train", step))
+        x, y = (t.to(a.device) for t in make(task, BATCH, seed, "train", step))
         with torch.autocast(dev, dtype=torch.float16, enabled=bool(a.amp)):
             logits = model(x)
         probe.track("logits", logits)                 # MambaLM computes them in a method, not a module, so no hook sees them
@@ -181,7 +202,7 @@ def run(a) -> dict:
                 save_checkpoint(out / f"ckpt_{step:05d}.pt", model, opt, scaler, step)
         n_skipped += skipped
         streak = streak + 1 if skipped else 0
-        if streak >= a.streak:
+        if a.streak and streak >= a.streak:
             status = "streak"
             break
         if any(not torch.isfinite(p).all() for p in model.parameters()):
@@ -210,7 +231,7 @@ def summarise(a, status, step, n_skipped, events, saved, tables, ring, seconds, 
         names = {e[0] for e in first_skip["first_fwd_nonfinite"][:1]} | {e[0] for e in first_skip["first_bwd_nonfinite"][:1]}
         for n in list(names) + keys:
             hist[n] = {"fwd": history(ring, n, "fwd")[-60:], "bwd": history(ring, n, "bwd")[-60:]}
-    rep = {"args": vars(a), "status": status, "steps_done": step, "skipped_steps_total": int(n_skipped), "first_skipped_step": first_skip["step"] if first_skip else None,
+    rep = {"args": vars(a), "last_events": events[-20:], "status": status, "steps_done": step, "skipped_steps_total": int(n_skipped), "first_skipped_step": first_skip["step"] if first_skip else None,
            "first_forward_nonfinite_step": first_fwd_step, "first_skipped_event": first_skip, "events_first_40": events[:40], "n_events": len(events),
            "event_replays": saved, "magnitude_history_last_60_steps": hist, "tables_every_100": tables, "seconds": round(seconds, 1)}
     (pathlib.Path(a.out) / "report.json").write_text(json.dumps(rep))
@@ -222,15 +243,18 @@ def summarise(a, status, step, n_skipped, events, saved, tables, ring, seconds, 
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scan", default="kernel")
-    ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--task", choices=list(TASKS), default="e1")
+    ap.add_argument("--lr", type=float, default=None, help="default 1e-3")
+    ap.add_argument("--seed", type=int, default=None, help="default 1 for e1 (the run that failed), 0 for e2a")
+    ap.add_argument("--legacy-mixer", action="store_true", help="the forward before the B14 fix (reproduces the failure)")
+    ap.add_argument("--resume", default=None, help="checkpoint to continue from (a ckpt_*.pt written by this script)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--amp", type=int, default=1)
     ap.add_argument("--from-step", type=int, default=4000)
     ap.add_argument("--max-steps", type=int, default=15000)
     ap.add_argument("--max-seconds", type=float, default=600.0)
-    ap.add_argument("--streak", type=int, default=8)
+    ap.add_argument("--streak", type=int, default=8, help="stop after this many consecutive skipped steps; 0 = never")
     ap.add_argument("--ckpt-every", type=int, default=250)
     return ap
 
