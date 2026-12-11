@@ -99,3 +99,32 @@ What follows (the specific numbers below are my judgment calls, fixed now becaus
 4. **E4.** Both models leave chance (0.15 against 0.031) and flatten at the same accuracy; no change. The 10% check says nothing about whether 30,000 steps reaches the criteria of C6.
 5. **E5** was not checked (its data path has never been run): unchanged, and a 10% check of it is required first.
 6. The cost of the amendments is +1.4 GPU-h (0.25 + 0.75 + 0.36), giving about 15.6 h before the 30% allowance. C1-C8 are otherwise unchanged.
+
+### Amendment 2 (2026-12-11, before any real run): E1 evaluation size, transformer fallback, exact run settings
+
+**a. E1 evaluation size.** The monitoring evaluation during training scores 16 batches x 8 = **128 sequences** per evaluation, and induction heads has **one target token per sequence**, so
+each of those accuracies is a proportion of 128: 95% Wilson interval 0.415-0.585 at 50% and 0.035-0.124 at chance (6.7%). That is fine for watching a loss curve and useless for the E1 tables.
+Rule: **every E1 length-extrapolation evaluation (L = 256, 512, 1024, 2048, 4096, 8192, 16384) scores at least 1,000 fresh sequences per length and per model**, from the held-out `eval` split
+(index-pure batches, so Mamba and transformer see the same sequences). Wilson 95% intervals for n = 1000: +-3.1 points at 50% accuracy (0.469-0.531), 0.880-0.917 at 90%,
+0.982-0.995 at 99%, 0.053-0.084 at chance. Seed-to-seed spread is a separate source of variation and is handled by the paired t-intervals over 3 seeds (C1, C3).
+Cost, an **estimate** (not measured; from the measured training throughput, assuming a forward pass costs a third of a training step): 32,512 tokens per sequence summed over the seven lengths,
+so 32.5 M tokens per model, about 10 s for Mamba and about 1 min for the transformer (attention at L=16384 dominates), plus CPU data generation; about 0.2 GPU-h for all 12 E1 runs, the
+figure already in the E1 row. Therefore **no length gets fewer than 1,000 sequences**. If the measured evaluation time at 16384 turns out to be over 5 minutes per model, a further amendment
+must say which lengths get fewer sequences and what interval that gives, before the E1 runs.
+The decisions below (the 0.15 threshold of Amendment 1 and the 0.10 of the E2b rule) are made on a larger evaluation than the monitoring one: **the final evaluation of the transformer precondition runs
+scores 1,000 sequences** (sd at chance 0.8 points, so 0.15 is more than 10 sd above chance); the E2b pilot scores 256 sequences x 16 targets = 4,096 target tokens (sd at chance 0.4 points).
+
+**b. Fallback for the transformer precondition.** Amendment 1's precondition runs the transformer for 50,000 steps at batch 8 and lr 2e-4 and 1e-3. One target per sequence at batch 8 is
+8 supervised tokens per step, a weak training signal, and the paper reports its attention baselines only after 200K-400K steps (training length unconfirmed here). So:
+if **neither** lr reaches final eval token accuracy > 0.15, run **one more transformer seed (seed 1) at batch 64, 50,000 steps, with the lr of the better of the two runs**
+(better = higher final eval token accuracy on the 1,000 sequences; a tie goes to the lower eval loss). Cost: 50,000 x 10.2 ms (measured, batch 64, L=256) = 8.5 min = **0.14 GPU-h**.
+Only if that run also stays <= 0.15 is C1 declared "not assessable". A batch-64 run of 200,000 steps would cost 0.57 GPU-h and is **not** covered by this amendment.
+Whatever the outcome, E1's real transformer runs must use the batch size and step count of the first transformer configuration that left chance; if it is the batch-64 one, E1's table notes
+that the transformer was trained with 8x the sequences per step and Mamba was not, and the cost of E1 is recomputed and stated before launching it.
+
+**c. Settings of the two approved runs (fixed now so that the rules apply to exactly these).**
+Transformer precondition: `TransformerLM` matched to Mamba d=64, 2 layers (2 heads; d_ff chosen by `match_to_mamba` within 3%), induction heads L=256 vocab 16, batch 8, 50,000 steps,
+AdamW weight decay 0, betas (0.9, 0.95), warmup 100 steps then cosine to 10% of lr, grad clip 1.0, fp16 AMP, seed 0, lr 2e-4 and lr 1e-3 (two runs, one per GPU), eval every 2,500 steps.
+E2b pilot: Mamba (scan = kernel) d=64, 2 layers, vocab 16, 16 tokens to memorise, L=4096, batch 16, 20,000 steps, lr 1e-3, weight decay 0.1, warmup 100, cosine to 10%, grad clip 1.0, fp16 AMP, seed 0,
+eval every 2,000 steps on 256 sequences. Decision rules are exactly those of Amendment 1 (E1: > 0.15; E2b: <= 0.10 means not run further, > 0.10 means the six runs go ahead after asking for approval).
+Estimated cost 0.25 + 0.36 = 0.61 GPU-h from measured step times (script timers will replace this).
