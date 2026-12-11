@@ -254,3 +254,65 @@ Learnability check before the experiments (Job F, `results/t4_learnability_check
 | MQAR L=256, 16 pairs | 3000; 2.859 / 0.151 | 3000; 2.544 / 0.152 |
 
 The transformer baseline not learning induction heads in 5000 steps means the baseline needs its own check before any comparison (see `EXPERIMENTS.md`, Amendment 1). Total job time 583 s on one T4.
+
+## 6. Task formats and training recipes against the papers (checked 2026-12-11)
+
+Sources: Gu & Dao, arXiv 2312.00752, Section 4.1 and Appendix E.1 (HTML version, which has the appendix tables); Arora et al., arXiv 2312.04927 (Zoology), Section 3.2 and Appendices E and F.1.
+"confirmed" = stated in that text and equal to the repo; "different" = stated and the repo does otherwise; "not stated" = the text does not say.
+
+**Selective Copying** (`SelectiveCopyTask`, `selective_copy_batch`; used in E2)
+
+| detail | paper | repo | status |
+|---|---|---|---|
+| sequence length, vocab, tokens to memorise | 4096, 16 "including the white noise token", 16 | E2: L=512 and 4096, vocab 16, 16 | confirmed for L=4096; L=512 is our scale-down (EXPERIMENTS.md) |
+| layers, width | 2, D=64 | 2, 64 | confirmed |
+| steps, batch, lr | 400K, 64, constant 1e-4 | 20K->40K, 16 or 64, 1e-3 with warmup and cosine | different (declared in EXPERIMENTS.md) |
+| layout of the output slots; whether they count in L; whether a marker token uses a vocab id | not stated | outputs at the last 16 positions, inside L, marker id 1, noise id 0, so 14 data values | not stated (our choice). The paper's own count could be 15 data values; chance level would be ln 15 instead of ln 14 |
+| positions of the 16 tokens | random spacing (Fig. 2) | uniform without replacement in the first L-16 positions | confirmed in spirit; distribution not stated |
+
+**Induction Heads** (`InductionTask`, `induction_batch`; E1)
+
+| detail | paper | repo | status |
+|---|---|---|---|
+| train length, vocab, layers | 256, 16, 2 | 256, 16, 2 | confirmed |
+| test lengths | 2^6 ... 2^20; attention models only to 2^14 (memory) | 2^8 ... 2^14 | different (subset) |
+| width, heads | D=64 Mamba; D=128 and 8 heads for attention (MHA 137K parameters, Mamba 74K) | D=64 both, 2 heads, parameters matched within 3% (66.5K vs 67.9K) | different |
+| data | generated fresh every step; fixed random validation sets per length | fresh every step; fixed index-pure evaluation batches | confirmed |
+| batch, optimiser | 8; Adam, no weight decay | 8; AdamW with weight decay 0 | confirmed |
+| learning rate | constant, 2e-4 and 1e-3, better reported; **attention and Hyena models did not learn at 1e-3**, Mamba did and extrapolated better at 1e-3 | 100-step warmup then cosine to 10% | different (schedule) |
+| steps | **204,800 (25 "epochs" of 8192) for Mamba and MHA-Abs, 409,600 for MHA-RoPE/xPos**, 81,920 for H3/Hyena | 50,000 (EXPERIMENTS.md E1 called the paper's count "unconfirmed") | different: 4x and 8x fewer; now confirmed |
+| layout of the sequence (special token, query position) | not stated in either paper (it comes from the H3 paper, not re-read) | special token at a uniform random position, successor is the target at the last position | not stated |
+
+**MQAR** (`MQARTask`, `mqar_batch`; E4)
+
+| detail | Zoology | repo | status |
+|---|---|---|---|
+| keys and values | keys = first half of the vocabulary, values = second half; D pairs placed first (first 2D positions) | same | confirmed |
+| second occurrence | every one of the D keys is queried once, at a distance drawn from a power law (alpha = 0.1) over positions [2D, N) | n_queries <= n_pairs (E4: pairs/2), uniform positions in [2P, L) | different |
+| value after the query key | the value follows the key in the input (the bigram appears twice); loss on the value | the key appears alone; the target is the value at the key's position | different (next-token target is the same) |
+| vocabulary | 8,192 | 65 (32 keys, 32 values, filler) | different |
+| N and D | N=256, D in {N/32, N/16, N/8, N/4} = {8, 16, 32, 64} | N=256, pairs in {4, 8, 16, 32} | different |
+| training | fixed set of 100,000 training and 3,000 evaluation points, 64 epochs; batch 16 at N=256; AdamW weight decay 0.1, 10% linear warmup, lr swept over {1e-4, 4.6e-4, 2.2e-3, 1e-2}; two layers each with mixer and MLP, attention with 1 head | fresh data every step, batch 64, one lr (1e-3), Mamba blocks without separate MLP, 2 heads | different |
+| models compared | gated convolutions, RetNet, attention; Mamba is mentioned only as related work | Mamba vs matched transformer | not in the paper |
+
+What follows for EXPERIMENTS.md (none of this is changed here, because pushed criteria depend on it; each needs an amendment before the real runs):
+1. E1 steps: the paper's own Mamba result is at 204,800 steps; 50,000 is a quarter. The paper trains the attention models at lr 2e-4 and they did not learn at 1e-3, so the lr 1e-3 transformer precondition run is expected to fail and lr 2e-4 is the one to watch.
+2. E1 learning-rate schedule: constant in the paper, warmup and cosine here.
+3. E4 differs from Zoology in five ways (table); results must not be described as reproducing Zoology.
+4. E2: whether the paper's vocabulary of 16 contains a marker token is unknown; this changes chance level (ln 14 vs ln 15) and nothing else we measure.
+
+### 5.1 Runs fixed by EXPERIMENTS.md Amendments 1 and 2 (Jobs G and H, 2026-12-11; one seed each, pipeline preconditions, not experiment results)
+
+Raw: `results/t4_amend2_job_g.json`, `results/t4_amend2_job_h_fallback.json`. One Tesla T4 per run, fp16 AMP, no non-finite loss, loss scale never below 8192. Final evaluation on fresh held-out sequences.
+
+| run | model, batch, lr | steps | eval sequences | eval loss | token acc | chance (loss / acc) |
+|---|---|---|---|---|---|---|
+| E1 precondition | transformer, 8, 2e-4 | 50,000 | 1000 | 2.701 | 0.073 | 2.708 / 0.067 |
+| E1 precondition | transformer, 8, 1e-3 | 50,000 | 1000 | 2.707 | 0.071 | 2.708 / 0.067 |
+| E1 fallback (Amendment 2b) | transformer, **64**, 2e-4, seed 1 | 50,000 | 1024 | 0.000 (2.6e-8) | **1.000** | 2.708 / 0.067 |
+| E2b pilot | Mamba (kernel), 16, 1e-3 | 20,000 | 256 (4,096 target tokens) | 2.154 | 0.247 (seq acc 0.000) | 2.639 / 0.071 |
+
+The batch-8 transformer sat at the chance loss (ln 15 = 2.708) for all 50,000 steps at both learning rates. At batch 64 the same transformer (same code, lr 2e-4) stayed at chance until about step 7,500
+and solved the task by step 10,000 (evaluations every 2,500 steps: 0.08 at 7.5k, 1.00 at 10k). So the transformer baseline works, and what batch 8 lacks is signal per step (8 supervised tokens per step), as Amendment 2b assumed.
+Mamba reached 1.00 at batch 8 in under 3,000 steps in the learnability check (Job F), so at batch 8 the two models are not on equal footing; this is a property of how the training signal is used, not shown to be a property of the architectures.
+The E2b pilot left chance (0.247 against 0.071) and was still improving slowly (0.21 at 8k, 0.24 at 16k, 0.25 at 20k), but sequence accuracy is 0 (all 16 tokens right never happens), far from the 0.9 of claim C2.

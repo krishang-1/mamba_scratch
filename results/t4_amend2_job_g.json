@@ -1,0 +1,392 @@
+{
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "triton": "3.6.0"
+ },
+ "job_total_seconds": 1321.6,
+ "lane_seconds": {
+  "0": {
+   "runs": [
+    "e2b_pilot"
+   ],
+   "returncode": 0,
+   "seconds": 1315.0
+  },
+  "1": {
+   "runs": [
+    "e1_tf_lr2e-4",
+    "e1_tf_lr1e-3"
+   ],
+   "returncode": 0,
+   "seconds": 1315.0
+  }
+ },
+ "runs": {
+  "e1_tf_lr1e-3": {
+   "summary": {
+    "loss": 2.7070856628417967,
+    "token_acc": 0.071,
+    "seq_acc": 0.071,
+    "n_target_tokens": 1000,
+    "run": "e1_tf_lr1e-3",
+    "model": "transformer",
+    "params": 67904,
+    "lr": 0.001,
+    "batch": 8,
+    "steps": 50000,
+    "seed": 0,
+    "eval_sequences": 1000,
+    "script_seconds": 489.4
+   },
+   "eval_curve": [
+    {
+     "step": 2500,
+     "eval_loss": 2.7106076545715334,
+     "eval_token_acc": 0.064,
+     "eval_seq_acc": 0.064
+    },
+    {
+     "step": 5000,
+     "eval_loss": 2.709511838912964,
+     "eval_token_acc": 0.061,
+     "eval_seq_acc": 0.061
+    },
+    {
+     "step": 7500,
+     "eval_loss": 2.7103095664978025,
+     "eval_token_acc": 0.061,
+     "eval_seq_acc": 0.061
+    },
+    {
+     "step": 10000,
+     "eval_loss": 2.7087653694152833,
+     "eval_token_acc": 0.061,
+     "eval_seq_acc": 0.061
+    },
+    {
+     "step": 12500,
+     "eval_loss": 2.7088044261932374,
+     "eval_token_acc": 0.067,
+     "eval_seq_acc": 0.067
+    },
+    {
+     "step": 15000,
+     "eval_loss": 2.7080015354156495,
+     "eval_token_acc": 0.083,
+     "eval_seq_acc": 0.083
+    },
+    {
+     "step": 17500,
+     "eval_loss": 2.707975681304932,
+     "eval_token_acc": 0.066,
+     "eval_seq_acc": 0.066
+    },
+    {
+     "step": 20000,
+     "eval_loss": 2.7081982822418214,
+     "eval_token_acc": 0.065,
+     "eval_seq_acc": 0.065
+    },
+    {
+     "step": 22500,
+     "eval_loss": 2.707697868347168,
+     "eval_token_acc": 0.066,
+     "eval_seq_acc": 0.066
+    },
+    {
+     "step": 25000,
+     "eval_loss": 2.7075219173431395,
+     "eval_token_acc": 0.068,
+     "eval_seq_acc": 0.068
+    },
+    {
+     "step": 27500,
+     "eval_loss": 2.707896026611328,
+     "eval_token_acc": 0.073,
+     "eval_seq_acc": 0.073
+    },
+    {
+     "step": 30000,
+     "eval_loss": 2.708170202255249,
+     "eval_token_acc": 0.06,
+     "eval_seq_acc": 0.06
+    },
+    {
+     "step": 32500,
+     "eval_loss": 2.7078310928344727,
+     "eval_token_acc": 0.067,
+     "eval_seq_acc": 0.067
+    },
+    {
+     "step": 35000,
+     "eval_loss": 2.7080256328582766,
+     "eval_token_acc": 0.075,
+     "eval_seq_acc": 0.075
+    },
+    {
+     "step": 37500,
+     "eval_loss": 2.708320604324341,
+     "eval_token_acc": 0.069,
+     "eval_seq_acc": 0.069
+    },
+    {
+     "step": 40000,
+     "eval_loss": 2.7070760517120362,
+     "eval_token_acc": 0.069,
+     "eval_seq_acc": 0.069
+    },
+    {
+     "step": 42500,
+     "eval_loss": 2.707348150253296,
+     "eval_token_acc": 0.064,
+     "eval_seq_acc": 0.064
+    },
+    {
+     "step": 45000,
+     "eval_loss": 2.7072213287353515,
+     "eval_token_acc": 0.067,
+     "eval_seq_acc": 0.067
+    },
+    {
+     "step": 47500,
+     "eval_loss": 2.708416519165039,
+     "eval_token_acc": 0.065,
+     "eval_seq_acc": 0.065
+    },
+    {
+     "step": 50000,
+     "eval_loss": 2.7070856628417967,
+     "eval_token_acc": 0.071,
+     "eval_seq_acc": 0.071
+    }
+   ],
+   "min_loss_scale": 8192.0,
+   "any_nonfinite_loss": false
+  },
+  "e1_tf_lr2e-4": {
+   "summary": {
+    "loss": 2.7014183959960936,
+    "token_acc": 0.073,
+    "seq_acc": 0.073,
+    "n_target_tokens": 1000,
+    "run": "e1_tf_lr2e-4",
+    "model": "transformer",
+    "params": 67904,
+    "lr": 0.0002,
+    "batch": 8,
+    "steps": 50000,
+    "seed": 0,
+    "eval_sequences": 1000,
+    "script_seconds": 493.4
+   },
+   "eval_curve": [
+    {
+     "step": 2500,
+     "eval_loss": 2.7104024448394775,
+     "eval_token_acc": 0.064,
+     "eval_seq_acc": 0.064
+    },
+    {
+     "step": 5000,
+     "eval_loss": 2.7108090267181395,
+     "eval_token_acc": 0.061,
+     "eval_seq_acc": 0.061
+    },
+    {
+     "step": 7500,
+     "eval_loss": 2.711047821044922,
+     "eval_token_acc": 0.063,
+     "eval_seq_acc": 0.063
+    },
+    {
+     "step": 10000,
+     "eval_loss": 2.7093195991516112,
+     "eval_token_acc": 0.066,
+     "eval_seq_acc": 0.066
+    },
+    {
+     "step": 12500,
+     "eval_loss": 2.708074436187744,
+     "eval_token_acc": 0.068,
+     "eval_seq_acc": 0.068
+    },
+    {
+     "step": 15000,
+     "eval_loss": 2.7055785179138185,
+     "eval_token_acc": 0.082,
+     "eval_seq_acc": 0.082
+    },
+    {
+     "step": 17500,
+     "eval_loss": 2.70543607711792,
+     "eval_token_acc": 0.066,
+     "eval_seq_acc": 0.066
+    },
+    {
+     "step": 20000,
+     "eval_loss": 2.7071556148529052,
+     "eval_token_acc": 0.062,
+     "eval_seq_acc": 0.062
+    },
+    {
+     "step": 22500,
+     "eval_loss": 2.703311674118042,
+     "eval_token_acc": 0.075,
+     "eval_seq_acc": 0.075
+    },
+    {
+     "step": 25000,
+     "eval_loss": 2.702547752380371,
+     "eval_token_acc": 0.076,
+     "eval_seq_acc": 0.076
+    },
+    {
+     "step": 27500,
+     "eval_loss": 2.7022259159088136,
+     "eval_token_acc": 0.078,
+     "eval_seq_acc": 0.078
+    },
+    {
+     "step": 30000,
+     "eval_loss": 2.7070386943817137,
+     "eval_token_acc": 0.063,
+     "eval_seq_acc": 0.063
+    },
+    {
+     "step": 32500,
+     "eval_loss": 2.7023299083709715,
+     "eval_token_acc": 0.068,
+     "eval_seq_acc": 0.068
+    },
+    {
+     "step": 35000,
+     "eval_loss": 2.705121826171875,
+     "eval_token_acc": 0.07,
+     "eval_seq_acc": 0.07
+    },
+    {
+     "step": 37500,
+     "eval_loss": 2.7045232543945312,
+     "eval_token_acc": 0.084,
+     "eval_seq_acc": 0.084
+    },
+    {
+     "step": 40000,
+     "eval_loss": 2.703766576766968,
+     "eval_token_acc": 0.08,
+     "eval_seq_acc": 0.08
+    },
+    {
+     "step": 42500,
+     "eval_loss": 2.7030606269836426,
+     "eval_token_acc": 0.076,
+     "eval_seq_acc": 0.076
+    },
+    {
+     "step": 45000,
+     "eval_loss": 2.7006865692138673,
+     "eval_token_acc": 0.077,
+     "eval_seq_acc": 0.077
+    },
+    {
+     "step": 47500,
+     "eval_loss": 2.702045314788818,
+     "eval_token_acc": 0.069,
+     "eval_seq_acc": 0.069
+    },
+    {
+     "step": 50000,
+     "eval_loss": 2.7014183959960936,
+     "eval_token_acc": 0.073,
+     "eval_seq_acc": 0.073
+    }
+   ],
+   "min_loss_scale": 8192.0,
+   "any_nonfinite_loss": false
+  },
+  "e2b_pilot": {
+   "summary": {
+    "loss": 2.1539680510759354,
+    "token_acc": 0.24658203125,
+    "seq_acc": 0.0,
+    "n_target_tokens": 4096,
+    "run": "e2b_pilot",
+    "model": "mamba",
+    "params": 66496,
+    "lr": 0.001,
+    "batch": 16,
+    "steps": 20000,
+    "seed": 0,
+    "eval_sequences": 256,
+    "script_seconds": 1311.2
+   },
+   "eval_curve": [
+    {
+     "step": 2000,
+     "eval_loss": 2.6144291758537292,
+     "eval_token_acc": 0.088134765625,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 4000,
+     "eval_loss": 2.58515003323555,
+     "eval_token_acc": 0.123046875,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 6000,
+     "eval_loss": 2.3614985197782516,
+     "eval_token_acc": 0.191162109375,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 8000,
+     "eval_loss": 2.3152770698070526,
+     "eval_token_acc": 0.20947265625,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 10000,
+     "eval_loss": 2.286770597100258,
+     "eval_token_acc": 0.215087890625,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 12000,
+     "eval_loss": 2.264725759625435,
+     "eval_token_acc": 0.21337890625,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 14000,
+     "eval_loss": 2.2180318385362625,
+     "eval_token_acc": 0.229736328125,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 16000,
+     "eval_loss": 2.186489760875702,
+     "eval_token_acc": 0.23974609375,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 18000,
+     "eval_loss": 2.1682268530130386,
+     "eval_token_acc": 0.2431640625,
+     "eval_seq_acc": 0.0
+    },
+    {
+     "step": 20000,
+     "eval_loss": 2.1539680510759354,
+     "eval_token_acc": 0.24658203125,
+     "eval_seq_acc": 0.0
+    }
+   ],
+   "min_loss_scale": 8192.0,
+   "any_nonfinite_loss": false
+  }
+ }
+}

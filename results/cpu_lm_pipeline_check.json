@@ -1,0 +1,32 @@
+{
+ "data": {
+  "train_stories": 3000,
+  "val_stories": 300,
+  "train_tokens": 663093,
+  "val_tokens": 66062,
+  "tokens_per_story": 221.0,
+  "vocab": 4096,
+  "max_id": 4095,
+  "bytes_per_token": 3.94,
+  "load_s": 69.1,
+  "tokenize_s": 1.5,
+  "ln_vocab": 8.318
+ },
+ "mamba": {
+  "loss": 5.931656360626221,
+  "token_acc": 0.1597900390625,
+  "seq_acc": 0.0,
+  "n_target_tokens": 8192,
+  "params": 2800896,
+  "seconds": 223.5
+ },
+ "transformer": {
+  "loss": 6.026413559913635,
+  "token_acc": 0.099365234375,
+  "seq_acc": 0.0,
+  "n_target_tokens": 8192,
+  "params": 2812160,
+  "seconds": 24.2
+ },
+ "note": "CPU pipeline check of the E5 data path (20 steps, batch 4, L=512, scan=fast): not a result. Script scripts/lm_pipeline.py."
+}

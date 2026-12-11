@@ -98,3 +98,9 @@
 - `EXPERIMENTS.md` (committed 2026-12-11): the run table E1-E6 and the pass/fail criteria for claims C1-C8, fixed before any run; later changes only as dated amendments.
 - Learnability check (Job F, 2026-12-11, `results/t4_learnability_check_job_f.json`): one seed, 10% of planned steps. Mamba solves induction heads (L=256) by step 3000; the matched transformer stays at chance
   (5000 steps); Mamba on selective copy is slow at L=512 and flat at chance at L=4096 (2000 steps); both leave chance on MQAR. Consequences are recorded as Amendment 1 in `EXPERIMENTS.md`.
+- Amendment 2 runs (2026-12-11, Jobs G and H, `results/t4_amend2_*.json`): transformer on induction heads at batch 8 stayed at chance for 50K steps at both lr (0.073 and 0.071; chance 0.067), so by the rule
+  the batch-64 fallback ran (seed 1, lr 2e-4, 50K steps, 0.14 GPU-h estimated): solved, token accuracy 1.000, transition between 7.5K and 10K steps. E1's transformer runs therefore use batch 64 (Amendment 2b), and the table must say so.
+  E2b pilot (Mamba, L=4096, 20K steps): token accuracy 0.247 > 0.10, so the rule lets the six E2b runs go ahead; they cost about 2.3 GPU-h (over 2 h) and are NOT started, waiting for approval.
+- E5 data path (CPU): TinyStories slice -> BPE 4096 -> streams -> 20 steps of both models worked unchanged (`scripts/lm_pipeline.py`, `results/cpu_lm_pipeline_check.json`); new `encode_stream`, `lm_batch` with tests and 8 planted bugs (0 survivors). 221 tokens per story, so
+  100M tokens is about 450,000 stories. Kaggle kernels are built with internet off, so the full slice needs a decision on how to get the data there.
+- Task formats checked against the Mamba and Zoology papers: REPORT section 6. The paper's induction-heads steps are 204,800 (Mamba), not 50K; attention models did not learn at lr 1e-3 in the paper either.
