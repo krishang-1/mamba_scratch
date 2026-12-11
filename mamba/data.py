@@ -143,7 +143,7 @@ def text_batch(ids: np.ndarray, task: TextTask, batch: int, seed: int, split: st
 
 def train_bpe(texts, vocab_size: int):
     """Small BPE (Hugging Face `tokenizers`, optional package) trained on an iterator of strings.
-    Written but NOT validated: `tokenizers` is not installed in this repo's .venv, so its test is skipped."""
+    Round trip tested on the laptop and on Kaggle (tests/test_data.py)."""
     try:
         from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
     except ImportError as e:
@@ -154,6 +154,30 @@ def train_bpe(texts, vocab_size: int):
     tok.train_from_iterator(texts, trainers.BpeTrainer(vocab_size=vocab_size, special_tokens=["<unk>", "<eos>"],
                                                        initial_alphabet=pre_tokenizers.ByteLevel.alphabet()))
     return tok
+
+
+def encode_stream(tok, texts, batch: int = 1000) -> np.ndarray:
+    """All stories as one token stream, each story followed by <eos>, so a window may cross a story boundary."""
+    eos = tok.token_to_id("<eos>")
+    out, buf = [], []
+    for t in texts:
+        buf.append(t)
+        if len(buf) == batch:
+            out += [np.array(e.ids + [eos], dtype=np.int64) for e in tok.encode_batch(buf)]
+            buf = []
+    if buf:
+        out += [np.array(e.ids + [eos], dtype=np.int64) for e in tok.encode_batch(buf)]
+    return np.concatenate(out)
+
+
+def lm_batch(train_ids: np.ndarray, val_ids: np.ndarray, seq_len: int, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    """Random windows from separate train and validation streams (E5: the validation stories never enter the tokenizer or a train window)."""
+    ids = train_ids if split == "train" else val_ids
+    if len(ids) < seq_len + 1:
+        raise ValueError(f"{split} stream has {len(ids)} tokens; need more than seq_len={seq_len}")
+    starts = rng_for(seed, split, index).integers(0, len(ids) - seq_len, size=batch)
+    win = np.stack([ids[s:s + seq_len + 1] for s in starts])
+    return torch.from_numpy(win[:, :-1].copy()), torch.from_numpy(win[:, 1:].copy())
 
 
 def tinystories_texts(split: str = "train", limit: int | None = None):

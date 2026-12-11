@@ -4,7 +4,7 @@ import torch
 
 from mamba.data import (IGNORE, InductionTask, MQARTask, SelectiveCopyTask, TextTask, induction_batch, mqar_batch,
                         selective_copy_batch, solve_induction, solve_mqar, solve_selective_copy, text_batch,
-                        text_to_ids, train_bpe)
+                        encode_stream, lm_batch, text_to_ids, train_bpe)
 
 SC, IH, MQ = SelectiveCopyTask(seq_len=64, n_memorize=8), InductionTask(seq_len=64), MQARTask()
 
@@ -96,6 +96,35 @@ def test_bpe_roundtrip():
     s = "the little cat ran"
     assert tok.decode(tok.encode(s).ids) == s
     assert tok.get_vocab_size() <= 300
+
+
+STORIES = ["once upon a time there was a little cat", "the dog ran fast", "a bird sang", "the cat and the dog played"] * 30
+
+
+def test_encode_stream_has_one_eos_per_story_and_decodes_back():
+    pytest.importorskip("tokenizers")
+    tok = train_bpe(STORIES, 300)
+    eos = tok.token_to_id("<eos>")
+    ids = encode_stream(tok, STORIES, batch=7)                    # batch size not dividing the story count
+    assert ids.dtype == np.int64 and int((ids == eos).sum()) == len(STORIES) and ids[-1] == eos
+    cuts = np.flatnonzero(ids == eos)
+    pieces = np.split(ids, cuts + 1)[:-1]
+    assert [tok.decode(p[:-1].tolist()) for p in pieces] == STORIES   # order and content preserved
+    assert np.array_equal(encode_stream(tok, STORIES, batch=1000), ids)
+
+
+def test_lm_batch_windows_stay_in_their_own_stream_and_targets_are_shifted():
+    train_ids, val_ids = np.arange(0, 1000), np.arange(5000, 5400)
+    x, y = lm_batch(train_ids, val_ids, 32, 64, 1, "train", 3)
+    assert x.shape == y.shape == (64, 32) and int(x.max()) < 1000 and torch.equal(y[:, :-1], x[:, 1:]) and torch.equal(y[:, -1], x[:, -1] + 1)
+    xv, yv = lm_batch(train_ids, val_ids, 32, 64, 1, "eval", 3)
+    assert int(xv.min()) >= 5000 and int(yv.max()) <= 5399          # the last window may end at the last token
+    assert torch.equal(x, lm_batch(train_ids, val_ids, 32, 64, 1, "train", 3)[0])
+    assert not torch.equal(x, lm_batch(train_ids, val_ids, 32, 64, 1, "train", 4)[0])
+    starts = set(int(v) for v in lm_batch(train_ids, val_ids, 32, 4000, 0, "train", 0)[0][:, 0])
+    assert min(starts) == 0 and max(starts) == 1000 - 32 - 1        # every start position is reachable, none past the end
+    with pytest.raises(ValueError, match="stream has 20 tokens"):
+        lm_batch(train_ids[:20], val_ids, 32, 2, 0, "train", 0)
 
 
 @pytest.mark.parametrize("bad", [dict(seq_len=10, n_memorize=8), dict(vocab=2)])
