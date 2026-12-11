@@ -104,3 +104,7 @@
 - E5 data path (CPU): TinyStories slice -> BPE 4096 -> streams -> 20 steps of both models worked unchanged (`scripts/lm_pipeline.py`, `results/cpu_lm_pipeline_check.json`); new `encode_stream`, `lm_batch` with tests and 8 planted bugs (0 survivors). 221 tokens per story, so
   100M tokens is about 450,000 stories. Kaggle kernels are built with internet off, so the full slice needs a decision on how to get the data there.
 - Task formats checked against the Mamba and Zoology papers: REPORT section 6. The paper's induction-heads steps are 204,800 (Mamba), not 50K; attention models did not learn at lr 1e-3 in the paper either.
+- E5 data set (2026-12-11, `scripts/prepare_tinystories.py`): TinyStories (licence cdla-sharing-1.0 per the dataset card) re-tokenised with a byte-level BPE of 4096 trained on 470,000 train stories only:
+  train stream 100,000,157 tokens (434,843 stories, 391.6 MB of text, 3.916 bytes/token), validation stream 4,884,011 tokens (the whole validation split, 21,990 stories), uint16, `<eos>` after every story.
+  Uploaded as the PRIVATE Kaggle dataset `krishangraju/tinystories-bpe4096-100m` (191 MB; the README and SHA-256 sums of all three data files are in it and in `counts.json`).
+  `scripts/run_e5.py` and `kaggle/job_e5.py` read it with internet off; CPU dry run on the real files passed. The E5 job refuses to start until an amendment fixes the learning rate (EXPERIMENTS.md E5 does not give one). Not run on a GPU.
