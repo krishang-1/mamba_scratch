@@ -178,7 +178,7 @@ def lm_batch(train_ids: np.ndarray, val_ids: np.ndarray, seq_len: int, batch: in
     if len(ids) < seq_len + 1:
         raise ValueError(f"{split} stream has {len(ids)} tokens; need more than seq_len={seq_len}")
     starts = rng_for(seed, split, index).integers(0, len(ids) - seq_len, size=batch)
-    win = np.stack([ids[s:s + seq_len + 1] for s in starts])
+    win = np.stack([ids[s:s + seq_len + 1] for s in starts]).astype(np.int64)      # ids may be a uint16 memmap
     return torch.from_numpy(win[:, :-1].copy()), torch.from_numpy(win[:, 1:].copy())
 
 

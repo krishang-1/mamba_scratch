@@ -9,3 +9,5 @@ kaggle.json
 .env
 notes/
 kaggle/jobs/
+data/
+data_prep.log
