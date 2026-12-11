@@ -1,0 +1,24 @@
+{
+ "runs": {
+  "kernel": {
+   "returncode": 0,
+   "seconds": 137.3,
+   "stdout_tail": "{\"status\": \"streak\", \"steps_done\": 5189, \"skipped_steps_total\": 24, \"first_skipped_step\": 5165, \"first_forward_nonfinite_step\": 5165, \"seconds\": 119.6}\n",
+   "stderr_tail": ""
+  },
+  "fast": {
+   "returncode": 0,
+   "seconds": 803.9,
+   "stdout_tail": "{\"status\": \"max_seconds\", \"steps_done\": 2310, \"skipped_steps_total\": 5, \"first_skipped_step\": null, \"first_forward_nonfinite_step\": null, \"seconds\": 800.3}\n",
+   "stderr_tail": ""
+  }
+ },
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "triton": "3.6.0",
+  "gpu": "Tesla T4"
+ },
+ "gpu_seconds_total": 941.2,
+ "total_seconds": 957.8
+}

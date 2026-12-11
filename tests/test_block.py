@@ -104,13 +104,13 @@ def test_rmsnorm():
     torch.testing.assert_close(RMSNorm(64)(x.half()).float(), y, rtol=2e-3, atol=2e-3)
 
 
-def big_gate_mixer(scan="fast"):
+def big_gate_mixer(scan="fast", D=2e4):
     """A mixer whose pre-out_proj product y * silu(z) is about 1e5 in places: D = 2e4 makes y ~ 2e4 * x, and the z half of in_proj is scaled so silu(z) ~ 5.
     Both y and silu(z) are inside fp16's range (65504); their product is not."""
     torch.manual_seed(3)
     mixer = MambaMixer(dataclasses.replace(TINY, d_state=4, scan=scan))
     with torch.no_grad():
-        mixer.ssm.D.fill_(2e4)
+        mixer.ssm.D.fill_(D)
         mixer.in_proj.weight[mixer.d_inner:] *= 8.0
     return mixer
 
@@ -131,6 +131,20 @@ def test_gate_product_beyond_fp16_range_stays_finite_under_autocast():
     assert (y.float() - full).norm() / full.norm() < 1e-2
 
 
+def test_scan_output_beyond_fp16_range_stays_finite_under_autocast():
+    """The scan output alone out of range (D = 1e5 makes |y| > 65504): it has to reach out_proj in fp32, not be rounded to fp16 on the way."""
+    mixer = big_gate_mixer(D=1e5)
+    u = torch.randn(2, 32, TINY.d_model)
+    with torch.no_grad():
+        full = mixer(u)
+        with torch.autocast("cpu", dtype=torch.float16):
+            y = mixer(u)
+        x, _ = mixer.in_proj(u).chunk(2, -1)
+        y32 = mixer.ssm(F.silu(mixer.conv1d(F.pad(x.transpose(1, 2), (mixer.d_conv - 1, 0))).transpose(1, 2)))
+    assert y32.abs().max() > 65504                                                      # the precondition
+    assert torch.isfinite(y).all() and (y.float() - full).norm() / full.norm() < 1e-2
+
+
 def test_gate_product_beyond_fp16_range_has_finite_gradients_under_autocast():
     """The loss is scaled down so that the true gradients fit fp16 too; what is tested is that the overflow of the product does not poison them."""
     mixer = big_gate_mixer()
@@ -147,8 +161,9 @@ def test_gate_product_beyond_fp16_range_has_finite_gradients_under_autocast():
         assert (g - grads[False][n]).norm() <= 3e-2 * grads[False][n].norm() + 1e-30, n
 
 
-def test_step_uses_the_same_fp32_gate_as_forward_under_autocast():
-    mixer = big_gate_mixer()
+@pytest.mark.parametrize("D", [2e4, 1e5])          # product out of range / the scan output itself out of range
+def test_step_uses_the_same_fp32_gate_as_forward_under_autocast(D):
+    mixer = big_gate_mixer(D=D)
     u = torch.randn(1, 6, TINY.d_model)
     with torch.no_grad(), torch.autocast("cpu", dtype=torch.float16):
         state, ys = mixer.init_state(1), []

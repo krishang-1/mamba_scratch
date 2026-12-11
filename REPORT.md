@@ -334,7 +334,7 @@ GPU time (script timers, both lanes summed): 13,313 s = 3.70 GPU-h, wall time 6,
 
 E1: training loss exactly 0.0 (fp32 cross-entropy underflows once the logit margin is large) and gradient norm below 1e-6 for thousands of steps preceded every collapse.
 In the three NaN runs every parameter and every Adam state is NaN at the end. Adam's step counter stopped at 31,948 (E1 lr 2e-4 s2), 5,529 (lr 1e-3 s1) and 19,523 (lr 1e-3 s2) of 50,000. Two of them had solved L=256 (accuracy 1.00 at step 15,000) before that; so the accuracy of about 0.06 at the end is the argmax of NaN logits (token 0), not a measurement of a trained model. E2a seed 2 also had a loss above chance (3.49, chance ln 14 = 2.64); E2a seed 0 sat at the chance plateau (2.667) for all 40,000 steps. The per-run table is in 7.2.
-The cause is **not identified in this section** (see the diagnosis in section 8 once it exists). A CPU probe of the PyTorch scan backends (fp32 and fp64, 240 combinations of delta, A and x scale with zero, tiny and unit output gradients) gave finite gradients everywhere, so that probe does not point at the scan formulas; the GPU kernel was not probed that way.
+The cause of the first overflow is identified in **section 8** (the fp16 product `y * silu(z)` in layer 1 exceeded 65,504 in one element); how the weights then became NaN was not observed. A CPU probe of the PyTorch scan backends (fp32 and fp64, 240 combinations of delta, A and x scale with zero, tiny and unit output gradients) gave finite gradients everywhere, so that probe does not point at the scan formulas; the GPU kernel was not probed that way.
 E2a Mamba seed 1 and E1 Mamba lr 2e-4 seed 1 and lr 1e-3 seed 0 are the three Mamba runs that passed the health rule.
 
 ### 7.2 Tables
@@ -412,3 +412,62 @@ Exploratory paired difference (Mamba minus transformer): -0.649 +- 1.459, not re
 ### 7.4 What was not tested
 
 One machine type (T4), one Triton version, seeds 0 to 2 only, one training length (256), one lr grid of two values. Warmup + cosine schedule, not the paper's constant lr (recorded in Amendment 3). The numerical failures were not diagnosed when this section was written, so whether they depend on this repo's kernel, on fp16 AMP, or on the hyper-parameters was open; the same task at fp32 was not run.
+
+## 8. Bug B14: fp16 overflow of the gated product in the Mamba mixer (diagnosis, fix, speed cost)
+
+All numbers below are in `results/b14/` (reports, job outputs, a gzipped step-by-step history) and were produced by `scripts/diagnose_fp16.py`, `scripts/validate_b14.py` and `scripts/bench_b14_fix.py` on one Tesla T4 (torch 2.11.0+cu130, Triton 3.6.0) or on the laptop CPU where stated. GPU time: 941.2 s (job B14) + 592.5 s (job B14b) = 1,533.7 s = 0.43 GPU-h by the scripts' own timers (budget 0.5).
+
+### 8.1 What was run
+
+Job B14 re-ran the E1 configuration that went NaN fastest in Job I (Mamba, lr 1e-3, seed 1, batch 64, kernel scan, fp16 AMP, the same code as Job I) with read-only probes from step 4,000: for every module output, for the scan's inputs and outputs, and for the gradient that reaches each of them, the count of non-finite values and the largest finite |value|; every parameter gradient; per step the loss, loss scale and whether the optimizer step was skipped; a checkpoint every 250 steps. It stops after 8 consecutive skipped steps.
+Same loop, same numerics as `mamba/train.py` (the probes only read). The `scan="fast"` run of the same job reached only 2,310 steps in its 800 s cap (the PyTorch scan on the GPU is about 25 times slower than the kernel here), so its probes (from step 4,000) never started: **that run says nothing**. The kernel-against-model question is answered by the CPU replay below instead.
+
+### 8.2 Result: the first non-finite tensor
+
+- **Reproduced:** the first skipped optimizer step was step 5,165 (loss scale 8,192), and the forward pass was non-finite at that step. 24 of the next 25 steps were skipped too (the scale halves on each), and the run stopped at step 5,189. In Job I the same configuration first collapsed at about step 5,455; a third attempt (job B14b, old mixer, from scratch) had no overflow in 6,612 steps. The kernel's atomic additions are not deterministic, so the step differs between attempts; the failure is a rare large-value event that grows more likely as training proceeds.
+- **First non-finite tensor in forward call order, step 5,165:** `layers.1.mixer.out_proj` (the output projection of the second Mamba block), float16, 64 non-finite values = one token times 64 channels. The largest finite value in that tensor was 12,528. Everything before it in call order was finite, including the scan output `y` of the same layer (float16, largest value about 3.1e4, 48% of fp16's maximum 65,504), `delta`, the state, and the logits' inputs. In all, 6 forward tensors are non-finite at that step: the `out_proj` output, the mixer output, the block output, the final norm, the logits (16 values = that one token times the 16 vocabulary entries) and the loss (NaN).
+- **Backward:** 53 of the 54 recorded gradients were non-finite (all 22 parameter gradients among them), in backward order starting at the logits' gradient, as expected from a NaN loss. The scan's output gradient arrived non-finite (128 values) before any of its input gradients was computed, so nothing here points to a kernel backward fault.
+- **Which value, exactly:** the weights and batch of that step were saved. Forward in fp32 (no autocast, same kernel) is finite everywhere and gives, for layer 1, `max |y| = 31,456` and, for the product that feeds `out_proj`, **`y * silu(z)` = 66,817.8 in exactly one element (batch row 34, last position 255, channel 64), above fp16's 65,504**. That product is not the output of any module (so it was not in the module table); in the old code it is computed in fp16 right before `out_proj`, becomes inf, and `out_proj` turns the whole token's 64 outputs non-finite. Repeating the fp16-autocast forward on the laptop **CPU with the PyTorch scan** (not the Triton kernel) on the same weights and batch gives exactly one non-finite entry in the `out_proj` input and NaN logits, so the overflow is a property of the model's arithmetic and not of the kernel.
+- **On the T4 with the kernel** (`results/b14/validate_event.json`), the same weights and batch four ways: old code fp32 finite (loss 1.1e-8); **old code fp16: 16 non-finite logits, loss NaN, all 22 parameter gradients non-finite**; fixed code fp32 finite; fixed code fp16: finite, loss 1.1176e-8 (equal to fp32), all gradients finite, logits relative error against fp32 7.0e-4, argmax agreement 99.58% of positions.
+
+Magnitude history (largest |value| over the batch at the sampled steps, fp16 values as recorded, old mixer):
+
+| step | layer-1 scan output y | layer-1 out_proj output | layer-1 state | delta (layer 1) | logits |
+|---|---|---|---|---|---|
+| 4,100 | 8,464 | 2,900 | 186 | 15 | 40 |
+| 4,500 | 10,912 | 3,944 | 223 | 17 | 44 |
+| 4,700 | 11,840 | 4,492 | 262 | 17 | 47 |
+| 4,800 | 21,600 | 12,736 | 369 | 21 | 47 |
+| 5,100 | 24,064 | 15,264 | 410 | 20 | 52 |
+
+Layer 0's scan output stayed at about 5 throughout; the growth is in layer 1. In the old-mixer continuation that did not overflow (B14b `legacy_scratch`), the largest `out_proj` input (the gated product) at the sampled steps rose from 7,896 (step 4,600) to 28,640 (step 6,200), with a layer-1 `y` of up to 37,900. With the fixed mixer (`fixed_scratch`, one run) the same quantities were 1,400 to 3,800 and `y` 1,800 to 3,800: the trajectories of the two runs differ by about ten times in these magnitudes; with one run each this is an observation and not an explanation.
+
+### 8.3 The hypotheses, as stated before the run
+
+| hypothesis | outcome |
+|---|---|
+| (a) the scan output `y`, returned in fp16, overflows as states and C grow | **not the first overflow.** `y` reached 47% of fp16's range and was finite; it is the largest input to the tensor that did overflow. The fix also keeps `y` in fp32, because it is only a factor of two from the limit in this run and grows; that part is not tested by an observed overflow (a unit test forces it) |
+| (b) in_proj, conv or gate activations overflow | **the gate product `y * silu(z)` overflowed** (silu(z) itself was at most about 6.7). in_proj and conv outputs were far from the limit |
+| (c) logits overflow in the tied head | no. Logits were about 53 at the failing step; they became non-finite only because the NaN token propagated. In other trained models logits reach 600 to 2,700 (section 8.5), still far from 65,504 |
+| (d) the kernel backward produces non-finite values from finite inputs | not supported: backward non-finite values appear only after the forward NaN, and the saved step overflows identically with the PyTorch scan on CPU. The kernel backward under tiny loss scales was not otherwise probed |
+
+### 8.4 The fix, its tests, its cost
+
+`mamba/block.py`, `MambaMixer`: the scan is called with its input promoted to fp32, so `y` comes back in fp32, and `out_proj(y * silu(z))` runs in fp32 with autocast switched off (`_gated_out`, used by both `forward` and `step`). Parameters, `ssm_ref.py`, the scan backends and the transformer baseline are unchanged; the mixer output is now fp32 under autocast (it was fp16, and was only ever added to an fp32 residual stream).
+Tests (`tests/test_block.py`, CPU; `tests/test_ssm_kernel.py`, T4): a mixer with `D = 2e4` and a scaled gate weight whose fp32 `y * silu(z)` is above 65,504 while `y` is below it; one with `D = 1e5` where `y` itself is above it; each must give a finite output within 1% of the fp32 output under fp16 autocast, with gradients finite and within 3% of fp32, and `step()` must agree. **Six tests fail on the code before the fix and pass after** (one is the old dtype assertion, `y.dtype == float16`, changed to float32 on purpose). 6 planted bugs in the fix (autocast left on, fp32 input of the scan removed in `forward` or in `step`, gate product rounded to fp16, step path reverted, fp32 dtype fixed to float32) are all caught, after one gap (the `step` path with the scan output out of range) was closed by a test. On the T4 the 15 selected tests pass (`results/b14/job_b14b_results.json`).
+
+Speed cost, T4, kernel scan, fp16 AMP, one training step (forward, backward, AdamW), median of 60 steps, best of two interleaved repetitions:
+
+| shape | old | fixed | ratio | peak memory old / fixed |
+|---|---|---|---|---|
+| E1 (d 64, 2 layers, L 256, batch 64) | 12.52 ms | 14.05 ms | **1.12** | 199 / 219 MiB |
+| E5 (d 256, 4 layers, L 512, batch 32, vocab 4096) | 102.9 ms | 121.9 ms | **1.18** | 2,028 / 2,283 MiB |
+
+So Mamba training is 12% to 18% slower. I did not profile it: the likely part is that `out_proj` now runs in fp32 without tensor cores, plus twice the memory traffic for `y` (hypothesis, not measured). The transformer is not affected (`baseline.py` shares only `RMSNorm`, which is unchanged).
+
+### 8.5 What is not established
+
+- **The NaN weights.** The diagnosis shows how one overflow makes a step non-finite (loss NaN, every gradient non-finite) and that the scaler skips such steps, so that overflow alone leaves the weights finite (at step 5,165 and for the 24 skipped steps that followed). Job I's three runs ended with NaN weights and all Adam states NaN. **How the weights became NaN after the overflow began was not observed**: the B14 run stopped at the streak, and the continuation of the old model that was meant to follow it (B14b `legacy_scratch`) did not overflow in 6,612 steps. The fix removes the trigger that was found; it is not shown that it removes every route to NaN weights.
+- **E2a.** The E2a failures (loss scale collapse at steps 6,000 and 7,100 in Job I; no observed forward non-finite value) were probed with the old mixer for 6,030 steps (seed 0, job B14b `e2a_legacy`) and **did not overflow in that time**. The largest `out_proj` input rose from 5,704 (step 5,100) to 19,472 (step 6,000), 3.4 times in 900 steps, which would reach 65,504 within a few hundred more steps at that rate: this is consistent with the same cause, it is an extrapolation, not an observation. The E2a mechanism is **not diagnosed**.
+- **Other fp16 tensors** near their limit were not searched for beyond the probes' tensor list (module outputs, scan inputs and outputs, gradients, the gated product). The old model's logits reach 600 to 2,700 in the Job I final models (laptop CPU fp32 replay of `ckpt.pt`), 1% to 4% of 65,504.
+- One failure, one machine, one Triton version. The `fast` scan comparison on the GPU did not run. Nothing here shows that the repeated runs will be healthy; their health is checked by the rule of section 7.

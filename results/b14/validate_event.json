@@ -1,0 +1,51 @@
+{
+ "old_fp32": {
+  "logits_nonfinite": 0,
+  "loss": 1.1175868230850483e-08,
+  "grads_nonfinite_params": []
+ },
+ "old_fp16": {
+  "logits_nonfinite": 16,
+  "loss": NaN,
+  "grads_nonfinite_params": [
+   "embed.weight",
+   "layers.0.norm.weight",
+   "layers.0.mixer.in_proj.weight",
+   "layers.0.mixer.conv1d.weight",
+   "layers.0.mixer.conv1d.bias",
+   "layers.0.mixer.ssm.A_log",
+   "layers.0.mixer.ssm.D",
+   "layers.0.mixer.ssm.x_proj.weight",
+   "layers.0.mixer.ssm.dt_proj.weight",
+   "layers.0.mixer.ssm.dt_proj.bias",
+   "layers.0.mixer.out_proj.weight",
+   "layers.1.norm.weight",
+   "layers.1.mixer.in_proj.weight",
+   "layers.1.mixer.conv1d.weight",
+   "layers.1.mixer.conv1d.bias",
+   "layers.1.mixer.ssm.A_log",
+   "layers.1.mixer.ssm.D",
+   "layers.1.mixer.ssm.x_proj.weight",
+   "layers.1.mixer.ssm.dt_proj.weight",
+   "layers.1.mixer.ssm.dt_proj.bias",
+   "layers.1.mixer.out_proj.weight",
+   "norm.weight"
+  ]
+ },
+ "fixed_fp32": {
+  "logits_nonfinite": 0,
+  "loss": 1.1175868230850483e-08,
+  "grads_nonfinite_params": [],
+  "rel_logit_error_vs_fp32": 0.0,
+  "argmax_agreement_vs_fp32": 1.0
+ },
+ "fixed_fp16": {
+  "logits_nonfinite": 0,
+  "loss": 1.1175868230850483e-08,
+  "grads_nonfinite_params": [],
+  "rel_logit_error_vs_fp32": 0.0006964512867853045,
+  "argmax_agreement_vs_fp32": 0.99578857421875
+ },
+ "step": 5165,
+ "loss_scale_of_that_step": 8192.0
+}
