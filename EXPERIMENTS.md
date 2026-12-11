@@ -128,3 +128,30 @@ AdamW weight decay 0, betas (0.9, 0.95), warmup 100 steps then cosine to 10% of 
 E2b pilot: Mamba (scan = kernel) d=64, 2 layers, vocab 16, 16 tokens to memorise, L=4096, batch 16, 20,000 steps, lr 1e-3, weight decay 0.1, warmup 100, cosine to 10%, grad clip 1.0, fp16 AMP, seed 0,
 eval every 2,000 steps on 256 sequences. Decision rules are exactly those of Amendment 1 (E1: > 0.15; E2b: <= 0.10 means not run further, > 0.10 means the six runs go ahead after asking for approval).
 Estimated cost 0.25 + 0.36 = 0.61 GPU-h from measured step times (script timers will replace this).
+
+### Amendment 3 (2026-12-11, before the runs it covers): equal batch for E1, E2b deferred, wording
+
+**a. E1: both models train at batch 64.** Amendment 2b showed the batch-8 transformer cannot learn the task in 50,000 steps while the batch-64 one solves it by 10,000; to avoid a comparison confounded by unequal training signal,
+*both* models train at batch 64. Design: 2 models x 2 learning rates {2e-4, 1e-3} x 3 seeds {0, 1, 2} = 12 runs, 50,000 steps each; every other setting as in Amendment 2c (induction heads L=256 vocab 16, weight decay 0, betas (0.9, 0.95),
+warmup 100 then cosine to 10%, clip 1.0, fp16 AMP, Mamba d=64 scan=kernel, transformer d=64 with 2 heads and d_ff matched within 3%, evaluation every 2,500 steps on 1,024 sequences). Model initialisation seed and data seed are both the run seed,
+so the two models of one seed see identical training and evaluation sequences (this is what makes the seed-paired differences meaningful). The one-seed batch-8 Mamba result of the learnability check (Job F: token accuracy 1.000 at 5,000 steps) and the batch-8 transformer
+runs (Job G: chance) stay in the record as observations only; the batch-64 transformer run with seed 1 of Job H is also an observation and is not one of the 12.
+*Length evaluation*: after training, each run's final weights are scored at L = 256, 512, 1024, 2048, 4096, 8192, 16384 on at least 1,000 fresh held-out sequences per length (as in Amendment 2a; the exact number, a multiple of the evaluation batch, is recorded and is
+the same for both models and all seeds), with a Wilson 95% interval per run.
+*Better learning rate per model*, fixed now so that it is not chosen on the extrapolation result: the lr with the higher mean accuracy over the 3 seeds at L=256; if the two means differ by less than 0.01, the lr with the lower mean evaluation loss at L=256. All four model/lr cells are tabulated.
+*C1 is then applied exactly as written*: Mamba, at its better lr, has accuracy >= 0.9 at L=4096 in all 3 seeds, **and** the seed-paired difference (Mamba minus transformer, the transformer at its own better lr) in accuracy at L=4096 has a 95% t-interval (df = 2, 4.303) entirely above 0 -> "supported";
+any Mamba seed below 0.9 at L=4096, or a paired interval entirely below 0 -> "against"; otherwise "not resolved". Accuracy here is token accuracy, which equals sequence accuracy for this task (one target per sequence).
+Estimated cost: Mamba 13.4 ms/step x 50,000 = 11.2 min, transformer 10.2 ms/step x 50,000 = 8.5 min (9.1 min measured with evaluations in Job H), 6 runs of each = 2.0 GPU-h, plus the length evaluation (my estimate, about 12 minutes in all) = **2.2 GPU-h**.
+
+**b. E2b deferred.** The six full E2b runs are not run. The 20,000-step pilot of Amendment 1 (Mamba, L=4096, one seed: token accuracy 0.247, sequence accuracy 0.000, chance 0.071) is an **observation, not a test of C2**.
+C2 is assessed on **E2a only** (L=512) unless a later amendment reinstates E2b. E2a as in the table, as amended in Amendment 1: Selective Copying L=512 vocab 16 16 tokens, batch 64, **40,000 steps**, lr 1e-3, weight decay 0.1, warmup 100 then cosine to 10%, clip 1.0, fp16 AMP, Mamba and the matched transformer, seeds {0, 1, 2},
+evaluation every 2,000 steps and finally on 1,024 sequences (Wilson interval half-width at most 3.1 points). Estimated cost 3 x 17.1 min + 3 x 12.6 min = **1.5 GPU-h**.
+A logical consequence that must be recorded now: C2 as written compares the default model with the **all-fixed variant** (E3), which is not part of this batch. From E2a alone only its first condition can be evaluated, so the outcomes are fixed as:
+(i) default Mamba has sequence accuracy >= 0.9 in all 3 seeds -> "the necessary condition of C2 is met; C2 itself is not assessed until the all-fixed arm is run"; (ii) otherwise -> "not resolved at this budget" (the sentence already in C2). Neither outcome supports or contradicts C2's claim that selection is necessary.
+The Mamba-versus-transformer comparison on E2a (seed-paired difference of sequence accuracy, 95% t-interval) is reported as **exploratory**: no criterion of this file is attached to it.
+
+**c. Differences from the papers, recorded and not changed** (REPORT.md section 6 has the table). (1) We use 100 warmup steps then cosine decay where the Mamba paper trains induction heads and Selective Copying at a constant learning rate. (2) E4 is an **"MQAR-style task"**: it differs from Zoology in query positions
+(uniform, not a power law), the number of queries (E4 uses pairs/2, Zoology queries every pair), the pair counts ({4, 8, 16, 32} against {8, 16, 32, 64}), the vocabulary (65 against 8,192) and the data (fresh every step against a fixed 100,000-example set). It must never be described as a Zoology reproduction, in README, REPORT or anywhere else.
+(3) The paper trains Mamba on induction heads for 204,800 steps; E1 uses 50,000.
+
+**d. GPU budget rule for this batch.** E1 and E2a are run with both GPUs in parallel and the runs ordered seed by seed. The projected total is the sum of the script timers over both GPUs plus the estimates of runs not yet started. If it would pass **4.2 GPU-h** (estimate for the batch: 3.7), runs in progress are finished and no more are started; the report then says which cells are missing.

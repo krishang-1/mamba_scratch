@@ -10,7 +10,7 @@ Task formats were compared with the papers on 2026-12-11 (REPORT.md section 6 ha
 - Induction Heads (Sec. 4.1.2, App. E.1): L=256 train, vocab 16, data generated fresh every step, fixed random validation sets per length, batch 8 are CONFIRMED.
   The exact sequence layout is NOT STATED in either paper (it comes from the H3 paper, not re-read): ours is a special token at a uniform random place,
   the model must emit its successor when the special token returns as the last token.
-- MQAR (Arora et al. 2023, Zoology, App. E.1): keys from the first half of the vocabulary, values from the second half, the D pairs at the start (first 2D positions) are CONFIRMED.
+- MQAR-style task (after Arora et al. 2023, Zoology, App. E.1; NOT a reproduction of it): keys from the first half of the vocabulary, values from the second half, the D pairs at the start (first 2D positions) are CONFIRMED.
   DIFFERENT (ours): uniform query positions instead of a power law with alpha=0.1; n_queries <= n_pairs instead of every pair queried; the value is the target at the key position
   and is not repeated in the input; filler token for unused positions (in the paper's evaluation set of Fig. 7 only); vocabulary 65 instead of 8192; fresh data each step instead of a fixed set of 100,000.
 Targets are -100 where no loss is taken (F.cross_entropy ignore_index).

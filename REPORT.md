@@ -257,6 +257,8 @@ The transformer baseline not learning induction heads in 5000 steps means the ba
 
 ## 6. Task formats and training recipes against the papers (checked 2026-12-11)
 
+Wording rule (EXPERIMENTS.md Amendment 3): the E4 task is an "MQAR-style task" and is never described as a Zoology reproduction. We use warmup plus cosine where the Mamba paper uses a constant learning rate.
+
 Sources: Gu & Dao, arXiv 2312.00752, Section 4.1 and Appendix E.1 (HTML version, which has the appendix tables); Arora et al., arXiv 2312.04927 (Zoology), Section 3.2 and Appendices E and F.1.
 "confirmed" = stated in that text and equal to the repo; "different" = stated and the repo does otherwise; "not stated" = the text does not say.
 
@@ -283,7 +285,7 @@ Sources: Gu & Dao, arXiv 2312.00752, Section 4.1 and Appendix E.1 (HTML version,
 | steps | **204,800 (25 "epochs" of 8192) for Mamba and MHA-Abs, 409,600 for MHA-RoPE/xPos**, 81,920 for H3/Hyena | 50,000 (EXPERIMENTS.md E1 called the paper's count "unconfirmed") | different: 4x and 8x fewer; now confirmed |
 | layout of the sequence (special token, query position) | not stated in either paper (it comes from the H3 paper, not re-read) | special token at a uniform random position, successor is the target at the last position | not stated |
 
-**MQAR** (`MQARTask`, `mqar_batch`; E4)
+**MQAR-style task** (`MQARTask`, `mqar_batch`; E4; not a Zoology reproduction)
 
 | detail | Zoology | repo | status |
 |---|---|---|---|
@@ -298,7 +300,7 @@ Sources: Gu & Dao, arXiv 2312.00752, Section 4.1 and Appendix E.1 (HTML version,
 What follows for EXPERIMENTS.md (none of this is changed here, because pushed criteria depend on it; each needs an amendment before the real runs):
 1. E1 steps: the paper's own Mamba result is at 204,800 steps; 50,000 is a quarter. The paper trains the attention models at lr 2e-4 and they did not learn at 1e-3, so the lr 1e-3 transformer precondition run is expected to fail and lr 2e-4 is the one to watch.
 2. E1 learning-rate schedule: constant in the paper, warmup and cosine here.
-3. E4 differs from Zoology in five ways (table); results must not be described as reproducing Zoology.
+3. E4 differs from Zoology in five ways (table); it is an MQAR-style task and its results must not be described as reproducing Zoology.
 4. E2: whether the paper's vocabulary of 16 contains a marker token is unknown; this changes chance level (ln 14 vs ln 15) and nothing else we measure.
 
 ### 5.1 Runs fixed by EXPERIMENTS.md Amendments 1 and 2 (Jobs G and H, 2026-12-11; one seed each, pipeline preconditions, not experiment results)
