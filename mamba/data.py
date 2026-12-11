@@ -3,14 +3,16 @@
 Every batch is a pure function of (config, split, index): train and eval draw from different seed streams, so
 batch i of one split never depends on a global RNG and stop-and-resume reproduces the same data.
 
-Task formats are our reading of the papers, written from memory of them; this session could not re-read the sources, so
-treat every detail as unconfirmed until checked against the paper (CLAUDE.md lists only L, vocab and layers as checked).
-- Selective Copying (Gu & Dao 2023, Sec. 3.1, Fig. 2): random positions of the tokens to memorise, output them in
-  order. The token layout and the marker used for the output slots are our choice.
-- Induction Heads (Sec. 4.1.2, App. E.1): a special token seen earlier, the model must emit the token that followed it.
-  Uniform position of the first special token is our choice.
-- MQAR (Arora et al. 2023, "Zoology"): key-value pairs then queries, answer is the value. We do not reproduce their
-  power-law spacing of the queries; ours are uniform among the free positions.
+Task formats were compared with the papers on 2026-12-11 (REPORT.md section 6 has the full table); status of each detail:
+- Selective Copying (Gu & Dao 2023, Sec. 4.1.1, App. E.1): L, vocab 16 "including the noise token", 16 tokens to memorise, 2 layers, D=64, constant lr 1e-4,
+  batch 64, 400K steps are CONFIRMED. NOT STATED in the paper: where the output slots sit, whether they count in L, whether a marker token takes a vocab id.
+  Ours (our choice): L includes the M output slots at the end, filled with marker id 1; noise id 0; data ids 2..vocab-1 (14 values at vocab 16).
+- Induction Heads (Sec. 4.1.2, App. E.1): L=256 train, vocab 16, data generated fresh every step, fixed random validation sets per length, batch 8 are CONFIRMED.
+  The exact sequence layout is NOT STATED in either paper (it comes from the H3 paper, not re-read): ours is a special token at a uniform random place,
+  the model must emit its successor when the special token returns as the last token.
+- MQAR (Arora et al. 2023, Zoology, App. E.1): keys from the first half of the vocabulary, values from the second half, the D pairs at the start (first 2D positions) are CONFIRMED.
+  DIFFERENT (ours): uniform query positions instead of a power law with alpha=0.1; n_queries <= n_pairs instead of every pair queried; the value is the target at the key position
+  and is not repeated in the input; filler token for unused positions (in the paper's evaluation set of Fig. 7 only); vocabulary 65 instead of 8192; fresh data each step instead of a fixed set of 100,000.
 Targets are -100 where no loss is taken (F.cross_entropy ignore_index).
 """
 from __future__ import annotations
@@ -143,7 +145,7 @@ def text_batch(ids: np.ndarray, task: TextTask, batch: int, seed: int, split: st
 
 def train_bpe(texts, vocab_size: int):
     """Small BPE (Hugging Face `tokenizers`, optional package) trained on an iterator of strings.
-    Written but NOT validated: `tokenizers` is not installed in this repo's .venv, so its test is skipped."""
+    Round trip tested on the laptop and on Kaggle (tests/test_data.py)."""
     try:
         from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
     except ImportError as e:
@@ -154,6 +156,30 @@ def train_bpe(texts, vocab_size: int):
     tok.train_from_iterator(texts, trainers.BpeTrainer(vocab_size=vocab_size, special_tokens=["<unk>", "<eos>"],
                                                        initial_alphabet=pre_tokenizers.ByteLevel.alphabet()))
     return tok
+
+
+def encode_stream(tok, texts, batch: int = 1000) -> np.ndarray:
+    """All stories as one token stream, each story followed by <eos>, so a window may cross a story boundary."""
+    eos = tok.token_to_id("<eos>")
+    out, buf = [], []
+    for t in texts:
+        buf.append(t)
+        if len(buf) == batch:
+            out += [np.array(e.ids + [eos], dtype=np.int64) for e in tok.encode_batch(buf)]
+            buf = []
+    if buf:
+        out += [np.array(e.ids + [eos], dtype=np.int64) for e in tok.encode_batch(buf)]
+    return np.concatenate(out)
+
+
+def lm_batch(train_ids: np.ndarray, val_ids: np.ndarray, seq_len: int, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    """Random windows from separate train and validation streams (E5: the validation stories never enter the tokenizer or a train window)."""
+    ids = train_ids if split == "train" else val_ids
+    if len(ids) < seq_len + 1:
+        raise ValueError(f"{split} stream has {len(ids)} tokens; need more than seq_len={seq_len}")
+    starts = rng_for(seed, split, index).integers(0, len(ids) - seq_len, size=batch)
+    win = np.stack([ids[s:s + seq_len + 1] for s in starts])
+    return torch.from_numpy(win[:, :-1].copy()), torch.from_numpy(win[:, 1:].copy())
 
 
 def tinystories_texts(split: str = "train", limit: int | None = None):
