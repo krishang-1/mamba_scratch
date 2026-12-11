@@ -8,15 +8,30 @@ Krishang knows PyTorch internals, autograd, CUDA basics and training loops. Expl
 
 ## Where things stand
 
-Phases 0 and 1 are done and on `main` (commit 41f317a): 57 tests pass, 1 skipped.
+Phases 0 and 1 are on `main` (commit 41f317a). Phases 2 to 6 are done on branch `phase-2-onwards`, local only, not merged:
+242 tests pass, 154 skipped (153 need a GPU, 1 needs `mamba_ssm`) on the laptop. On a Kaggle T4 the 153 kernel tests pass
+(Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
+No training experiment has been run: only tests, benchmarks and smoke runs. The run table and the pass/fail criteria are
+fixed in `EXPERIMENTS.md`; change them only through its dated Amendments section.
 
 | File | Role |
 |---|---|
 | `mamba/ssm_ref.py` | Reference scan. Every faster backend is judged against it. |
-| `mamba/ssm.py` | `SelectiveSSM`: parameters, init, and the `SCANS` backend registry |
+| `mamba/ssm.py` | `SelectiveSSM`: parameters, init, ablation switches, and the `SCANS` registry (`ref`, `fast`, `kernel`) |
+| `mamba/ssm_scan.py` | `fast`: chunked recursive-doubling scan with hand-written backward (CPU and GPU, PyTorch) |
+| `mamba/ssm_lanes.py`, `mamba/ssm_triton.py` | CPU spec of the kernel's per-lane algorithm; the Triton kernel (`kernel`, GPU only) |
 | `mamba/block.py`, `mamba/model.py` | RMSNorm, mixer, residual block, `MambaLM`, one-token `step()` |
+| `mamba/baseline.py`, `mamba/data.py` | Matched RoPE transformer; Selective Copying, Induction Heads, MQAR, text and BPE data (task formats unconfirmed) |
+| `mamba/train.py`, `mamba/eval.py` | Resumable fp16-AMP training loop; evaluation |
+| `mamba/ssd_ref.py` | Mamba-2 SSD reference forms (CPU only) |
 | `mamba/config.py`, `mamba/utils.py` | Frozen dataclass configs; seeding; `RunLogger` |
-| `tests/` | CPU only, seconds in total |
+| `tests/` | CPU tests run in about 25 s; GPU tests skip without CUDA and Triton |
+| `scripts/`, `scripts/planted_bugs/`, `kaggle/`, `results/` | Benchmarks and diagnosis; mutation scripts; Kaggle job builder and jobs; raw T4 and CPU outputs behind REPORT.md |
+| `REPORT.md`, `PROJECT_LOG.md`, `EXPERIMENTS.md` | Evidence write-up; decisions and results; the frozen experiment plan |
+
+Open points: the kernel is tuned for nothing (64 programs on 40 SMs at the benchmark shape); Mamba needs more steps than the
+transformer on Selective Copying (REPORT.md section 5), so step counts in `EXPERIMENTS.md` are guesses until the learnability
+check; the TinyStories download has never been tried (BPE round-trip passes on the laptop and on Kaggle).
 
 Backend contract (all backends share it, so checkpoints never depend on the backend):
 
