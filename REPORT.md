@@ -243,3 +243,14 @@ fp16 AMP is therefore not the cause. Final CPU results (chance: loss ln 6 = 1.79
 Mamba L=24, 300 steps: 1.467 / 0.366; Mamba L=64, 1000 steps: 1.276 / 0.309; transformer L=64, 300 steps: 1.089 / 0.554 (as on the GPU). So Mamba does learn this task, more slowly than the
 transformer, and more slowly the longer the sequence (more noise tokens between the data and the output slots) and the shorter the training; 300 steps at L=64 is simply too little. One seed per cell, so differences
 between cells are indicative only. This says nothing about the paper-scale task.
+
+Learnability check before the experiments (Job F, `results/t4_learnability_check_job_f.json`; one seed, 10% of the planned steps, lr 1e-3, fp16 AMP, kernel scan; not experiment results). Chance token accuracy: induction 0.067, selective copy 0.071, MQAR 0.031.
+
+| task | Mamba (steps; eval loss / token acc) | transformer |
+|---|---|---|
+| induction heads L=256 | 5000; 0.000 / 1.000 (leaves chance between steps 2000 and 3000) | 5000; 2.713 / 0.047 (chance throughout) |
+| selective copy L=512 | 2000; 2.418 / 0.171 (still falling) | 2000; 1.342 / 0.379 |
+| selective copy L=4096 | 2000; 2.639 / 0.075 (flat at chance) | 2000; 1.637 / 0.304 |
+| MQAR L=256, 16 pairs | 3000; 2.859 / 0.151 | 3000; 2.544 / 0.152 |
+
+The transformer baseline not learning induction heads in 5000 steps means the baseline needs its own check before any comparison (see `EXPERIMENTS.md`, Amendment 1). Total job time 583 s on one T4.

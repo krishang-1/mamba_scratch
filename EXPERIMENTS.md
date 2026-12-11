@@ -73,4 +73,29 @@ TinyStories loading and BPE training on Kaggle (the BPE test passed on Kaggle, t
 
 ## Amendments
 
-(none yet)
+### Amendment 1 (2026-12-11, before any real run): learnability check
+
+Evidence: `results/t4_learnability_check_job_f.json` (Job F, commit c2f09de, one seed, 10% of the planned steps, lr 1e-3; one T4, 583 s for the whole job).
+Chance: E1 loss 2.708 / token accuracy 0.067; E2 2.639 / 0.071; E4 3.466 / 0.031. No non-finite loss, loss scale never below 2048 (no pipeline fault).
+
+| check | model | steps | eval loss | token acc | trend |
+|---|---|---|---|---|---|
+| E1 induction L=256 | Mamba | 5000 | 0.000 | 1.000 | at chance until step 2000, then solved by 3000 |
+| E1 induction L=256 | transformer | 5000 | 2.713 | 0.047 | **at chance throughout** |
+| E2a selective copy L=512 | Mamba | 2000 | 2.418 | 0.171 | falling slowly (2.61 at 500, 2.42 at 2000) |
+| E2a | transformer | 2000 | 1.342 | 0.379 | falling, flattening |
+| E2b selective copy L=4096 | Mamba | 2000 | 2.639 | 0.075 | **flat at chance** |
+| E2b | transformer | 2000 | 1.637 | 0.304 | falling, flattening |
+| E4 MQAR L=256, 16 pairs | Mamba | 3000 | 2.859 | 0.151 | falling, flattening |
+| E4 | transformer | 3000 | 2.544 | 0.152 | falling, flattening |
+
+What follows (the specific numbers below are my judgment calls, fixed now because no real run has started):
+
+1. **E1.** Mamba solves the task within 10% of the planned steps. The transformer did not leave chance, so a comparison of the two would measure the baseline's training, not the architecture.
+   New precondition: before E1, train the transformer, one seed, 50,000 steps, at lr 2e-4 and at lr 1e-3 (2 runs, 14.8 min = 0.25 GPU-h from the measured 8.9 ms/step). If neither leaves chance (eval token accuracy > 0.15), E1 reports "transformer baseline did not learn at this budget" and C1 is "not assessable", not "Mamba extrapolates better"; the length-extrapolation numbers for Mamba alone are still reported as such.
+2. **E2a.** 20,000 steps is replaced by **40,000** (loss was still falling at 2,000 steps; I cannot extrapolate how far, so this is a doubling, not an estimate of what is needed). Cost 3 x 17.1 min (Mamba) + 3 x 12.6 min (transformer) = 1.5 GPU-h (was 0.75).
+3. **E2b.** Mamba did not move at all in 2,000 steps. Instead of fixing a larger count blindly (60,000 steps for six runs would be 6.8 GPU-h, over the 2-hour approval line), run **one pilot first**: Mamba, seed 0, 20,000 steps (21.3 min = 0.36 GPU-h).
+   Rule fixed now: if its eval token accuracy at 20,000 steps is <= 0.10 (chance 0.071), E2b is not run at this budget and is reported as "Mamba did not leave chance on L=4096 Selective Copying in 20K steps at batch 16"; if > 0.10, the full six runs go ahead at 20,000 steps (2.3 GPU-h, as in the table), after asking for approval since the total exceeds 2 GPU-h.
+4. **E4.** Both models leave chance (0.15 against 0.031) and flatten at the same accuracy; no change. The 10% check says nothing about whether 30,000 steps reaches the criteria of C6.
+5. **E5** was not checked (its data path has never been run): unchanged, and a 10% check of it is required first.
+6. The cost of the amendments is +1.4 GPU-h (0.25 + 0.75 + 0.36), giving about 15.6 h before the 30% allowance. C1-C8 are otherwise unchanged.

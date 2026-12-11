@@ -1,0 +1,404 @@
+{
+ "what": "Learnability check (EXPERIMENTS.md precondition): one seed, 10% of planned steps, lr 1e-3, warmup 100, fp16 AMP, Mamba scan=kernel, one Tesla T4 (Triton 3.6.0, torch 2.11.0+cu130), repo commit c2f09de. NOT experiment results.",
+ "chance": {
+  "E1": "loss ln 15=2.708, token_acc 0.067",
+  "E2": "loss ln 14=2.639, token_acc 0.071",
+  "E4": "loss ln 32=3.466, token_acc 0.031"
+ },
+ "final": {
+  "E1_induction_L256/mamba": {
+   "experiment": "E1",
+   "steps": 5000,
+   "batch": 8,
+   "params": 66496,
+   "loss": 6.35922449419013e-05,
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "seconds": 57.6
+  },
+  "E1_induction_L256/transformer": {
+   "experiment": "E1",
+   "steps": 5000,
+   "batch": 8,
+   "params": 67904,
+   "loss": 2.7127395570278168,
+   "token_acc": 0.046875,
+   "seq_acc": 0.046875,
+   "seconds": 45.7
+  },
+  "E2a_selcopy_L512/mamba": {
+   "experiment": "E2a",
+   "steps": 2000,
+   "batch": 64,
+   "params": 66496,
+   "loss": 2.4184612929821014,
+   "token_acc": 0.17108154296875,
+   "seq_acc": 0.0,
+   "seconds": 54.8
+  },
+  "E2a_selcopy_L512/transformer": {
+   "experiment": "E2a",
+   "steps": 2000,
+   "batch": 64,
+   "params": 67904,
+   "loss": 1.3417947068810463,
+   "token_acc": 0.37860107421875,
+   "seq_acc": 0.0,
+   "seconds": 43.2
+  },
+  "E2b_selcopy_L4096/mamba": {
+   "experiment": "E2b",
+   "steps": 2000,
+   "batch": 16,
+   "params": 66496,
+   "loss": 2.6394403725862503,
+   "token_acc": 0.074951171875,
+   "seq_acc": 0.0,
+   "seconds": 128.2
+  },
+  "E2b_selcopy_L4096/transformer": {
+   "experiment": "E2b",
+   "steps": 2000,
+   "batch": 16,
+   "params": 67904,
+   "loss": 1.6374969184398651,
+   "token_acc": 0.30419921875,
+   "seq_acc": 0.0,
+   "seconds": 144.5
+  },
+  "E4_mqar_L256_p16/mamba": {
+   "experiment": "E4",
+   "steps": 3000,
+   "batch": 64,
+   "params": 69632,
+   "loss": 2.8588294833898544,
+   "token_acc": 0.1510009765625,
+   "seq_acc": 0.0,
+   "seconds": 50.7
+  },
+  "E4_mqar_L256_p16/transformer": {
+   "experiment": "E4",
+   "steps": 3000,
+   "batch": 64,
+   "params": 71040,
+   "loss": 2.543798178434372,
+   "token_acc": 0.1522216796875,
+   "seq_acc": 0.0,
+   "seconds": 43.0
+  }
+ },
+ "curves": {
+  "E1_induction_L256_mamba": [
+   {
+    "step": 500,
+    "eval_loss": 2.7449601143598557,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 1000,
+    "eval_loss": 2.711053803563118,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 1500,
+    "eval_loss": 2.725683018565178,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 2000,
+    "eval_loss": 2.7134498357772827,
+    "eval_token_acc": 0.078125,
+    "eval_seq_acc": 0.078125
+   },
+   {
+    "step": 2500,
+    "eval_loss": 1.0222907960414886,
+    "eval_token_acc": 0.625,
+    "eval_seq_acc": 0.625
+   },
+   {
+    "step": 3000,
+    "eval_loss": 0.16669776430353522,
+    "eval_token_acc": 1.0,
+    "eval_seq_acc": 1.0
+   },
+   {
+    "step": 3500,
+    "eval_loss": 0.009698370908154175,
+    "eval_token_acc": 1.0,
+    "eval_seq_acc": 1.0
+   },
+   {
+    "step": 4000,
+    "eval_loss": 0.0014004492040839978,
+    "eval_token_acc": 1.0,
+    "eval_seq_acc": 1.0
+   },
+   {
+    "step": 4500,
+    "eval_loss": 0.00033512961999804247,
+    "eval_token_acc": 1.0,
+    "eval_seq_acc": 1.0
+   },
+   {
+    "step": 5000,
+    "eval_loss": 6.35922449419013e-05,
+    "eval_token_acc": 1.0,
+    "eval_seq_acc": 1.0
+   }
+  ],
+  "E1_induction_L256_transformer": [
+   {
+    "step": 500,
+    "eval_loss": 2.7370175272226334,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 1000,
+    "eval_loss": 2.710103213787079,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 1500,
+    "eval_loss": 2.7233908772468567,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 2000,
+    "eval_loss": 2.711895450949669,
+    "eval_token_acc": 0.078125,
+    "eval_seq_acc": 0.078125
+   },
+   {
+    "step": 2500,
+    "eval_loss": 2.7038545459508896,
+    "eval_token_acc": 0.078125,
+    "eval_seq_acc": 0.078125
+   },
+   {
+    "step": 3000,
+    "eval_loss": 2.7188485115766525,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   },
+   {
+    "step": 3500,
+    "eval_loss": 2.709875136613846,
+    "eval_token_acc": 0.109375,
+    "eval_seq_acc": 0.109375
+   },
+   {
+    "step": 4000,
+    "eval_loss": 2.71462918817997,
+    "eval_token_acc": 0.0390625,
+    "eval_seq_acc": 0.0390625
+   },
+   {
+    "step": 4500,
+    "eval_loss": 2.7145137041807175,
+    "eval_token_acc": 0.0703125,
+    "eval_seq_acc": 0.0703125
+   },
+   {
+    "step": 5000,
+    "eval_loss": 2.7127395570278168,
+    "eval_token_acc": 0.046875,
+    "eval_seq_acc": 0.046875
+   }
+  ],
+  "E2a_selcopy_L512_mamba": [
+   {
+    "step": 500,
+    "eval_loss": 2.606034979224205,
+    "eval_token_acc": 0.0867919921875,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1000,
+    "eval_loss": 2.509338542819023,
+    "eval_token_acc": 0.1317138671875,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1500,
+    "eval_loss": 2.4453008472919464,
+    "eval_token_acc": 0.1572265625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2000,
+    "eval_loss": 2.4184612929821014,
+    "eval_token_acc": 0.17108154296875,
+    "eval_seq_acc": 0.0
+   }
+  ],
+  "E2a_selcopy_L512_transformer": [
+   {
+    "step": 500,
+    "eval_loss": 1.6790011301636696,
+    "eval_token_acc": 0.29254150390625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1000,
+    "eval_loss": 1.4386012256145477,
+    "eval_token_acc": 0.3560791015625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1500,
+    "eval_loss": 1.3813818767666817,
+    "eval_token_acc": 0.369140625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2000,
+    "eval_loss": 1.3417947068810463,
+    "eval_token_acc": 0.37860107421875,
+    "eval_seq_acc": 0.0
+   }
+  ],
+  "E2b_selcopy_L4096_mamba": [
+   {
+    "step": 500,
+    "eval_loss": 2.6432748287916183,
+    "eval_token_acc": 0.071044921875,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1000,
+    "eval_loss": 2.6407880038022995,
+    "eval_token_acc": 0.0712890625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1500,
+    "eval_loss": 2.6398394256830215,
+    "eval_token_acc": 0.074951171875,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2000,
+    "eval_loss": 2.6394403725862503,
+    "eval_token_acc": 0.074951171875,
+    "eval_seq_acc": 0.0
+   }
+  ],
+  "E2b_selcopy_L4096_transformer": [
+   {
+    "step": 500,
+    "eval_loss": 2.0868140012025833,
+    "eval_token_acc": 0.24560546875,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1000,
+    "eval_loss": 1.7825214266777039,
+    "eval_token_acc": 0.292724609375,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1500,
+    "eval_loss": 1.6721269637346268,
+    "eval_token_acc": 0.302734375,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2000,
+    "eval_loss": 1.6374969184398651,
+    "eval_token_acc": 0.30419921875,
+    "eval_seq_acc": 0.0
+   }
+  ],
+  "E4_mqar_L256_p16_mamba": [
+   {
+    "step": 500,
+    "eval_loss": 3.3710076063871384,
+    "eval_token_acc": 0.0699462890625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1000,
+    "eval_loss": 3.0769107341766357,
+    "eval_token_acc": 0.12744140625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1500,
+    "eval_loss": 2.938147470355034,
+    "eval_token_acc": 0.1436767578125,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2000,
+    "eval_loss": 2.891623556613922,
+    "eval_token_acc": 0.146728515625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2500,
+    "eval_loss": 2.868569791316986,
+    "eval_token_acc": 0.14990234375,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 3000,
+    "eval_loss": 2.8588294833898544,
+    "eval_token_acc": 0.1510009765625,
+    "eval_seq_acc": 0.0
+   }
+  ],
+  "E4_mqar_L256_p16_transformer": [
+   {
+    "step": 500,
+    "eval_loss": 2.899506777524948,
+    "eval_token_acc": 0.1396484375,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1000,
+    "eval_loss": 2.6831782907247543,
+    "eval_token_acc": 0.140380859375,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 1500,
+    "eval_loss": 2.6067243963479996,
+    "eval_token_acc": 0.1416015625,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2000,
+    "eval_loss": 2.5759440809488297,
+    "eval_token_acc": 0.146484375,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 2500,
+    "eval_loss": 2.553085282444954,
+    "eval_token_acc": 0.147705078125,
+    "eval_seq_acc": 0.0
+   },
+   {
+    "step": 3000,
+    "eval_loss": 2.543798178434372,
+    "eval_token_acc": 0.1522216796875,
+    "eval_seq_acc": 0.0
+   }
+  ]
+ },
+ "job_total_seconds": 583.1,
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda_available": true,
+  "gpu": "Tesla T4",
+  "triton": "3.6.0"
+ }
+}
