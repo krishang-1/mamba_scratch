@@ -1,0 +1,40 @@
+{
+ "environment": {
+  "status": "ok",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "cuda_available": true,
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "capability": [
+   7,
+   5
+  ],
+  "smem_per_block_optin_kb": 64,
+  "triton": "3.6.0",
+  "nvidia_smi": "Tesla T4, 580.178.04, 15360 MiB\nTesla T4, 580.178.04, 15360 MiB",
+  "seconds": 10.07
+ },
+ "kernel_tests": {
+  "status": "ok",
+  "returncode": 0,
+  "summary": "================== 153 passed, 1 skipped in 121.81s (0:02:01) ==================",
+  "failures": [],
+  "tail": "============================= test session starts ==============================\nplatform linux -- Python 3.13.16, pytest-8.4.2, pluggy-1.7.0\nrootdir: /kaggle/working/repo\nconfigfile: pyproject.toml\nplugins: anyio-4.15.1, langsmith-0.14.12, platformdirs-4.13.5, typeguard-4.6.0\ncollected 154 items\n\ntests/test_ssm_kernel.py s.............................................. [ 30%]\n........................................................................ [ 77%]\n...................................                                      [100%]\n\n================== 153 passed, 1 skipped in 121.81s (0:02:01) ==================\n",
+  "seconds": 129.55
+ },
+ "cpu_suite_unchanged_on_gpu_machine": {
+  "status": "ok",
+  "returncode": 1,
+  "tail": "6.87362884115464 == -26.87362870097968 \u00b1 1.0e-09\nE         \nE         comparison failed\nE         Obtained: -26.87362884115464\nE         Expected: -26.87362870097968 \u00b1 1.0e-09\n\ntests/test_ablations.py:154: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_ablations.py::test_default_initialisation_is_unchanged_by_the_ablation_switches\n",
+  "seconds": 26.16
+ },
+ "benchmark": {
+  "status": "ok",
+  "returncode": 0,
+  "tail": "973999992937, 'min_s': 0.0020355339999014177, 'max_s': 0.0023715560000709957, 'repeats': 10, 'peak_extra_MiB': 12.9130859375}\n{'backend': 'ref', 'L': 1024, 'median_s': 0.7858692180000162, 'min_s': 0.7834036269999842, 'max_s': 0.8016630609999993, 'repeats': 3, 'peak_extra_MiB': 208.1044921875}\n{'backend': 'fast', 'L': 1024, 'median_s': 0.0871189159999517, 'min_s': 0.08701913300001252, 'max_s': 0.0872483480000028, 'repeats': 10, 'peak_extra_MiB': 58.4072265625}\n{'backend': 'kernel', 'L': 1024, 'median_s': 0.0035201755000002777, 'min_s': 0.0034504460001016923, 'max_s': 0.003965813000036178, 'repeats': 10, 'peak_extra_MiB': 21.5380859375}\n{'backend': 'ref', 'L': 2048, 'median_s': 1.599189249999995, 'min_s': 1.5865567690000262, 'max_s': 1.6393909219999614, 'repeats': 3, 'peak_extra_MiB': 416.3544921875}\n{'backend': 'fast', 'L': 2048, 'median_s': 0.17396948599997586, 'min_s': 0.17364375399995424, 'max_s': 0.174103839000054, 'repeats': 10, 'peak_extra_MiB': 74.65966796875}\n{'backend': 'kernel', 'L': 2048, 'median_s': 0.006731206499978271, 'min_s': 0.006621830000085538, 'max_s': 0.007228838000060023, 'repeats': 10, 'peak_extra_MiB': 38.7880859375}\n{'backend': 'ref', 'L': 4096, 'median_s': 3.6667990029999373, 'min_s': 3.576978165000014, 'max_s': 3.6962433730000157, 'repeats': 3, 'peak_extra_MiB': 832.8544921875}\n{'backend': 'fast', 'L': 4096, 'median_s': 0.3485361119999766, 'min_s': 0.3482109759999048, 'max_s': 0.34887634500000786, 'repeats': 10, 'peak_extra_MiB': 113.15966796875}\n{'backend': 'kernel', 'L': 4096, 'median_s': 0.013023729999986244, 'min_s': 0.01291338300006828, 'max_s': 0.014203146999989258, 'repeats': 10, 'peak_extra_MiB': 73.2880859375}\n{'backend': 'fast', 'L': 8192, 'median_s': 0.6978310075000422, 'min_s': 0.6973179990000062, 'max_s': 0.6982037469999796, 'repeats': 10, 'peak_extra_MiB': 182.15966796875}\n{'backend': 'kernel', 'L': 8192, 'median_s': 0.025647928000012143, 'min_s': 0.025462283999900137, 'max_s': 0.026829742000018086, 'repeats': 10, 'peak_extra_MiB': 142.2880859375}\n{'backend': 'fast', 'L': 16384, 'median_s': 1.398380875999976, 'min_s': 1.3951687759999913, 'max_s': 1.4010149289999845, 'repeats': 10, 'peak_extra_MiB': 320.15966796875}\n{'backend': 'kernel', 'L': 16384, 'median_s': 0.05045976550007936, 'min_s': 0.05032704100005958, 'max_s': 0.05179578800004947, 'repeats': 10, 'peak_extra_MiB': 280.2880859375}\nTesla T4, triton 3.6.0, b=2, d=512, n=16, fp32, forward+backward, median [min, max] over repeats\n\n| L | backend | time (ms) | peak memory above inputs (MiB) |\n|---|---|---|---|\n| 256 | ref | 198.15 [196.96, 199.82] | 52 |\n| 256 | fast | 25.01 [22.23, 26.44] | 48 |\n| 256 | kernel | 2.04 [2.00, 2.91] | 9 |\n| 512 | ref | 401.53 [393.43, 401.95] | 104 |\n| 512 | fast | 43.79 [43.67, 46.93] | 51 |\n| 512 | kernel | 2.14 [2.04, 2.37] | 13 |\n| 1024 | ref | 785.87 [783.40, 801.66] | 208 |\n| 1024 | fast | 87.12 [87.02, 87.25] | 58 |\n| 1024 | kernel | 3.52 [3.45, 3.97] | 22 |\n| 2048 | ref | 1599.19 [1586.56, 1639.39] | 416 |\n| 2048 | fast | 173.97 [173.64, 174.10] | 75 |\n| 2048 | kernel | 6.73 [6.62, 7.23] | 39 |\n| 4096 | ref | 3666.80 [3576.98, 3696.24] | 833 |\n| 4096 | fast | 348.54 [348.21, 348.88] | 113 |\n| 4096 | kernel | 13.02 [12.91, 14.20] | 73 |\n| 8192 | ref | not run (L > 4096) | - |\n| 8192 | fast | 697.83 [697.32, 698.20] | 182 |\n| 8192 | kernel | 25.65 [25.46, 26.83] | 142 |\n| 16384 | ref | not run (L > 4096) | - |\n| 16384 | fast | 1398.38 [1395.17, 1401.01] | 320 |\n| 16384 | kernel | 50.46 [50.33, 51.80] | 280 |\n",
+  "seconds": 66.09
+ },
+ "total_seconds": 231.9
+}

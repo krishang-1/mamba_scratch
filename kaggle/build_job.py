@@ -1,0 +1,46 @@
+"""Bundle mamba/, tests/ and an entry script into one private Kaggle kernel folder.
+
+A push uploads a single code file, so the package is embedded as base64 zip in that file.
+
+    .venv\\Scripts\\python.exe kaggle\\build_job.py a
+"""
+import base64, io, json, pathlib, sys, zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+USER = "krishangraju"           # kaggle username, used only to form the kernel id
+JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
+        "b": ("job_b.py", "mamba-scratch-job-b", 25 * 60 + 300),
+        "d": ("job_d.py", "mamba-scratch-job-d", 25 * 60 + 300),
+        "e": ("job_e.py", "mamba-scratch-job-e", 15 * 60 + 300),
+        "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
+
+
+def build(job: str) -> pathlib.Path:
+    entry, slug, timeout = JOBS[job]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for folder in ("mamba", "tests", "scripts"):
+            for p in sorted((ROOT / folder).rglob("*.py")):
+                z.write(p, p.relative_to(ROOT).as_posix())
+        for name in ("pyproject.toml", "kaggle/kernel_mutants.py"):
+            z.write(ROOT / name, name)
+    out = ROOT / "kaggle" / "jobs" / job
+    out.mkdir(parents=True, exist_ok=True)
+    code = (ROOT / "kaggle" / entry).read_text()
+    (out / "script.py").write_text(f'PAYLOAD = "{base64.b64encode(buf.getvalue()).decode()}"\n{code}')
+    (out / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{USER}/{slug}", "title": slug, "code_file": "script.py", "language": "python",
+        "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": False,
+        "dataset_sources": [], "competition_sources": [], "kernel_sources": []}, indent=1))
+    return out
+
+
+if __name__ == "__main__":
+    job = sys.argv[1] if len(sys.argv) > 1 else "a"
+    out = build(job)
+    entry, slug, timeout = JOBS[job]
+    k = f"{USER}/{slug}"
+    print(f"Built {out}\n\nRun in cmd.exe from the repo root:\n"
+          f"  .venv\\Scripts\\kaggle.exe kernels push -p {out.relative_to(ROOT)} --accelerator NvidiaTeslaT4 -t {timeout}\n"
+          f"  .venv\\Scripts\\kaggle.exe kernels status {k}\n"
+          f"  .venv\\Scripts\\kaggle.exe kernels output {k} -p runs\\kaggle_{job}")

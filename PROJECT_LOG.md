@@ -25,7 +25,7 @@
 - 20 bugs were planted one at a time and all 20 are caught. The first pass caught 18: the fp16 RMSNorm check was
   vacuous, and nothing covered the 1/sqrt(n_layer) scaling. Both tests were fixed; the model code was right.
 
-### Timing of the reference scan (2-core CPU, one run each, d_model=64, 2 layers, batch 1, forward + backward)
+### Timing of the reference scan (CPU, one run each; the machine has 8 logical cores and torch used 4 threads, d_model=64, 2 layers, batch 1, forward + backward)
 | L | seconds |
 |---|---|
 | 256 | 0.17 |
@@ -41,3 +41,58 @@
 
 ### Next
 - Phase 2: the fast PyTorch scan, tested against `ssm_ref.py`.
+
+## 2026-12-10: Phase 2 (fast scan)
+
+- `mamba/ssm_scan.py`, backend `"fast"`: chunked recursive-doubling forward, explicit backward with chunk recomputation.
+- Matches the reference to 1e-10 (fp64) / 1e-5 (fp32) on outputs, final state and all seven gradients; 38 planted bugs, 0 survivors.
+  Six further mutants were no-ops or equivalent (Python slice clamping, autograd casting gradient dtypes, autocast irrelevant
+  without matmuls) and were discarded, not counted.
+- Found by the first comparison: the ZOH series/direct switch in phi was inverted (fixed).
+- Default chunk 64 = lowest median in a CPU sweep; 64 and 128 are not resolved from each other (256 and 8-32 are slower). Not known for the T4.
+- Fresh-subagent review found: forward kept every state alive via views (fixed), double backward silently wrong (now blocked),
+  an under-truncated phi series (fixed), weak fp16/dtype/non-contiguous tests (added), several over-precise claims (corrected).
+- Backward computes all seven gradients even when some are not needed (autograd discards them). Cost not measured.
+- Added `slow` and `gpu` pytest markers; `slow` tests are off by default.
+
+## 2026-12-11: Stage 2 (T4 check, Job A)
+
+- `kaggle/build_job.py` bundles `mamba/`, `tests/` into one private kernel script; `kaggle/job_a.py` is the entry.
+- Job A ran once on a Kaggle T4 (2x T4 machine, capability 7.5, 64 KB opt-in shared memory per block, driver 580.178.04,
+  torch 2.11.0+cu130, Triton 3.6.0, Python 3.13.16, nvcc 13.0 present): Triton vector add, a loop-carried recurrence h = a*h + b
+  (fp32, and fp16 inputs with fp32 state) compile and match PyTorch (rel err 4e-8), a trivial `load_inline` CUDA extension builds,
+  the repo's test suite passes there, and the PyTorch fast scan matches the reference on cuda.
+- **Decision: Triton.** Not shown: that tl.associative_scan, atomics or the full backward work on sm_75 (not tried).
+
+## 2026-12-11: Stage 3 (kernel), Stage 4 (experiment code), Stage 6 (SSD reference)
+
+- Kernel route: Triton, backend `"kernel"` (`mamba/ssm_triton.py`); algorithm specified first on CPU in `mamba/ssm_lanes.py` (fp64, 18 planted bugs, 0 survivors).
+- Kernel design choices: one program = one batch element x 16 channels, state tile in registers; per-program scratch for the recomputed
+  chunk states (Triton has no indexable per-thread array); dB, dC via `atomic_add` (run-to-run variation in their last bits), dA, dD via per-program partials.
+  Layout stays (b, l, d); transposes and a length-last layout were **not** measured.
+- T4 results: see "T4 runs" below and `results/`.
+- Stage 4: `mamba/baseline.py` (transformer), `mamba/data.py` (Selective Copying, Induction Heads, MQAR, byte-level text, optional BPE),
+  `mamba/train.py`, `mamba/eval.py`, ablation switches in `MambaConfig` (selective delta/B/C, conv on/off; d_state, delta range, b_disc already existed),
+  `scripts/stats.py`, `scripts/bench_generate.py`, `scripts/bench_train_step.py`, `scripts/smoke_cpu.py`. Task formats are our reading of the papers; details
+  that the papers do not fix are marked "unconfirmed" in `data.py`. CPU smoke runs only show the pipeline works.
+- Stage 6: `mamba/ssd_ref.py`, recurrent / quadratic / chunked forms of the Mamba-2 layer, tested equal in fp64, 16 planted bugs, 0 survivors. Reference only.
+- Fixed non-selective B = 1 and C ~ N(0, 1/n) at init for the ablation switches: our choice, not the paper's.
+- The `pip install` of a Triton CPU interpreter into `.venv` was refused by the sandbox, so the kernel was never run before the T4.
+
+### T4 runs (Kaggle, private kernels, one Tesla T4 each; Triton 3.6.0, torch 2.11.0+cu130)
+| job | what | result |
+|---|---|---|
+| A | environment; Triton and CUDA-extension smoke; fast scan on cuda | all ok; Triton works on sm_75 |
+| B (twice) | kernel tests + scan benchmark; the second run on commit 8be89e2 | 153 passed, 1 skipped both times; kernel 24-28x faster than the PyTorch scan at L >= 1024 (b=2, d=512, n=16); 12-28x over both sessions |
+| C | 32 planted kernel bugs | 28 caught, 4 survived (2 barrier removals: not detectable; unmasked atomic: adds zeros; dh0 dtype: autograd re-casts) |
+| D | full suite, AMP smoke training, throughput, generation | suite: only a too-tight golden test failed (fixed, see below); training path ran; throughput and generation tables in REPORT section 5 |
+| E | throughput for the remaining presets | in REPORT section 5 and `notes/EXPERIMENT_PLAN.md` (not committed) |
+- Smoke-run diagnosis: the GPU selective-copy run where Mamba stayed at chance is reproduced step for step on CPU in fp32 (loss to 4 digits), so fp16 AMP is not the cause; Mamba learns with more steps
+  (L=64, 1000 steps: accuracy 0.31) or a shorter sequence (L=24, 300 steps: 0.37). Details in REPORT section 5, `results/cpu_diagnosis_selective_copy_smoke.json`.
+- The BPE round-trip test failed on the first Kaggle run (no byte-level decoder), a bug predicted by review; fixed, passes on Kaggle in Job D.
+- A golden-value test I wrote (sum of all parameters at seed 5, 1e-9) failed on Kaggle: torch builds differ in the last bits (my first fix, a golden sum over only the
+  uniformly drawn weights at 1e-9, failed there too, at the 7th digit). Replaced by an in-process replay of the original draw order with exact equality; no tolerance was loosened.
+- GPU use: scripts ran 28.2 min in total over 7 jobs (sum of the scripts' own timers); with session start-up this is at most about 45 min (estimate), against the 2 h limit.
+- Planted-bug totals: scan 38 (0 survivors), lane spec 18 (0), kernel 32 (4 survivors, classified), Stage 4 code 31 (0, 2 equivalent mutants discarded), SSD 16 (0).
+- Stage 5: costed plan in `notes/EXPERIMENT_PLAN.md` (git-ignored, as CLAUDE.md requires for notes/). Nothing in it has been run as an experiment.
+- `EXPERIMENTS.md` (committed 2026-12-11): the run table E1-E6 and the pass/fail criteria for claims C1-C8, fixed before any run; later changes only as dated amendments.

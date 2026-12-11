@@ -1,0 +1,64 @@
+{
+ "environment": {
+  "status": "ok",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "cuda_available": true,
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "capability": [
+   7,
+   5
+  ],
+  "smem_per_block_optin_kb": 64,
+  "triton": "3.6.0",
+  "nvidia_smi": "Tesla T4, 580.178.04, 15360 MiB\nTesla T4, 580.178.04, 15360 MiB",
+  "seconds": 8.41
+ },
+ "full_suite_on_gpu_machine": {
+  "status": "ok",
+  "returncode": 1,
+  "tail": "................ [ 18%]\n..........................................s............................. [ 36%]\n........................................................................ [ 54%]\n........................................................................ [ 73%]\n........................................................................ [ 91%]\n..................................                                       [100%]\n=================================== FAILURES ===================================\n______ test_default_initialisation_is_unchanged_by_the_ablation_switches _______\n\n    def test_default_initialisation_is_unchanged_by_the_ablation_switches():\n        \"\"\"Golden value taken from the model before the switches existed (same seed, MambaConfig.tiny).\"\"\"\n        torch.manual_seed(5)\n        total = sum(p.double().sum().item() for p in MambaLM(BASE).parameters())\n>       assert total == pytest.approx(3.129240145875883, abs=1e-9)\nE       assert 3.1292411977938173 == 3.129240145875883 \u00b1 1.0e-09\nE         \nE         comparison failed\nE         Obtained: 3.1292411977938173\nE         Expected: 3.129240145875883 \u00b1 1.0e-09\n\ntests/test_ablations.py:149: AssertionError\n=========================== short test summary info ============================\nSKIPPED [1] tests/test_external_reference.py:12: could not import 'mamba_ssm.ops.selective_scan_interface': No module named 'mamba_ssm'\nSKIPPED [1] tests/test_ssm_kernel.py:20: this machine has a GPU; the error path is for CPU tensors\n",
+  "seconds": 125.02
+ },
+ "amp_smoke_training_on_cuda": {
+  "status": "ok",
+  "returncode": 0,
+  "results": {
+   "mamba_kernel": {
+    "loss": 1.7929885685443878,
+    "token_acc": 0.1826171875,
+    "seq_acc": 0.0,
+    "n_target_tokens": 1024
+   },
+   "mamba_fast": {
+    "loss": 1.7929874807596207,
+    "token_acc": 0.1826171875,
+    "seq_acc": 0.0,
+    "n_target_tokens": 1024
+   },
+   "transformer": {
+    "loss": 1.0802232176065445,
+    "token_acc": 0.5537109375,
+    "seq_acc": 0.046875,
+    "n_target_tokens": 1024
+   }
+  },
+  "stderr_tail": "",
+  "seconds": 22.46
+ },
+ "train_step_throughput": {
+  "status": "ok",
+  "returncode": 0,
+  "tail": "5, 'finite': True, 'tokens_per_s': 1221974.8124307229}\n{'preset': 'induction_heads', 'model': 'mamba/fast', 'batch': 64, 'seq_len': 256, 'tokens_per_step': 16384, 'params': 66496, 'median_s': 0.3509866704999922, 'min_s': 0.34975654400000167, 'max_s': 0.3516027750000035, 'peak_MiB': 530.6572265625, 'last_loss': 2.7359485626220703, 'finite': True, 'tokens_per_s': 46679.835381384844}\n{'preset': 'induction_heads', 'model': 'transformer', 'batch': 64, 'seq_len': 256, 'tokens_per_step': 16384, 'params': 67904, 'median_s': 0.010211574999971162, 'min_s': 0.010037865000015245, 'max_s': 0.010850673999982519, 'peak_MiB': 135.3525390625, 'last_loss': 2.7725565433502197, 'finite': True, 'tokens_per_s': 1604453.7693789909}\n{'preset': 'lm_small', 'model': 'mamba/kernel', 'batch': 32, 'seq_len': 512, 'tokens_per_step': 16384, 'params': 2800896, 'median_s': 0.11794619700000908, 'min_s': 0.11528098200000159, 'max_s': 0.11937535900000285, 'peak_MiB': 2027.697265625, 'last_loss': 5.826222896575928, 'finite': True, 'tokens_per_s': 138910.79506360632}\n{'preset': 'lm_small', 'model': 'mamba/fast', 'batch': 32, 'seq_len': 512, 'tokens_per_step': 16384, 'params': 2800896, 'median_s': 2.9958427809999932, 'min_s': 2.9044118130000243, 'max_s': 3.0400019969999903, 'peak_MiB': 2027.697265625, 'last_loss': 5.826193809509277, 'finite': True, 'tokens_per_s': 5468.911821377731}\n{'preset': 'lm_small', 'model': 'transformer', 'batch': 32, 'seq_len': 512, 'tokens_per_step': 16384, 'params': 2812160, 'median_s': 0.08827903400000991, 'min_s': 0.08788856099999975, 'max_s': 0.08892873399997825, 'peak_MiB': 1654.607421875, 'last_loss': 7.057537078857422, 'finite': True, 'tokens_per_s': 185593.33125460072}\n| preset | model | batch | step (s) median [min, max] | tokens/s | peak MiB | params |\n|---|---|---|---|---|---|---|\n| selective_copy_paper | mamba/kernel | 64 | 0.1991 [0.1979, 0.2008] | 1316811 | 2536 | 66496 |\n| selective_copy_paper | mamba/fast | 64 | 6.0176 [5.6235, 6.3335] | 43563 | 2921 | 66496 |\n| selective_copy_paper | transformer | 64 | 0.2834 [0.2820, 0.2845] | 924840 | 1863 | 67904 |\n| selective_copy_paper | mamba/kernel | 16 | 0.0638 [0.0629, 0.0650] | 1027691 | 648 | 66496 |\n| selective_copy_paper | mamba/fast | 16 | 1.4190 [1.4180, 1.4215] | 46186 | 756 | 66496 |\n| selective_copy_paper | transformer | 16 | 0.0718 [0.0715, 0.0724] | 912843 | 484 | 67904 |\n| induction_heads | mamba/kernel | 8 | 0.0084 [0.0081, 0.0087] | 244534 | 41 | 66496 |\n| induction_heads | mamba/fast | 8 | 0.0482 [0.0479, 0.0483] | 42495 | 83 | 66496 |\n| induction_heads | transformer | 8 | 0.0089 [0.0084, 0.0099] | 231229 | 33 | 67904 |\n| induction_heads | mamba/kernel | 64 | 0.0134 [0.0125, 0.0135] | 1221975 | 199 | 66496 |\n| induction_heads | mamba/fast | 64 | 0.3510 [0.3498, 0.3516] | 46680 | 531 | 66496 |\n| induction_heads | transformer | 64 | 0.0102 [0.0100, 0.0109] | 1604454 | 135 | 67904 |\n| lm_small | mamba/kernel | 32 | 0.1179 [0.1153, 0.1194] | 138911 | 2028 | 2800896 |\n| lm_small | mamba/fast | 32 | 2.9958 [2.9044, 3.0400] | 5469 | 2028 | 2800896 |\n| lm_small | transformer | 32 | 0.0883 [0.0879, 0.0889] | 185593 | 1655 | 2812160 |\n/kaggle/working/repo/scripts/bench_train_step.py:56: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\nConsider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n  \"last_loss\": float(loss), \"finite\": bool(torch.isfinite(loss))}\n",
+  "seconds": 135.1
+ },
+ "generation_latency": {
+  "status": "ok",
+  "returncode": 0,
+  "tail": "{'model': 'mamba', 'context': 256, 'median_ms': 2.9345650000323076, 'min_ms': 2.8671439999925497, 'max_ms': 3.63079200002403, 'state_bytes': 155648}\n{'model': 'transformer', 'context': 256, 'median_ms': 4.245519999983571, 'min_ms': 4.173600000001443, 'max_ms': 4.710368999951697, 'state_bytes': 2097152}\n{'model': 'mamba', 'context': 1024, 'median_ms': 2.936259500017968, 'min_ms': 2.882182999996985, 'max_ms': 3.1512589999920237, 'state_bytes': 155648}\n{'model': 'transformer', 'context': 1024, 'median_ms': 4.305904500000679, 'min_ms': 4.163856999980453, 'max_ms': 6.566797000004954, 'state_bytes': 8388608}\n{'model': 'mamba', 'context': 4096, 'median_ms': 2.944073000037406, 'min_ms': 2.9060500000355205, 'max_ms': 3.191804999971737, 'state_bytes': 155648}\n{'model': 'transformer', 'context': 4096, 'median_ms': 7.020588499955238, 'min_ms': 5.050960999994913, 'max_ms': 7.803321000039887, 'state_bytes': 33554432}\n{'model': 'mamba', 'context': 16384, 'median_ms': 2.9488350000121955, 'min_ms': 2.8650630000015553, 'max_ms': 3.2890290000295863, 'state_bytes': 155648}\n{'model': 'transformer', 'context': 16384, 'median_ms': 13.422289000004639, 'min_ms': 13.328283999953783, 'max_ms': 14.22709399997757, 'state_bytes': 134217728}\n| model | context | ms/token median [min, max] | state bytes |\n|---|---|---|---|\n| mamba | 256 | 2.935 [2.867, 3.631] | 155648 |\n| transformer | 256 | 4.246 [4.174, 4.710] | 2097152 |\n| mamba | 1024 | 2.936 [2.882, 3.151] | 155648 |\n| transformer | 1024 | 4.306 [4.164, 6.567] | 8388608 |\n| mamba | 4096 | 2.944 [2.906, 3.192] | 155648 |\n| transformer | 4096 | 7.021 [5.051, 7.803] | 33554432 |\n| mamba | 16384 | 2.949 [2.865, 3.289] | 155648 |\n| transformer | 16384 | 13.422 [13.328, 14.227] | 134217728 |\n",
+  "seconds": 4.93
+ },
+ "total_seconds": 295.9
+}

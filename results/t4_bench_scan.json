@@ -1,0 +1,203 @@
+{
+ "meta": {
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "triton": "3.6.0",
+  "b": 2,
+  "d": 512,
+  "n": 16,
+  "dtype": "fp32",
+  "chunk": "default (64) for fast and kernel",
+  "repeats": {
+   "ref": 3,
+   "fast": 10,
+   "kernel": 10
+  },
+  "warmup": 1,
+  "timing": "perf_counter around forward+backward with cuda synchronize on both sides",
+  "memory": "peak torch.cuda.max_memory_allocated minus bytes allocated by the inputs, reset per case"
+ },
+ "rows": [
+  {
+   "backend": "ref",
+   "L": 256,
+   "median_s": 0.1822594449999997,
+   "min_s": 0.1696596069999714,
+   "max_s": 0.18473812899998165,
+   "repeats": 3,
+   "peak_extra_MiB": 51.9169921875
+  },
+  {
+   "backend": "fast",
+   "L": 256,
+   "median_s": 0.025261484499992548,
+   "min_s": 0.022155236000003242,
+   "max_s": 0.02551700700001902,
+   "repeats": 10,
+   "peak_extra_MiB": 48.4697265625
+  },
+  {
+   "backend": "kernel",
+   "L": 256,
+   "median_s": 0.001323500499978536,
+   "min_s": 0.0012529679999602195,
+   "max_s": 0.0020932560000233025,
+   "repeats": 10,
+   "peak_extra_MiB": 8.6005859375
+  },
+  {
+   "backend": "ref",
+   "L": 512,
+   "median_s": 0.33226759000001493,
+   "min_s": 0.32926325400001133,
+   "max_s": 0.346517313999982,
+   "repeats": 3,
+   "peak_extra_MiB": 103.9794921875
+  },
+  {
+   "backend": "fast",
+   "L": 512,
+   "median_s": 0.043878372500017804,
+   "min_s": 0.04378797600003281,
+   "max_s": 0.04419343899996875,
+   "repeats": 10,
+   "peak_extra_MiB": 51.2822265625
+  },
+  {
+   "backend": "kernel",
+   "L": 512,
+   "median_s": 0.0021268865000081405,
+   "min_s": 0.00203202800003055,
+   "max_s": 0.002324742000041624,
+   "repeats": 10,
+   "peak_extra_MiB": 12.9130859375
+  },
+  {
+   "backend": "ref",
+   "L": 1024,
+   "median_s": 0.6390316650000045,
+   "min_s": 0.6322760099999982,
+   "max_s": 0.659452396000006,
+   "repeats": 3,
+   "peak_extra_MiB": 208.1044921875
+  },
+  {
+   "backend": "fast",
+   "L": 1024,
+   "median_s": 0.08776896099999476,
+   "min_s": 0.08760842200001662,
+   "max_s": 0.08808602899995321,
+   "repeats": 10,
+   "peak_extra_MiB": 58.4072265625
+  },
+  {
+   "backend": "kernel",
+   "L": 1024,
+   "median_s": 0.0036696310000081667,
+   "min_s": 0.003535080000006019,
+   "max_s": 0.0039479879999930745,
+   "repeats": 10,
+   "peak_extra_MiB": 21.5380859375
+  },
+  {
+   "backend": "ref",
+   "L": 2048,
+   "median_s": 1.3041588150000507,
+   "min_s": 1.2893684069999836,
+   "max_s": 1.3856484249999994,
+   "repeats": 3,
+   "peak_extra_MiB": 416.3544921875
+  },
+  {
+   "backend": "fast",
+   "L": 2048,
+   "median_s": 0.17557448850001833,
+   "min_s": 0.17503834000001461,
+   "max_s": 0.17567853799999966,
+   "repeats": 10,
+   "peak_extra_MiB": 74.65966796875
+  },
+  {
+   "backend": "kernel",
+   "L": 2048,
+   "median_s": 0.006838941000012255,
+   "min_s": 0.006622774999982539,
+   "max_s": 0.0075314730000286545,
+   "repeats": 10,
+   "peak_extra_MiB": 38.7880859375
+  },
+  {
+   "backend": "ref",
+   "L": 4096,
+   "median_s": 3.506458699999996,
+   "min_s": 3.452996890999998,
+   "max_s": 3.5222294830000465,
+   "repeats": 3,
+   "peak_extra_MiB": 832.8544921875
+  },
+  {
+   "backend": "fast",
+   "L": 4096,
+   "median_s": 0.3532746874999759,
+   "min_s": 0.35253384399999277,
+   "max_s": 0.3534184229999937,
+   "repeats": 10,
+   "peak_extra_MiB": 113.15966796875
+  },
+  {
+   "backend": "kernel",
+   "L": 4096,
+   "median_s": 0.01296409400003995,
+   "min_s": 0.012817468000037024,
+   "max_s": 0.014794495000046481,
+   "repeats": 10,
+   "peak_extra_MiB": 73.2880859375
+  },
+  {
+   "backend": "ref",
+   "L": 8192,
+   "skipped": "L > 4096"
+  },
+  {
+   "backend": "fast",
+   "L": 8192,
+   "median_s": 0.7089893470000277,
+   "min_s": 0.7071263480000312,
+   "max_s": 0.7098215199999913,
+   "repeats": 10,
+   "peak_extra_MiB": 182.15966796875
+  },
+  {
+   "backend": "kernel",
+   "L": 8192,
+   "median_s": 0.025407089499992708,
+   "min_s": 0.025272760999996535,
+   "max_s": 0.027496514999995725,
+   "repeats": 10,
+   "peak_extra_MiB": 142.2880859375
+  },
+  {
+   "backend": "ref",
+   "L": 16384,
+   "skipped": "L > 4096"
+  },
+  {
+   "backend": "fast",
+   "L": 16384,
+   "median_s": 1.4252183220000063,
+   "min_s": 1.4196482950000018,
+   "max_s": 1.430965131999983,
+   "repeats": 10,
+   "peak_extra_MiB": 320.15966796875
+  },
+  {
+   "backend": "kernel",
+   "L": 16384,
+   "median_s": 0.05088134400000399,
+   "min_s": 0.05065206300002956,
+   "max_s": 0.051779086000010466,
+   "repeats": 10,
+   "peak_extra_MiB": 280.2880859375
+  }
+ ]
+}

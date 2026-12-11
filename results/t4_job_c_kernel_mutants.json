@@ -1,0 +1,239 @@
+{
+ "baseline": {
+  "returncode": 0,
+  "tail": "..........                                                               [100%] | "
+ },
+ "mutants": [
+  {
+   "name": "h0 not loaded",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:44: AssertionError: y FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.8
+  },
+  {
+   "name": "boundary saved at t%K==1",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad delta: 7.75e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-3-euler] - Ass...",
+   "seconds": 6.0
+  },
+  {
+   "name": "y without D x",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:44: AssertionError: y FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.7
+  },
+  {
+   "name": "euler gain halved",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:44: AssertionError: y FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.6
+  },
+  {
+   "name": "expm1 series coefficient",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:44: AssertionError: y FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 6.4
+  },
+  {
+   "name": "phi series coefficient",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad A: 1.49e-04 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 6.1
+  },
+  {
+   "name": "zoh divides by 1.01 A",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:44: AssertionError: y FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 5.8
+  },
+  {
+   "name": "carry without a",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad h0: 5.05e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.8
+  },
+  {
+   "name": "first barrier removed",
+   "result": "SURVIVED",
+   "returncode": 0,
+   "tail": "..........                                                               [100%] | ",
+   "seconds": 74.0
+  },
+  {
+   "name": "second barrier removed",
+   "result": "SURVIVED",
+   "returncode": 0,
+   "tail": "..........                                                               [100%] | ",
+   "seconds": 74.2
+  },
+  {
+   "name": "dC uses h_prev",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad C: 2.80e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.9
+  },
+  {
+   "name": "dB without g",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad B: 5.11e+00 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.9
+  },
+  {
+   "name": "dB atomic unmasked",
+   "result": "SURVIVED",
+   "returncode": 0,
+   "tail": "..........                                                               [100%] | ",
+   "seconds": 74.7
+  },
+  {
+   "name": "dA drops phi term",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad A: 2.45e-02 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 6.2
+  },
+  {
+   "name": "ddelta drops A a h",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad delta: 9.93e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.8
+  },
+  {
+   "name": "dx drops D gy",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad x: 1.00e+00 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.9
+  },
+  {
+   "name": "dD wrong",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad D: 1.22e+00 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.8
+  },
+  {
+   "name": "dh0 returns zeros",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad h0: 1.00e+00 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.9
+  },
+  {
+   "name": "partial last chunk length ignored",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad x: inf FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[65-1-euler] - As...",
+   "seconds": 40.7
+  },
+  {
+   "name": "scratch row ignores k (store)",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad delta: 1.01e+00 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[7-1-euler] - Ass...",
+   "seconds": 14.7
+  },
+  {
+   "name": "dA partial: only batch 0 kept",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad A: 6.39e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.6
+  },
+  {
+   "name": "gh ignored",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad x: 1.09e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.6
+  },
+  {
+   "name": "saved states chunk index shifted",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad delta: 1.88e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[65-1-euler] - As...",
+   "seconds": 40.6
+  },
+  {
+   "name": "state tile padding: A pad 0 (zoh div by 0)",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:44: AssertionError: y FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 5.9
+  },
+  {
+   "name": "fp16 outputs written as input dtype of delta (grad dtype)",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_kernel.py:133: AssertionError: delta FAILED tests/test_ssm_kernel.py::test_fp16_x_with_fp32_delta_and_params_as_in_the_model[euler]",
+   "seconds": 15.2
+  },
+  {
+   "name": "dB buffer uninitialised",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad B: 1.83e+00 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 5.6
+  },
+  {
+   "name": "dC buffer uninitialised",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad C: 9.91e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-zoh] - Asser...",
+   "seconds": 5.7
+  },
+  {
+   "name": "dx store unmasked",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad x: 4.84e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[7-1-euler] - Ass...",
+   "seconds": 14.6
+  },
+  {
+   "name": "B pad other=1 (leaks into padded n)",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad x: 2.80e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 5.9
+  },
+  {
+   "name": "dh0 dtype ignored (returned fp32 always)",
+   "result": "SURVIVED",
+   "returncode": 0,
+   "tail": "..........                                                               [100%] | ",
+   "seconds": 18.7
+  },
+  {
+   "name": "scratch ignores d-block (programs overlap)",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad delta: 9.20e-02 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-256-zoh] - Ass...",
+   "seconds": 14.5
+  },
+  {
+   "name": "dA partial store offset ignores batch",
+   "result": "caught",
+   "returncode": 1,
+   "tail": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!! | /kaggle/working/repo/tests/test_ssm_scan.py:50: AssertionError: grad A: 6.35e-01 FAILED tests/test_ssm_kernel.py::test_fp32_matches_reference[1-1-euler] - Ass...",
+   "seconds": 6.0
+  }
+ ],
+ "total_seconds": 623.4,
+ "summary": {
+  "caught": 28,
+  "SURVIVED": 4,
+  "not run": 0,
+  "bad": 0
+ }
+}

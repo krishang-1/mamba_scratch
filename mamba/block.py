@@ -36,32 +36,37 @@ class MambaMixer(nn.Module):
         d = cfg.d_inner
         self.d_inner, self.d_conv, self.d_state = d, cfg.d_conv, cfg.d_state
         self.in_proj = nn.Linear(cfg.d_model, 2 * d, bias=False)
-        self.conv1d = nn.Conv1d(d, d, cfg.d_conv, groups=d, bias=True)  # padded by hand below
+        self.conv1d = nn.Conv1d(d, d, cfg.d_conv, groups=d, bias=True) if cfg.use_conv else None  # padded by hand below
         self.ssm = SelectiveSSM(cfg)
         self.out_proj = nn.Linear(d, cfg.d_model, bias=False)
 
     def forward(self, u: Tensor) -> Tensor:
         """u (b, l, d_model) -> (b, l, d_model)."""
         x, z = self.in_proj(u).chunk(2, dim=-1)                    # each (b, l, d_inner)
-        x = F.pad(x.transpose(1, 2), (self.d_conv - 1, 0))         # left pad only: causal
-        x = F.silu(self.conv1d(x)).transpose(1, 2)
+        if self.conv1d is not None:
+            x = F.pad(x.transpose(1, 2), (self.d_conv - 1, 0))     # left pad only: causal
+            x = self.conv1d(x).transpose(1, 2)
+        x = F.silu(x)
         y = self.ssm(x)
         return self.out_proj(y * F.silu(z))
 
     def init_state(self, batch: int) -> MambaState:
         w = self.in_proj.weight
         return MambaState(
-            conv=w.new_zeros(batch, self.d_inner, self.d_conv - 1),
+            conv=w.new_zeros(batch, self.d_inner, self.d_conv - 1 if self.conv1d is not None else 0),
             h=w.new_zeros(batch, self.d_inner, self.d_state, dtype=scan_dtype(w)),
         )
 
     def step(self, u: Tensor, state: MambaState) -> tuple[Tensor, MambaState]:
         """u (b, d_model), one token -> (b, d_model), new state."""
         x, z = self.in_proj(u).chunk(2, dim=-1)
-        window = torch.cat([state.conv, x.unsqueeze(-1)], dim=-1)  # (b, d_inner, d_conv)
-        x = F.silu(self.conv1d(window).squeeze(-1))
-        y, h = self.ssm.step(x, state.h)
-        return self.out_proj(y * F.silu(z)), MambaState(window[..., 1:], h)
+        if self.conv1d is not None:
+            window = torch.cat([state.conv, x.unsqueeze(-1)], dim=-1)  # (b, d_inner, d_conv)
+            x, conv = self.conv1d(window).squeeze(-1), window[..., 1:]
+        else:
+            conv = state.conv
+        y, h = self.ssm.step(F.silu(x), state.h)
+        return self.out_proj(y * F.silu(z)), MambaState(conv, h)
 
 
 class ResidualBlock(nn.Module):
