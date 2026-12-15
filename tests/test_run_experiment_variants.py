@@ -1,0 +1,53 @@
+"""E3 variants of scripts/run_experiment.py (Amendment 7): each variant changes exactly the fields it names, run names of E1/E2a/E4 stay as in Job I/J, bad combinations are refused."""
+import dataclasses
+import json
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import run_experiment as rx
+from mamba import MambaConfig
+
+
+def test_every_variant_changes_only_its_own_fields():
+    base = dataclasses.asdict(MambaConfig(d_model=64, n_layer=2, vocab_size=16, scan="fast"))
+    for name, change in rx.VARIANTS.items():
+        cfg = dataclasses.asdict(MambaConfig(d_model=64, n_layer=2, vocab_size=16, scan="fast", **change))
+        assert {k for k in cfg if cfg[k] != base[k]} == set(change), name
+    assert rx.VARIANTS == {"default": {}, "allfixed": dict(selective_delta=False, selective_B=False, selective_C=False), "nodelta": dict(selective_delta=False),
+                           "noB": dict(selective_B=False), "noC": dict(selective_C=False), "noconv": dict(use_conv=False), "n1": dict(d_state=1), "n4": dict(d_state=4),
+                           "narrow": dict(dt_min=0.01, dt_max=0.02), "zoh": dict(b_disc="zoh")}                 # Amendment 7c, value by value
+    assert set(rx.VARIANTS) == {"default", "allfixed", "nodelta", "noB", "noC", "noconv", "n1", "n4", "narrow", "zoh"}
+
+
+def run(tmp_path, *args):
+    return subprocess.run([sys.executable, str(ROOT / "scripts" / "run_experiment.py"), *args, "--seed", "0", "--device", "cpu", "--scan", "fast", "--steps", "2", "--lengths", "256",
+                           "--out", str(tmp_path)], capture_output=True, text=True, cwd=ROOT)
+
+
+def test_names_and_configs(tmp_path):
+    assert run(tmp_path, "e2a", "--model", "mamba").returncode == 0                                   # Job J name, unchanged
+    assert run(tmp_path, "e2a", "--model", "mamba", "--variant", "allfixed").returncode == 0
+    assert run(tmp_path, "e3ih", "--model", "mamba", "--variant", "n1").returncode == 0
+    assert run(tmp_path, "e3ih", "--model", "mamba").returncode == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(["e2a_mamba_lr0.001_s0", "e2a_mamba_allfixed_lr0.001_s0", "e3ih_mamba_n1_lr0.001_s0", "e3ih_mamba_default_lr0.001_s0"])
+    m = json.loads((tmp_path / "e2a_mamba_allfixed_lr0.001_s0" / "config.json").read_text())["model"]
+    assert (m["selective_delta"], m["selective_B"], m["selective_C"], m["use_conv"], m["d_state"]) == (False, False, False, True, 16)
+    assert json.loads((tmp_path / "e3ih_mamba_n1_lr0.001_s0" / "config.json").read_text())["model"]["d_state"] == 1
+    s = json.loads((tmp_path / "e3ih_mamba_default_lr0.001_s0" / "summary.json").read_text())
+    assert s["variant"] == "default" and s["exp"] == "e3ih" and "acc_by_length" not in s and s["steps"] == 2          # e3ih has no length sweep
+
+
+def test_variants_are_refused_for_the_transformer(tmp_path):
+    assert run(tmp_path, "e2a", "--model", "transformer", "--variant", "zoh").returncode != 0
+    assert run(tmp_path, "e3ih", "--model", "transformer").returncode != 0
+    assert not list(tmp_path.iterdir())
+
+
+def test_e3ih_settings_are_those_of_amendment_7():
+    e = rx.EXPERIMENTS["e3ih"]
+    assert (e["steps"], e["lr"], e["wd"]) == (25_000, 1e-3, 0.0) and (e["task"].seq_len, e["task"].vocab) == (256, 16)

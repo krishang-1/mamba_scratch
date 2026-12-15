@@ -10,7 +10,7 @@ WORK = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 REPO = os.path.join(WORK, "repo")
 DEVICE, SCAN = os.environ.get("E5_DEVICE", "cuda:0"), os.environ.get("E5_SCAN", "kernel")
 STEPS = os.environ.get("E5_STEPS", "610")
-LRS = os.environ.get("E5_LRS", "3e-4,1e-3,3e-3").split(",")
+LRS = os.environ.get("E5_LRS", globals().get("LRS_DEFAULT", "3e-4,1e-3,3e-3")).split(",")      # job e5q: build_job.py prepends LRS_DEFAULT = "1e-2,3e-2" (Amendment 8)
 
 
 def find_data():
