@@ -528,3 +528,14 @@ All three seeds of every Mamba cell and of every transformer cell are healthy, s
 - The unconfirmed observation of section 7.3 (the two healthy lr 2e-4 seeds at L=4096) is superseded by the table above (0.714, 0.821, 0.902 for lr 2e-4).
 - Not tested: other GPUs or Triton versions, the paper's step counts, E3 to E6.
 
+## 10. Amendment 7: the all-fixed arm of C2 (Job L, 2026-12-15; not yet reviewed by the user)
+
+Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off (learned constants per channel / state), everything else as the E2a runs of Job J; seeds 0, 1, 2; B14 fix, health rule and headroom log as in Job J. Raw data: `results/e3_allfixed_runs/`, `results/t4_job_l_allfixed.json`. GPU time 3,274.1 s = **0.91 GPU-h** (cap 1.2; wall 2,196.8 s).
+**Health: 3 of 3 runs healthy** (minimum loss scale 1,024, 512, 1,024; parameters finite; no stop; no headroom flag, largest fp16 tensor 0.0012 of the limit).
+Sequence accuracy on 1,024 evaluation sequences: all-fixed **0.000, 0.000, 0.000** (token accuracy 0.636, 0.600, 0.620); default Mamba (Job J) 1.000, 1.000, 1.000.
+**C2 by the rule of Amendment 7b (written before any all-fixed data existed): default at 0.9 or above in all 3 seeds and all-fixed at 0.5 or below in all 3 seeds: "for".** Scope: one task (Selective Copying at L=512), one learning rate (1e-3), one step count (40,000), 3 seeds, one machine type; the all-fixed model does learn part of the task (token accuracy about 0.6) but completes no sequence. It does not say which of delta, B, C matters (that is C3, option A, not yet reported).
+
+## 11. E4 so far (Job K, two launches; incomplete)
+
+Only 4 of the 24 runs have been run (32 and 16 pairs, seed 0, both models; all healthy; the job twice stopped on its budget rule, Amendments 6b and 6c). Token accuracy at seed 0: Mamba 0.108 (32 pairs), 0.152 (16); transformer 0.110, 0.153; sequence accuracy 0.000 in all four. These are single runs with no interval and **no reading of C6**. Raw data: `results/e4_partial_runs/`, `results/t4_job_k_launch1.json`, `results/t4_job_k_launch2.json`. Measured costs: Mamba 594.1 s and 588.1 s, transformer 476.0 s twice (30,000 steps). That both models sit at the same low accuracy at lr 1e-3 may be an undertrained-or-untuned effect (one lr for both, Amendment 6e); not investigated.
+
