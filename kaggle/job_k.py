@@ -17,9 +17,9 @@ T0 = time.time()
 WORK = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 REPO = os.path.join(WORK, "repo")
 OUT = os.path.join(WORK, "runs")
-AMENDMENT_6_APPROVED = True        # set by hand 2026-12-15: approved up to 2.8 GPU-h, raised to 3.6 GPU-h in total by the user for the relaunch (Amendment 6b)
+AMENDMENT_6_APPROVED = True        # set by hand 2026-12-15: approved up to 2.8 GPU-h, raised to 3.6 GPU-h in total by the user for the relaunch (Amendment 6b), then to 3.9 GPU-h (Amendment 6c operational note)
 SPENT_S = 1191.8 + 952.0          # script timers of the 4 reused runs: the two gate runs (first launch, 1,191.8 s) and two transformer runs (second launch, 2 x 476.0 s)
-BUDGET_S = float(os.environ.get("JOB_K_BUDGET_S", 3.6 * 3600 - SPENT_S))      # the env overrides are for the local dry run of this logic only
+BUDGET_S = float(os.environ.get("JOB_K_BUDGET_S", 3.9 * 3600 - SPENT_S))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_K_DRYRUN")                                 # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_K_FAKE_FAIL", "").split(",")))
 

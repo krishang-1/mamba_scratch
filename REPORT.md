@@ -528,7 +528,7 @@ All three seeds of every Mamba cell and of every transformer cell are healthy, s
 - The unconfirmed observation of section 7.3 (the two healthy lr 2e-4 seeds at L=4096) is superseded by the table above (0.714, 0.821, 0.902 for lr 2e-4).
 - Not tested: other GPUs or Triton versions, the paper's step counts, E3 to E6.
 
-## 10. Amendment 7: the all-fixed arm of C2 (Job L, 2026-12-15; not yet reviewed by the user)
+## 10. Amendment 7: the all-fixed arm of C2 (Job L, 2026-12-15; result seen and accepted by the user)
 
 Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off (learned constants per channel / state), everything else as the E2a runs of Job J; seeds 0, 1, 2; B14 fix, health rule and headroom log as in Job J. Raw data: `results/e3_allfixed_runs/`, `results/t4_job_l_allfixed.json`. GPU time 3,274.1 s = **0.91 GPU-h** (cap 1.2; wall 2,196.8 s).
 **Health: 3 of 3 runs healthy** (minimum loss scale 1,024, 512, 1,024; parameters finite; no stop; no headroom flag, largest fp16 tensor 0.0012 of the limit).
