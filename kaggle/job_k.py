@@ -7,8 +7,7 @@ minus the 1,191.8 GPU-s already spent. No gate is repeated (it was passed); a la
 24 runs: pairs in {4, 8, 16, 32} x {mamba, transformer} x seeds {0, 1, 2}, L=256, 30,000 steps each (scripts/run_experiment.py e4), two GPUs.
 Gate (as in Job J): the first two runs, Mamba with 32 pairs and Mamba with 16 pairs, seed 0, run in parallel; if either is numerically failed (scripts/run_health.py:
 non-finite parameters, loss scale below 1 at any logged point, or no summary) NOTHING else is started. Otherwise the other 22 runs follow seed by seed under the budget
-rule: before a run is started, if the projected total (GPU seconds used + remaining time of runs in progress + estimates of the runs not yet started, scaled by actual /
-estimated over the finished runs, at least 1) exceeds BUDGET_S, no more runs are started. Later numerical failures do not stop the job; they are reported per run.
+rule: before a run is started, if the projected total (GPU seconds used + remaining time of runs in progress + the estimate of the run about to start; Amendment 6c) exceeds BUDGET_S, no more runs are started. Later numerical failures do not stop the job; they are reported per run.
 The job does nothing unless AMENDMENT_6_APPROVED is set to True by hand after the user has approved the amendment and its GPU cost (about 2.5 GPU-h, over the 2 GPU-h line).
 Results: /kaggle/working/job_k_results.json and /kaggle/working/runs/<run>/ .
 """
@@ -19,7 +18,7 @@ WORK = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 REPO = os.path.join(WORK, "repo")
 OUT = os.path.join(WORK, "runs")
 AMENDMENT_6_APPROVED = True        # set by hand 2026-12-15: approved up to 2.8 GPU-h, raised to 3.6 GPU-h in total by the user for the relaunch (Amendment 6b)
-SPENT_S = 1191.8                                                      # script timers of the two reused gate runs (first launch)
+SPENT_S = 1191.8 + 952.0          # script timers of the 4 reused runs: the two gate runs (first launch, 1,191.8 s) and two transformer runs (second launch, 2 x 476.0 s)
 BUDGET_S = float(os.environ.get("JOB_K_BUDGET_S", 3.6 * 3600 - SPENT_S))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_K_DRYRUN")                                 # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_K_FAKE_FAIL", "").split(",")))
@@ -47,30 +46,29 @@ print(R, flush=True)
 
 # (name, run_experiment.py arguments, estimated seconds). Measured step times (EXPERIMENTS.md table, MQAR L=256 64 x 256): Mamba 12.6 ms x 1.12 (the fix; 1.116 measured in Job J) = 14.1 ms, transformer
 # 9.9 ms; 30,000 steps = 423 s and 297 s. The first launch MEASURED 595 s for Mamba (594.1 and 588.1 s at 32 and 16 pairs): the table was 32% low. Mamba: 595 s (measured, 2 runs).
-# Transformer: not measured; 400 s = the table's 297 s x 1.32 (the same under-estimate as Mamba, an assumption).
-MAMBA_EST, TRANSFORMER_EST = 595, 400
+# Transformer: measured 476.0 s twice in the second launch (the 400 s assumed there was 16% low).
+MAMBA_EST, TRANSFORMER_EST = 595, 476        # both measured now (Mamba 594.1, 588.1 s; transformer 2 x 476.0 s)
 
 
 def run(model, pairs, seed):
     return (f"e4_{model}_p{pairs}_lr0.001_s{seed}", f"e4 --model {model} --pairs {pairs} --seed {seed}", MAMBA_EST if model == "mamba" else TRANSFORMER_EST)
 
 
-REUSED = [run("mamba", 32, 0), run("mamba", 16, 0)]               # from the first launch (Amendment 6b)
+REUSED = [run("mamba", 32, 0), run("mamba", 16, 0), run("transformer", 32, 0), run("transformer", 16, 0)]      # from the earlier launches (Amendments 6b, 6c)
 FIRST = []
-REST = [run(m, p, s) for s in (0, 1, 2) for p in (32, 16, 8, 4) for m in ("mamba", "transformer") if (m, p, s) not in (("mamba", 32, 0), ("mamba", 16, 0))]
+REST = [run(m, p, s) for s in (0, 1, 2) for p in (32, 16, 8, 4) for m in ("mamba", "transformer") if (m, p, s) not in [(r[0].split("_")[1], int(r[0].split("_")[2][1:]), 0) for r in REUSED]]
 
 
 LOCK = threading.Lock()
 STATE = {"done_s": 0.0, "running": {}, "finished": {}, "unclaimed": {n: est for n, _, est in REST}, "est": {n: est for n, _, est in FIRST + REST}}
 
 
-def projected():
-    """Call with LOCK held."""
+def projected(next_est):
+    """Amendment 6c: GPU seconds used + remaining time of the runs in progress + the estimate of the run about to start. Call with LOCK held.
+    (The earlier rule scaled all remaining estimates by actual / estimated; with the cap this close to the cost it stopped the job too early, twice.)"""
     now = time.time()
     in_progress = sum(max(0.0, est - (now - t)) for t, est in STATE["running"].values())
-    est_done = sum(STATE["est"][n] for n in STATE["finished"])
-    ratio = max(1.0, sum(STATE["finished"].values()) / est_done) if est_done and not DRY else 1.0
-    return STATE["done_s"] + in_progress + ratio * sum(STATE["unclaimed"].values())
+    return STATE["done_s"] + in_progress + next_est
 
 
 def command(name, args, g):
@@ -86,9 +84,7 @@ def command(name, args, g):
 
 def run_one(g, name, args, est):
     with LOCK:
-        STATE["unclaimed"].pop(name, None)
-        t = time.time()
-        STATE["running"][name] = (t, est)
+        t = STATE["running"][name][0]            # registered by lane() in the same critical section as the budget check
     try:
         r = subprocess.run(command(name, args, g), shell=True, cwd=REPO, env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g), "PYTHONPATH": REPO},
                            capture_output=True, text=True, timeout=45 * 60)
@@ -133,11 +129,13 @@ def lanes(gpus, queue, budget_rule=True):
                 if not queue:
                     return
                 name, args, est = queue[0]
-                if budget_rule and projected() > BUDGET_S:
-                    log.append({"run": name, "skipped": "budget rule", "projected_s": round(projected())})
+                if budget_rule and projected(est) > BUDGET_S:
+                    log.append({"run": name, "skipped": "budget rule", "projected_s": round(projected(est))})
                     queue.clear()
                     return
                 queue.pop(0)
+                STATE["unclaimed"].pop(name, None)
+                STATE["running"][name] = (time.time(), est)       # in progress from the moment it is claimed, so the other lane's budget check counts it
             log.append(run_one(g, name, args, est))
     ths = [threading.Thread(target=lane, args=(g,)) for g in gpus]
     [t.start() for t in ths]
