@@ -1,0 +1,220 @@
+{
+ "by_pairs": {
+  "4": {
+   "mamba": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.30078125,
+     "1": 0.296875,
+     "2": 0.3095703125
+    },
+    "seq_acc": {
+     "0": 0.0390625,
+     "1": 0.0458984375,
+     "2": 0.0498046875
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "transformer": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.29248046875,
+     "1": 0.302734375,
+     "2": 1.0
+    },
+    "seq_acc": {
+     "0": 0.041015625,
+     "1": 0.056640625,
+     "2": 1.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "n_paired_seeds": 3,
+   "paired_token_acc": {
+    "mean": -0.22932942708333334,
+    "half_width_95": 0.9922131284449485,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_seq_acc": {
+    "mean": -0.3209635416666667,
+    "half_width_95": 1.3538361757044632,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "status": "all runs healthy"
+  },
+  "8": {
+   "mamba": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.218017578125,
+     "1": 0.20703125,
+     "2": 0.212890625
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "transformer": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.219482421875,
+     "1": 0.323974609375,
+     "2": 0.20947265625
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0009765625,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "n_paired_seeds": 3,
+   "paired_token_acc": {
+    "mean": -0.038330078125,
+    "half_width_95": 0.16924519092299262,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_seq_acc": {
+    "mean": -0.0003255208333333333,
+    "half_width_95": 0.0014007161458333335,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "status": "all runs healthy"
+  },
+  "16": {
+   "mamba": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.152099609375,
+     "1": 0.1455078125,
+     "2": 0.142822265625
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "transformer": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.152587890625,
+     "1": 0.146240234375,
+     "2": 0.14599609375
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "n_paired_seeds": 3,
+   "paired_token_acc": {
+    "mean": -0.00146484375,
+    "half_width_95": 0.0036893650796325957,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "status": "all runs healthy"
+  },
+  "32": {
+   "mamba": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.1083984375,
+     "1": 0.1080322265625,
+     "2": 0.1148681640625
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "transformer": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.11041259765625,
+     "1": 0.10809326171875,
+     "2": 0.11480712890625
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "n_paired_seeds": 3,
+   "paired_token_acc": {
+    "mean": -0.00067138671875,
+    "half_width_95": 0.002892953621212414,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "status": "all runs healthy"
+  }
+ }
+}

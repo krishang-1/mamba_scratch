@@ -535,7 +535,41 @@ Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all o
 Sequence accuracy on 1,024 evaluation sequences: all-fixed **0.000, 0.000, 0.000** (token accuracy 0.636, 0.600, 0.620); default Mamba (Job J) 1.000, 1.000, 1.000.
 **C2 by the rule of Amendment 7b (written before any all-fixed data existed): default at 0.9 or above in all 3 seeds and all-fixed at 0.5 or below in all 3 seeds: "for".** Scope: one task (Selective Copying at L=512), one learning rate (1e-3), one step count (40,000), 3 seeds, one machine type; the all-fixed model does learn part of the task (token accuracy about 0.6) but completes no sequence. It does not say which of delta, B, C matters (that is C3, option A, not yet reported).
 
-## 11. E4 so far (Job K, two launches; incomplete)
+## 11. E4: MQAR-style associative recall, 24 runs (Job K, three launches; Amendments 6, 6b, 6c)
 
-Only 4 of the 24 runs have been run (32 and 16 pairs, seed 0, both models; all healthy; the job twice stopped on its budget rule, Amendments 6b and 6c). Token accuracy at seed 0: Mamba 0.108 (32 pairs), 0.152 (16); transformer 0.110, 0.153; sequence accuracy 0.000 in all four. These are single runs with no interval and **no reading of C6**. Raw data: `results/e4_partial_runs/`, `results/t4_job_k_launch1.json`, `results/t4_job_k_launch2.json`. Measured costs: Mamba 594.1 s and 588.1 s, transformer 476.0 s twice (30,000 steps). That both models sit at the same low accuracy at lr 1e-3 may be an undertrained-or-untuned effect (one lr for both, Amendment 6e); not investigated.
+Task, models and settings as in Amendment 6 (L=256, 4/8/16/32 key-value pairs, Mamba and the matched transformer, seeds 0-2, 30,000 steps, lr 1e-3 for both, fp16 AMP, B14 fix). **All 24 runs finished and all 24 are numerically healthy** (health rule of Amendment 4a: parameters finite, loss scale never below 1; lowest loss scale 8,192 in the 20 runs of the last launch; no fp16 headroom flag, largest fp16 tensor 0.0014 of the limit). Raw data: `results/e4_runs/` (24 runs), `results/t4_job_k_launch1.json`, `results/t4_job_k_launch2.json`, `results/t4_job_k_relaunch3.json`, `results/e4_analysis.json` (`scripts/analyze_e4.py`). The 4 runs at 32 and 16 pairs, seed 0 were run in the earlier launches and reused (Amendment 6c).
+Sequence accuracy on 1,024 evaluation sequences and token accuracy over the query positions, per seed (0, 1, 2):
 
+| pairs | model | token accuracy | sequence accuracy |
+|---|---|---|---|
+| 4 | Mamba | 0.301, 0.297, 0.310 | 0.039, 0.046, 0.050 |
+| 4 | transformer | 0.293, 0.303, **1.000** | 0.041, 0.057, **1.000** |
+| 8 | Mamba | 0.218, 0.207, 0.213 | 0.000, 0.000, 0.000 |
+| 8 | transformer | 0.220, 0.324, 0.210 | 0.000, 0.001, 0.000 |
+| 16 | Mamba | 0.152, 0.146, 0.143 | 0.000 in all seeds |
+| 16 | transformer | 0.153, 0.146, 0.146 | 0.000 in all seeds |
+| 32 | Mamba | 0.108, 0.108, 0.115 | 0.000 in all seeds |
+| 32 | transformer | 0.110, 0.108, 0.115 | 0.000 in all seeds |
+
+Paired difference Mamba minus transformer (95% t-interval, df = 2), per pair count: **all four are "not resolved"** (intervals include 0). Token accuracy: 4 pairs -0.229 +- 0.992 (the one transformer seed at 1.000 produces the whole spread), 8 pairs -0.038 +- 0.169, 16 pairs -0.001 +- 0.004, 32 pairs -0.001 +- 0.003. Sequence accuracy: -0.321 +- 1.354, -0.0003 +- 0.0014, 0.000 +- 0.000, 0.000 +- 0.000.
+**What this shows and does not show.** At lr 1e-3 and 30,000 steps neither model learned the task in 23 of 24 runs: accuracies are low and nearly equal across the two models, and they fall as the number of pairs rises. One run (transformer, 4 pairs, seed 2) solved it completely (1.000), and its two sibling seeds did not, so even there the outcome is a seed lottery. There is **no reading of C6** (Amendment 6 defines no composite verdict) and no evidence for or against Mamba's recall advantage: a task neither model solves cannot rank them. That the low level is a chance or frequency baseline was not checked; the likely causes (one lr for both models, 30,000 steps, no warmup/lr tuning on this task) are **untested**. Any claim about recall would need a version of E4 in which the models first learn the task, which is a new amendment and new GPU time.
+**Cost.** GPU seconds by script timers: launch 1 1,191.8 s, launch 2 952.0 s, launch 3 12,020.0 s (wall 6,020.4 s), total **14,163.8 s = 3.93 GPU-h against the 3.9 GPU-h cap (14,040 s): 123.8 s (0.9%) over.** The budget rule projects with the measured per-run estimates (Mamba 595 s, transformer 476 s); the runs of this session were slower (Mamba 636-648 s, transformer 551-566 s in the first four), so the realised total passed the cap although every start was inside the projection. Reported as it happened.
+
+## 12. Amendment 7, part c: option A, the E3 ablation grid on induction heads (Job M, 2026-12-15)
+
+Induction heads, train and test L=256, 25,000 steps, lr 1e-3, 10 Mamba variants x 3 seeds = 30 runs (Amendment 7, part c). **All 30 runs numerically healthy** (lowest loss scale 256; no stop; no headroom flag; largest fp16 tensor 0.046 of the limit). Variant configs were verified from the saved `config.json` and parameter counts (e.g. all-fixed 56,320, default 66,496). Raw data: `results/e3_optionA_runs/`, `results/t4_job_m_optionA.json`, `results/e3_optionA_analysis.json` (`scripts/analyze_e3.py`). GPU time 11,102.9 s = **3.08 GPU-h** (estimate 3.21, cap 3.6; wall 5,614.8 s).
+Sequence accuracy on 1,024 sequences (= token accuracy here, one target per sequence), seeds 0, 1, 2:
+
+| variant | criterion | sequence accuracy | paired difference to default (95% interval) |
+|---|---|---|---|
+| default | | 1.000, 1.000, 1.000 | |
+| nodelta | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| noB | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| noC | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| allfixed | C3, exploratory | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| noconv | C4 | 0.930, 0.487, 0.916 | -0.222 +- 0.625, **not resolved** (lower in all 3 seeds) |
+| zoh | C5 | 1.000, 1.000, 1.000 | 0.000 +- 0.000 |
+| n1, n4, narrow | exploratory | 1.000 in all seeds | 0.000 +- 0.000 |
+
+**Reading.** The task is at the ceiling: default and 8 of 9 variants have sequence accuracy 1.000 in all 3 seeds, so every interval has zero width and the rule of Amendment 7, part c ("an interval containing 0 is not resolved") gives **C3 (delta, B, C each): not resolved**. This says induction heads at L=256 and 25,000 steps do not tell the variants apart; it does **not** say delta, B and C do not matter: the all-fixed model, with all three fixed, also reaches 1.000 here, while on Selective Copying (section 10) it reached 0.000. The selectivity result depends on the task. **C4 (convolution): not resolved** (-0.222 +- 0.625), though without the convolution all three runs were below 1.000 (0.930, 0.487, 0.916) and the loss of one seed (0.487) is large; three seeds cannot resolve it. **C5 (zoh against delta*B): the interval includes 0 and has zero width, so the rule's wording ("includes 0 and narrower than 0.05") is met literally, but it is uninformative: both forms sit at the ceiling, and a task that cannot separate the all-fixed model from the default cannot show that two discretisations differ.** "Narrower than 0.05" is not defined as half or full width in EXPERIMENTS.md; both are 0 here, so the ambiguity does not matter for this result. d_state 1, 4, narrow delta range: no difference at the ceiling (exploratory).
+**Not tested:** other tasks or step counts for the ablations (E3 on Selective Copying other than the all-fixed arm, shorter training or longer sequences where the ceiling is not reached), other learning rates, other machines. The choice of lr, 25,000 steps and the "narrow" range were fixed in advance (Amendment 7, part c) and not tuned.

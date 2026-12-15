@@ -1,0 +1,19 @@
+{
+ "loss": 3.422610117542746e-08,
+ "token_acc": 1.0,
+ "seq_acc": 1.0,
+ "n_target_tokens": 1024,
+ "run": "e3ih_mamba_default_lr0.001_s2",
+ "exp": "e3ih",
+ "model": "mamba",
+ "variant": "default",
+ "lr": 0.001,
+ "seed": 2,
+ "pairs": null,
+ "batch": 64,
+ "steps": 25000,
+ "params": 66496,
+ "eval_sequences": 1024,
+ "train_seconds": 385.0,
+ "script_seconds": 385.0
+}

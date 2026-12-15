@@ -1,0 +1,352 @@
+{
+ "default": {
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "seq_acc": {
+   "0": 1.0,
+   "1": 1.0,
+   "2": 1.0
+  },
+  "token_acc": {
+   "0": 1.0,
+   "1": 1.0,
+   "2": 1.0
+  },
+  "failed_seeds": [],
+  "headroom_flagged_seeds": []
+ },
+ "variants": {
+  "allfixed": {
+   "criterion": "C3 (all three; exploratory)",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "n1": {
+   "criterion": "exploratory",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "n4": {
+   "criterion": "exploratory",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "narrow": {
+   "criterion": "exploratory",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "noB": {
+   "criterion": "C3",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "noC": {
+   "criterion": "C3",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "noconv": {
+   "criterion": "C4",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 0.9296875,
+    "1": 0.4873046875,
+    "2": 0.916015625
+   },
+   "token_acc": {
+    "0": 0.9296875,
+    "1": 0.4873046875,
+    "2": 0.916015625
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": -0.22233072916666666,
+    "half_width_95": 0.6249501939185834,
+    "full_width": 1.2499003878371668,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": -0.22233072916666666,
+    "half_width_95": 0.6249501939185834,
+    "full_width": 1.2499003878371668,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "nodelta": {
+   "criterion": "C3",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   }
+  },
+  "zoh": {
+   "criterion": "C5",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "seq_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "token_acc": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0
+   },
+   "failed_seeds": [],
+   "headroom_flagged_seeds": [],
+   "n_paired_seeds": 3,
+   "status": "all runs healthy",
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_token_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "full_width": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "c5": {
+    "includes_0": true,
+    "no_difference_if_half_width_below_0.05": true,
+    "no_difference_if_full_width_below_0.05": true
+   }
+  }
+ }
+}
