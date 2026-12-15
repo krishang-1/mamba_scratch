@@ -21,9 +21,11 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 | 4 | Experiment code: transformer baseline, synthetic tasks, training loop, ablation switches, statistics, benchmarks. CPU-tested | done |
 | 4b | E1 and E2a, 18 runs on Kaggle T4s (REPORT.md section 7; Job I) | 6 of 9 Mamba runs failed numerically (fp16), no transformer run did; those Mamba results are superseded by 4c |
 | 4c | Bug B14 (fp16 overflow of the gated product in the Mamba mixer): diagnosis, fix, tests, speed cost (12% to 18% slower Mamba training steps); the 9 Mamba runs repeated with the fix (REPORT.md section 9; Job J) | fix done and tested; **0 of 9 repeated runs failed numerically** (one machine type, one Triton version) |
+| 4d | E3 (ablations): all-fixed arm on Selective Copying (Job L, REPORT.md section 10) and the ablation grid on induction heads (Job M, REPORT.md section 12) | all-fixed arm: C2 "for" on one task; grid: **at the ceiling, C3 to C5 not resolved** |
+| 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) | all 24 runs numerically healthy; **neither model learned the task in 23 of 24 runs, so no C6 reading** |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 
-Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E3 to E6 have not been run.
+Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E5 (language-model parity) and E6 have not been reported; E2b is deferred.
 
 ## E1 and E2a results (3 seeds per cell, fp16, one Kaggle T4 session each; Mamba from the repeat with the B14 fix, transformer from Job I)
 
@@ -42,7 +44,18 @@ Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E3 to E6 have no
 difference Mamba minus transformer (exploratory, no criterion attached) is +0.018 +- 0.028, **not resolved**. Criterion C2 has a necessary condition (default Mamba at 0.9 or above in all seeds), and it is **met**. **C2 reads "for"** (Amendment 7b, rule written before the all-fixed data existed). Scope: one task (Selective Copying at L=512), one learning rate (1e-3), 3 seeds, all runs numerically healthy.
 With delta, B and C all fixed, sequence accuracy is **0.000 in every seed** (token accuracy about 0.6: 0.636 / 0.600 / 0.620), against 1.000 in every seed for default Mamba. This does not say which of the three selective parts matters (C3, option A), and it was not tested on other tasks, learning rates or machines.
 
-Numerical health, per run, and the fp16 headroom log are in REPORT.md section 9.1 and `results/e1_e2a_rerun_tables.md`. Not tested: other GPUs or Triton versions, the paper's step counts, and E3 beyond the all-fixed arm, E4 to E6 (E4 and E5 are under way and not reported here).
+Numerical health, per run, and the fp16 headroom log are in REPORT.md section 9.1 and `results/e1_e2a_rerun_tables.md`. Not tested: other GPUs or Triton versions, the paper's step counts.
+
+## E3 and E4 results (REPORT.md sections 10 to 12; every run numerically healthy)
+
+**E3, ablations on induction heads (L=256, 25,000 steps, lr 1e-3, 10 Mamba variants x 3 seeds; Amendment 7).** The task is at the ceiling: the default and 8 of the 9 variants reach sequence accuracy 1.000 in all 3 seeds, so every
+paired difference is 0.000 with a zero-width interval and the pre-registered reading is **"not resolved" for C3 (delta, B, C each)**. That is a statement about this task, not about delta, B and C: the **all-fixed model reaches 1.000 on induction heads
+but 0.000 on Selective Copying** (above), so whether selection matters depends on the task. C4 (no convolution): 0.930 / 0.487 / 0.916 against 1.000; the paired difference is -0.222 +- 0.625, **not resolved**; the direction (lower in all three seeds)
+is an observation, not a finding. C5 (exact ZOH against the official delta*B): the interval is zero-width and includes 0, so the literal rule ("includes 0 and narrower than 0.05") reads "no difference", but that reading is **uninformative**, because both forms sit at the
+ceiling where even the all-fixed model cannot be told from the default. Amendment 7 named the ceiling as a risk. A task or step count below the ceiling would be needed; not run.
+
+**E4, MQAR-style recall (4, 8, 16, 32 pairs, L=256, 30,000 steps, lr 1e-3 for both models, 3 seeds; Amendment 6).** Neither model learned the task in 23 of the 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000, its sibling seeds did not).
+All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. The causes (one lr for both models, 30,000 steps) were not tested. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
 
 ## Layout
 
