@@ -3,8 +3,10 @@
 Mamba ([Gu & Dao, 2023](https://arxiv.org/abs/2312.00752)) written from scratch in PyTorch: the
 selective state space layer, the Mamba block and a small language model, each checked against a slow
 reference. A Triton GPU scan kernel (validated on one Kaggle T4) and the code for a controlled comparison with a same-size
-transformer exist; the comparison experiments have only just begun (see `EXPERIMENTS.md` for what is fixed before running). The MQAR-style task here is not a Zoology
-reproduction (REPORT.md section 6).
+transformer exist. A first batch of comparison runs (E1 induction heads, E2a selective copying; REPORT.md section 7) has been made, and **6 of its 9 Mamba runs
+failed numerically under fp16** (NaN weights or a collapsed loss scale), so they do not test the claims they were meant to test. The cause was traced
+to an fp16 overflow in the Mamba mixer and fixed (REPORT.md section 8, bug B14). A repeat of the 9 Mamba runs with the fix is defined in
+`EXPERIMENTS.md` (Amendment 4); its results are not reported here. The MQAR-style task here is not a Zoology reproduction (REPORT.md section 6).
 
 The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes.
 
@@ -16,10 +18,13 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 | 1 | Reference selective scan, Mamba block, recurrent `step()` | done |
 | 2 | Fast scan in PyTorch (`mamba/ssm_scan.py`), tested against the reference on CPU | done |
 | 3 | GPU kernel (Triton): forward and backward. Written; correctness and a benchmark on one Kaggle T4 (see REPORT.md / PROJECT_LOG.md for the exact runs) | done on one T4, not elsewhere |
-| 4 | Experiment code: transformer baseline, synthetic tasks, training loop, ablation switches, statistics, benchmarks. CPU-tested; smoke runs only | written, not run at scale |
+| 4 | Experiment code: transformer baseline, synthetic tasks, training loop, ablation switches, statistics, benchmarks. CPU-tested | done |
+| 4b | E1 and E2a, 18 runs on Kaggle T4s (REPORT.md section 7) | run once; 6 of 9 Mamba runs failed numerically (fp16), no transformer run did; the literal criterion outputs are not tests of the claims |
+| 4c | Bug B14 (fp16 overflow of the gated product in the Mamba mixer): diagnosis, fix, tests, speed cost (12% to 18% slower Mamba training steps) | fix done and tested; not yet shown to prevent the failures in a full run |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 
-There are no training results yet: the only runs so far are tests, benchmarks and smoke runs (REPORT.md sections 2, 3, 5).
+The only training results so far are the E1 and E2a runs of Job I. Because most of the Mamba runs failed numerically, they say nothing reliable about Mamba
+against the transformer. Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5.
 
 ## Layout
 
