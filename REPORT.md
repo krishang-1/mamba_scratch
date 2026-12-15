@@ -7,7 +7,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Summary | 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
 | II. Verification | 13 |
-| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 11 Job K |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 20 length evaluation of Job M (exploratory), 11 Job K |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
@@ -550,6 +550,78 @@ Sequence accuracy on 1,024 evaluation sequences and token accuracy over the quer
 Paired difference Mamba minus transformer (95% t-interval, df = 2), per pair count: **all four are "not resolved"** (intervals include 0). Token accuracy: 4 pairs -0.229 +- 0.992 (the one transformer seed at 1.000 produces the whole spread), 8 pairs -0.038 +- 0.169, 16 pairs -0.001 +- 0.004, 32 pairs -0.001 +- 0.003. Sequence accuracy: -0.321 +- 1.354, -0.0003 +- 0.0014, 0.000 +- 0.000, 0.000 +- 0.000.
 **What this shows and does not show.** At lr 1e-3 and 30,000 steps neither model learned the task in 23 of 24 runs: accuracies are low and nearly equal across the two models, and they fall as the number of pairs rises. One run (transformer, 4 pairs, seed 2) solved it completely (1.000), and its two sibling seeds did not, so even there the outcome is a seed lottery. There is **no reading of C6** (Amendment 6 defines no composite verdict) and no evidence for or against Mamba's recall advantage: a task neither model solves cannot rank them. That the low level is a chance or frequency baseline was not checked; the likely causes (one lr for both models, 30,000 steps, no warmup/lr tuning on this task) are **untested**. Any claim about recall would need a version of E4 in which the models first learn the task, which is a new amendment and new GPU time.
 **Cost.** GPU seconds by script timers: launch 1 1,191.8 s, launch 2 952.0 s, launch 3 12,020.0 s (wall 6,020.4 s), total **14,163.8 s = 3.93 GPU-h against the 3.9 GPU-h cap (14,040 s): 123.8 s (0.9%) over.** The budget rule projects with the measured per-run estimates (Mamba 595 s, transformer 476 s); the runs of this session were slower (Mamba 636-648 s, transformer 551-566 s in the first four), so the realised total passed the cap although every start was inside the projection. Reported as it happened.
+
+## 20. Exploratory length evaluation of the Job M checkpoints (Amendment 11, overnight 2026-12-15)
+
+**Status: exploratory. Decided after the L=256 ceiling of section 12 was seen (Amendment 11 says so before the run); it cannot settle C3, C4 or C5, which stay as read in section 12.** Not yet seen by the user when written.
+The 30 checkpoints of Job M (induction heads, trained at L=256 for 25,000 steps at lr 1e-3, 10 variants x 3 seeds) were evaluated at L = 256, 1024, 4096 and 16384 on at least 1,000 sequences per length (1,008 at 16,384), eval only, fp16 AMP, one T4 (`kaggle/job_len.py`, `results/t4_job_len.json`, `results/len_eval/`, `scripts/analyze_len.py`). All 30 loaded with finite parameters and finite losses at every length. **Check that the checkpoints loaded: the L=256 sequence accuracy of every one of the 30 models equals the value in Job M's `summary.json` exactly** (the evaluation uses the same sequences, not new ones as Amendment 11 assumed; the amendment's wording "equal only up to sampling error" was too cautious). Cost: 198.5 GPU-s = 0.055 GPU-h (estimate 640 s, cap 704 s).
+
+Sequence accuracy per seed (0, 1, 2), mean, and the seed-paired difference to the default with its 95% t-interval (df = 2); "not resolved" = interval includes 0:
+
+
+
+### L = 256
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| default | 1.000, 1.000, 1.000 | 1.000 | - |
+| n1 | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| n4 | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| narrow | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| noB | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| noC | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| noconv | 0.930, 0.487, 0.916 | 0.778 | -0.222 +- 0.625: not resolved (interval includes 0) |
+| nodelta | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| zoh | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+
+### L = 1024
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 0.314, 0.415, 0.166 | 0.299 | -0.701 +- 0.312: first is smaller |
+| default | 0.998, 1.000, 1.000 | 0.999 | - |
+| n1 | 0.968, 1.000, 1.000 | 0.989 | -0.010 +- 0.043: not resolved (interval includes 0) |
+| n4 | 1.000, 1.000, 0.997 | 0.999 | -0.000 +- 0.006: not resolved (interval includes 0) |
+| narrow | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+| noB | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+| noC | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+| noconv | 0.941, 0.472, 0.928 | 0.780 | -0.219 +- 0.666: not resolved (interval includes 0) |
+| nodelta | 0.893, 0.971, 0.345 | 0.736 | -0.263 +- 0.849: not resolved (interval includes 0) |
+| zoh | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+
+### L = 4096
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 0.129, 0.146, 0.088 | 0.121 | -0.763 +- 0.507: first is smaller |
+| default | 0.658, 1.000, 0.994 | 0.884 | - |
+| n1 | 0.229, 0.847, 1.000 | 0.692 | -0.192 +- 0.546: not resolved (interval includes 0) |
+| n4 | 1.000, 1.000, 0.412 | 0.804 | -0.080 +- 1.160: not resolved (interval includes 0) |
+| narrow | 0.518, 0.892, 0.495 | 0.635 | -0.249 +- 0.539: not resolved (interval includes 0) |
+| noB | 1.000, 1.000, 1.000 | 1.000 | +0.116 +- 0.486: not resolved (interval includes 0) |
+| noC | 0.886, 1.000, 1.000 | 0.962 | +0.078 +- 0.322: not resolved (interval includes 0) |
+| noconv | 0.932, 0.454, 0.519 | 0.635 | -0.249 +- 1.128: not resolved (interval includes 0) |
+| nodelta | 0.268, 0.332, 0.131 | 0.243 | -0.641 +- 0.590: first is smaller |
+| zoh | 0.914, 0.972, 1.000 | 0.962 | +0.078 +- 0.385: not resolved (interval includes 0) |
+
+### L = 16384
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 0.080, 0.086, 0.070 | 0.079 | -0.471 +- 0.821: not resolved (interval includes 0) |
+| default | 0.249, 0.910, 0.490 | 0.550 | - |
+| n1 | 0.079, 0.429, 0.818 | 0.442 | -0.107 +- 1.014: not resolved (interval includes 0) |
+| n4 | 0.977, 0.855, 0.150 | 0.661 | +0.111 +- 1.374: not resolved (interval includes 0) |
+| narrow | 0.167, 0.406, 0.198 | 0.257 | -0.293 +- 0.524: not resolved (interval includes 0) |
+| noB | 1.000, 0.845, 0.798 | 0.881 | +0.331 +- 1.014: not resolved (interval includes 0) |
+| noC | 0.280, 1.000, 1.000 | 0.760 | +0.210 +- 0.649: not resolved (interval includes 0) |
+| noconv | 0.906, 0.445, 0.203 | 0.518 | -0.031 +- 1.497: not resolved (interval includes 0) |
+| nodelta | 0.095, 0.151, 0.084 | 0.110 | -0.439 +- 0.755: not resolved (interval includes 0) |
+| zoh | 0.493, 0.500, 0.816 | 0.603 | +0.054 +- 1.002: not resolved (interval includes 0) |
+
+**What can be said.** Beyond the training length the ceiling disappears and the default itself is uneven across seeds (L=16384: 0.249 / 0.910 / 0.490). The all-fixed model is clearly lower at L=1024 (-0.701 +- 0.312) and L=4096 (-0.763 +- 0.507), and so is the variant without selective delta at L=4096 (-0.641 +- 0.590); neither is resolved at L=16384 (both sit near 0.1 against a default mean of 0.55, but the default's spread is large). Dropping selective B or selective C does not lower the mean accuracy at 1024, 4096 or 16384 (all intervals include 0; the means are at or above the default's). The no-convolution models are not worse because of length: they are at 0.93, 0.49, 0.92 already at L=256 (section 12), and seeds 0 and 1 hold their accuracy up to 16384.
+**What cannot be said.** This is an observation, not a test. Ten variants and four lengths were compared with no multiplicity correction (a few intervals excluding 0 are expected by chance), with 3 seeds; the evaluation was chosen after the L=256 results were seen; and the ablated models differ in parameter count. A statement such as "selective delta, not B or C, carries length generalisation on this task" would be a hypothesis to pre-register and test with more seeds; it is not a finding here.
 
 # Part IV. Results by claim
 
