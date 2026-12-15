@@ -8,7 +8,7 @@ Krishang knows PyTorch internals, autograd, CUDA basics and training loops. Expl
 
 ## Where things stand
 
-Phases 0 to 6 are on `main` (pushed). 292 CPU tests pass, 155 skipped (153 need a GPU, 1 needs `mamba_ssm`, 1 more GPU/kernel test) on the
+Phases 0 to 6 are on `main` (pushed). 292 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
 laptop (2026-12-15). On a Kaggle T4 the kernel tests passed (Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
 Experiments run so far: E1 and E2a (Job I, 18 runs, 3.70 GPU-h; REPORT.md section 7). **6 of the 9 Mamba runs failed numerically in fp16**
 (NaN weights, or a collapsed loss scale), so the literal outputs (C1 "against", C2 "not resolved") are not tests of the claims. No transformer run failed.
