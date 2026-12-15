@@ -1,0 +1,9 @@
+torch 2.15.0+cpu device cpu
+   scale found_inf  grads finite after unscale_  step applied  params finite
+   7e+04         0                         True          True           True
+   1e+00         0                         True          True           True
+   1e-30         0                         True          True           True
+   1e-38         0                         True          True           True
+   1e-40         0                        False          True          False
+   1e-45         0                        False          True          False
+   0e+00         0                        False          True          False

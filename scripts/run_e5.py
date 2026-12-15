@@ -48,6 +48,7 @@ def main():
     ap.add_argument("--warmup", type=int, default=300)
     ap.add_argument("--eval-batches", type=int, default=300)
     ap.add_argument("--eval-every", type=int, default=500)
+    ap.add_argument("--headroom-every", type=int, default=500)
     a = ap.parse_args()
     train_ids, val_ids, counts = load_streams(a.data)
     vocab = counts["vocab"]
@@ -56,7 +57,7 @@ def main():
     torch.manual_seed(a.seed)
     model = MambaLM(mcfg) if a.model == "mamba" else TransformerLM(tcfg)
     cfg = TrainConfig(steps=a.steps, batch_size=a.batch, lr=a.lr, weight_decay=0.1, warmup_steps=a.warmup, log_every=50, eval_every=min(a.eval_every, a.steps),
-                      eval_batches=a.eval_batches, ckpt_every=1000, seed=a.seed, amp=a.device.startswith("cuda"))
+                      eval_batches=a.eval_batches, ckpt_every=1000, seed=a.seed, amp=a.device.startswith("cuda"), headroom_every=a.headroom_every)
     name = f"e5_{a.model}_lr{a.lr:g}_s{a.seed}"
     t0 = time.time()
     final = train(model, lambda split, i: lm_batch(train_ids, val_ids, a.seq_len, a.batch, a.seed, split, i), cfg, RunConfig(name=name, seed=a.seed, out_dir=a.out),
