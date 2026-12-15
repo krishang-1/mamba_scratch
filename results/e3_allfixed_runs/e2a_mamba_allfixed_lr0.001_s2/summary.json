@@ -1,0 +1,19 @@
+{
+ "loss": 0.9532811753451824,
+ "token_acc": 0.61956787109375,
+ "seq_acc": 0.0,
+ "n_target_tokens": 16384,
+ "run": "e2a_mamba_allfixed_lr0.001_s2",
+ "exp": "e2a",
+ "model": "mamba",
+ "variant": "allfixed",
+ "lr": 0.001,
+ "seed": 2,
+ "pairs": null,
+ "batch": 64,
+ "steps": 40000,
+ "params": 56320,
+ "eval_sequences": 1024,
+ "train_seconds": 1090.2,
+ "script_seconds": 1090.2
+}

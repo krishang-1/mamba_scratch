@@ -39,10 +39,10 @@ Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E3 to E6 have no
   model size (2 layers, D=64 here; the paper's Mamba is also D=64, but its attention baselines are D=128). Other causes are possible, including this implementation.
 
 **E2a, Selective Copying at L=512, 40,000 steps.** Mamba reached sequence accuracy 1.000 in **3 of 3 seeds after the fix, against 1 of 3 before it** (the other two Job I runs failed numerically). The transformer got 0.993 / 0.971 / 0.982; the paired
-difference Mamba minus transformer (exploratory, no criterion attached) is +0.018 +- 0.028, **not resolved**. Criterion C2 has a necessary condition (default Mamba at 0.9 or above in all seeds), and it is **met**; C2 itself, whether selection is necessary,
-needs the all-fixed arm (E3), which has **not been run**, so C2 is not assessed.
+difference Mamba minus transformer (exploratory, no criterion attached) is +0.018 +- 0.028, **not resolved**. Criterion C2 has a necessary condition (default Mamba at 0.9 or above in all seeds), and it is **met**. **C2 reads "for"** (Amendment 7b, rule written before the all-fixed data existed). Scope: one task (Selective Copying at L=512), one learning rate (1e-3), 3 seeds, all runs numerically healthy.
+With delta, B and C all fixed, sequence accuracy is **0.000 in every seed** (token accuracy about 0.6: 0.636 / 0.600 / 0.620), against 1.000 in every seed for default Mamba. This does not say which of the three selective parts matters (C3, option A), and it was not tested on other tasks, learning rates or machines.
 
-Numerical health, per run, and the fp16 headroom log are in REPORT.md section 9.1 and `results/e1_e2a_rerun_tables.md`. Not tested: other GPUs or Triton versions, the paper's step counts, E3 to E6.
+Numerical health, per run, and the fp16 headroom log are in REPORT.md section 9.1 and `results/e1_e2a_rerun_tables.md`. Not tested: other GPUs or Triton versions, the paper's step counts, and E3 beyond the all-fixed arm, E4 to E6 (E4 and E5 are under way and not reported here).
 
 ## Layout
 
