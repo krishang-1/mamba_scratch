@@ -1,6 +1,30 @@
 # Report
 
-Sections 1-4 are the method and evidence for the reference scan, the fast scan, the GPU kernel and the Mamba-2 reference forms; section 5 has T4 timings. There are no training results yet.
+Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with the evidence for what works, what was measured, and what was not tested. **Section numbers are stable identifiers** (README.md, PROJECT_LOG.md and EXPERIMENTS.md cite them); the order below is by topic.
+
+| Part | Sections |
+|---|---|
+| Summary | 0 |
+| I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
+| II. Verification | 13 |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 11 Job K |
+| IV. Results by claim | 15 |
+| V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
+| VI. Limitations and compute | 17, 18 |
+
+## 0. Summary
+
+**Built.** The selective SSM, the Mamba block and a small language model; a slow reference scan (`mamba/ssm_ref.py`, the ground truth), a chunked fast scan with a hand-written backward (`mamba/ssm_scan.py`), and a Triton GPU kernel (`mamba/ssm_triton.py`) validated on one Kaggle T4 (Triton 3.6.0, torch 2.11.0+cu130) only; a matched RoPE transformer; synthetic tasks (induction heads, Selective Copying, MQAR-style recall); an fp16-AMP training loop; Mamba-2 reference forms (CPU only, no speed claims). The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes (tested, section 13).
+
+**Checked.** Each faster scan is judged against the reference (fp64 to 1e-10, fp32 to 1e-5) and the block against the official implementation's CPU reference scan (outputs about 3e-8, worst gradient 3e-7, fp32; this does not test the official GPU kernel). Bugs were planted one at a time to see whether the tests notice (section 13).
+
+**Run.** Experiments E1 to E5 as fixed in EXPERIMENTS.md, with every change recorded as a dated amendment (section 14). The first batch of Mamba runs failed numerically in fp16 in 6 of 9 runs; the cause (bug B14, an fp16 overflow in the mixer) and a second bug (B15, a `GradScaler` that writes NaN into the weights at a tiny loss scale) were found and fixed, and the 9 runs repeated: 0 of 9 failed (section 16).
+
+**What the results say (details and wording rules in section 15).** C1 (length extrapolation): "against" as the criterion is written (Mamba at L=4096 with the learning rate the rule picks: 0.473 / 0.935 / 0.793, two of three seeds below 0.9), with the Mamba-minus-transformer difference resolved and positive. C2 (selection is necessary for Selective Copying): "for" on one task, one learning rate, 3 seeds; the all-fixed model reaches sequence accuracy 0.000 in every seed against 1.000 for default Mamba. C3 to C5 (ablations on induction heads): **not resolved, because the task is at the ceiling** (the all-fixed model also reaches 1.000 there). C6 (MQAR): no reading, because neither model learned the task in 23 of 24 runs. C7 (language-model parity): not reported in this version. C8: measured once (section 5).
+
+**Main limits (section 17).** Tiny models, step counts far below the papers', 3 seeds, one GPU type and one Triton version; several causes of the gaps to the paper are untested.
+
+# Part I. Implementation
 
 ## 1. The selective SSM
 
@@ -255,6 +279,48 @@ Learnability check before the experiments (Job F, `results/t4_learnability_check
 
 The transformer baseline not learning induction heads in 5000 steps means the baseline needs its own check before any comparison (see `EXPERIMENTS.md`, Amendment 1). Total job time 583 s on one T4.
 
+# Part II. Verification
+
+## 13. Verification
+
+What was done to find out whether the code is right (all numbers are from `PROJECT_LOG.md`, `REPORT.md` sections 2 to 4 and the test suite; "planted" = a bug put in by hand in a scratch copy, one at a time, to see whether a test fails):
+
+| Level | Check | Result |
+|---|---|---|
+| Scan, CPU | fast scan against `ssm_ref.py`: outputs, final state, all seven gradients | fp64 to 1e-10, fp32 to 1e-5; 38 planted bugs, 0 survivors (6 further mutants: section 2) |
+| Block, official code | block and scan against state-spaces/mamba commit e9594ce, same weights, fp32, CPU (the official CUDA scan replaced by their CPU reference) | outputs about 3e-8, worst parameter gradient 3e-7; 20 planted bugs, all caught after two tests were fixed (the first pass caught 18) |
+| Kernel algorithm | per-lane CPU spec (`ssm_lanes.py`) against the reference | 1e-10 in fp64; 18 planted bugs, 0 survivors |
+| Kernel on the GPU | `tests/test_ssm_kernel.py` on a Tesla T4 (Job B, run twice; second run on commit 8be89e2) | 153 passed, 1 skipped both times; 32 planted kernel bugs: 28 caught, 4 survived and were classified by hand (section 3) |
+| Training code | Stage 4 code (tasks, baseline, training loop, evaluation) | 31 planted bugs, 0 survivors (2 equivalent mutants discarded) |
+| Mamba-2 reference forms | recurrent, quadratic and chunked forms equal in fp64 | 16 planted bugs, 0 survivors |
+| Experiment tooling (added with the experiments) | `analyze_e4.py` (7 mutations; one survived the first tests, a test was added), `run_experiment.py` variants (8 caught of 8 after one test was tightened), `analyze_e3.py` (10 of 10 after the first tests missed 5), `pick_e5_lr.py` (10 of 10 after the first tests missed 3), `make_all_tables.py` (6 of 6 after one miss), the forbidden-import test (4 of 4) | planted in scratch copies; the survivors of the first test versions were fixed in the tests, not the code |
+| Imports | `tests/test_no_forbidden_imports.py`: nothing under `mamba/` imports `mamba_ssm`, `causal_conv1d` or `transformers` (static, lazy and string imports); `huggingface_hub` appears only as the checkpoint-upload helper in `mamba/train.py` and is pinned there | passes |
+| Tables | `tests/test_make_all_tables.py`: every committed analysis or tables file in `results/` equals a regeneration from the committed raw runs (line endings ignored; `params_all_finite` of Job J ignored because it came from checkpoints that are not committed) | passes. Not covered: `e1_e2a_health.json` (needs checkpoints), the plots, raw `t4_*.json` |
+
+Not verified: the official GPU kernel against ours (the comparison used their CPU reference); other GPUs, Triton or torch versions; the kernel's tuning (64 programs on 40 SMs at the benchmark shape). The CPU test suite and its last result are in PROJECT_LOG.md; 154 GPU tests and 1 test that needs `mamba_ssm` skip on the laptop.
+
+# Part III. Experiments
+
+## 14. Amendments to the run plan
+
+EXPERIMENTS.md fixes the run table and the pass/fail criteria before any run; every later change is a dated amendment. "Written" says whether the text was written before or after the results it affects were known. Amendments 6b, 6c and 9 are operational only (caps, budget rules, relaunches): they change no criterion.
+
+| # | Date | Subject | Written |
+|---|---|---|---|
+| 1 | 2026-12-11 | learnability check at 10% of the steps and what to change | before any real run |
+| 2 | 2026-12-11 | E1 evaluation size, transformer fallback, exact run settings | before any real run |
+| 3 | 2026-12-11 | equal batch for E1, E2b deferred, wording of criteria | before the runs it covers (Job I) |
+| 4 | 2026-12-14 | repeat the 9 Mamba runs with the B14 fix; health rule (4a) | **after** Job I results and the B14 diagnosis; before the repeat (Job J) |
+| 5 | 2026-12-15 | E5 learning-rate pilot (3e-4, 1e-3, 3e-3) and its rule | before the pilot |
+| 6 | 2026-12-15 | E4 run settings, budget cap, no composite C6 verdict | before the E4 runs |
+| 6b | 2026-12-15 | E4 relaunch, total cap 3.6 GPU-h, gate runs reused | **after** the first launch's two runs; operational |
+| 6c | 2026-12-15 | second E4 relaunch, measured costs, plain budget rule; note: cap 3.9 GPU-h | **after** four E4 runs; operational |
+| 7 | 2026-12-15 | E3: C2 rule (for / against / not resolved), all-fixed arm, option A grid | before any all-fixed or ablation run (the default arm already existed and is named) |
+| 8 | 2026-12-15 | E5 pilot extended to 1e-2 and 3e-2 | **after** the first pilot (best at the edge of the grid); before the extension runs |
+| 9 | 2026-12-15 | caps carry 10% margin; projections use 1.1 x measured time | **after** E4 overran its cap by 0.9%; operational |
+| 10 | 2026-12-15 | E5 learning rates (Mamba 1e-2, transformer 3e-3), cost and cap | **after** the pilots; before any full E5 run |
+| 11 | 2026-12-15 | exploratory length evaluation of Job M's checkpoints | **after** the Job M ceiling was seen; before the evaluation; cannot settle C3 |
+
 ## 6. Task formats and training recipes against the papers (checked 2026-12-11)
 
 Wording rule (EXPERIMENTS.md Amendment 3): the E4 task is an "MQAR-style task" and is never described as a Zoology reproduction. We use warmup plus cosine where the Mamba paper uses a constant learning rate.
@@ -413,6 +479,107 @@ Exploratory paired difference (Mamba minus transformer): -0.649 +- 1.459, not re
 
 One machine type (T4), one Triton version, seeds 0 to 2 only, one training length (256), one lr grid of two values. Warmup + cosine schedule, not the paper's constant lr (recorded in Amendment 3). The numerical failures were not diagnosed when this section was written, so whether they depend on this repo's kernel, on fp16 AMP, or on the hyper-parameters was open; the same task at fp32 was not run.
 
+## 9. Amendment 4: the 9 Mamba runs repeated with the B14 fix (Job J, 2026-12-15)
+
+Not yet reviewed by the user when written. Setup as fixed in EXPERIMENTS.md Amendment 4 (b to g): the 9 Mamba runs of E1 (lr 2e-4 and 1e-3, seeds 0 to 2) and E2a (seeds 0 to 2) with the fixed mixer (`MambaMixer._gated_out`), `train()` with the stop rule at a loss scale below 1 and the headroom log; the 12 Job I transformer runs are reused. Code of the job: `main` at `eebfb42` (the README edits made after the push do not touch code). Raw data: `results/e1_e2a_rerun_runs/` (config, metrics with headroom rows, summary, lengths per run), `results/t4_job_j_rerun.json`, `results/e1_e2a_rerun_analysis.json`, tables `results/e1_e2a_rerun_tables.md` (by `scripts/analyze_rerun.py`).
+GPU time (script timers, both lanes summed): **8,114.1 s = 2.25 GPU-h** (estimate 2.3, approved up to 2.6; the cap was never close), session wall time 4,645.6 s. Per run: E1 761 to 772 s, E2a 1,166 to 1,189 s; the 9 runs of Job I took 7,272 s, so the fix cost 1.116 in this job (measured step-time ratios: 1.12 at the E1 shape and 1.18 at the E5 shape). Order and gate (Amendment 4c): the first two runs, E1 lr 1e-3 seed 1 and E2a seed 0, passed the health rule, so the other 7 ran.
+
+### 9.1 Numerical health: every Mamba run stayed healthy
+
+**0 of 9 Mamba runs failed numerically (Job I: 6 of 9).** No run was stopped by the new stop rule (it never fired); the lowest loss scale of any run was 64 (E2a seeds 0 and 1); all parameters were finite at the end; 9 of 9 runs have an evaluation sequence accuracy of 1.000 at L=256 (E1) or L=512 (E2a).
+Per-run health and fp16 headroom are in the first table of `results/e1_e2a_rerun_tables.md`. Headroom (largest |value| as a fraction of 65,504, probed every 500 steps, so a maximum between probes is not seen): **no run was flagged**; the largest **fp16** tensor in any run was the logits, at 0.067 (E1 lr 1e-3 seed 1), all other fp16 tensors (`in_proj`, `conv1d`, `x_proj` outputs) below that.
+The **fp32** tensors tell something the old code would have felt: the input of `out_proj` (the gated product `y * silu(z)`, the tensor that overflowed in B14) reached **1.554** times the fp16 maximum in E1 lr 1e-3 seed 2 (step 28,501) and 0.677 in E2a seed 0 (step 12,001); the other seven runs stayed below 0.3 (the largest, 0.283, is the scan output of E1 lr 1e-3 seed 1). So in one of nine healthy runs the gated product exceeded what fp16 can hold, and was held without error only because it is now fp32. This is the mechanism of B14 seen again, not a re-run of the old code: whether the old code would have failed in that run at that step is not shown (a non-finite step is skipped, and 3 Job I runs show what repeated skips lead to).
+
+### 9.2 C1 and C2, applied exactly as written (Amendment 3 criteria, Amendment 4 rule a)
+
+All three seeds of every Mamba cell and of every transformer cell are healthy, so the health gate does not apply and the literal output is the reading.
+- **C1 (E1 length generalisation): against.** Better lr by the Amendment 3 rule: both Mamba lrs have accuracy 1.000 at L=256 (means differ by less than 0.01), so the lower mean loss at L=256 decides: 1e-3 (1.4e-8 against 2.9e-8; both are rounding-level, so the choice is arbitrary but it is what the rule says). Mamba at lr 1e-3, accuracy at L=4096 per seed: **0.473, 0.935, 0.793**. The criterion needs all three at or above 0.9 and they are not: "against". The paired difference to the transformer at its better lr (2e-4; per seed 0.071, 0.056, 0.062) is **+0.671 +- 0.607** (95% t-interval, df = 2, above 0), so Mamba is better than this transformer at that length, but the "for" side needs both conditions. At the other lr (2e-4, 0.714, 0.821, 0.902) the criterion would also give "against" (two seeds below 0.9). Mamba solved L=256 in all 6 runs (accuracy 1.000) and the transformer at lr 2e-4 in 3 of 3 (0.969, 1.000, 1.000), at lr 1e-3 in 1 of 3.
+  Reading: this is the pre-registered outcome of the rule, with healthy runs, and it is not a failure of the experiment. What it says: with 50,000 steps at L=256, Mamba extrapolates to L=4096 well above the transformer (a resolved paired difference) but not reliably above 0.9, and the seed spread is large (0.473 to 0.935). The plot is `results/e1_accuracy_vs_length_rerun.png` (script `scripts/plot_rerun.py`; both learning rates, every seed shown).
+  Possible reasons for falling short of the paper's extrapolation, **all untested** (no run here varies any of them): (i) steps, 50,000 against the paper's 204,800 (the paper's count is confirmed in section 6); (ii) batch 64 against the paper's 8 (the transformer did not train at batch 8, Amendment 2b); (iii) 100-step warmup plus cosine decay to 10% against the paper's constant learning rate; (iv) model size, 2 layers and D=64 here, where the paper's Mamba is also D=64 but its attention baselines are D=128, so the comparison width differs too; (v) something specific to this implementation, which has not been excluded.
+- **C2 (E2a, L=512): the necessary condition is met; C2 itself is not assessed.** Default Mamba sequence accuracy is 1.000, 1.000, 1.000 (all three at or above 0.9). C2 needs the all-fixed arm (E3), which was not run (Amendment 3b), so nothing is said about whether selection is necessary. Exploratory, with no criterion attached: Mamba minus transformer on E2a +0.018 +- 0.028 (transformer 0.993, 0.971, 0.982), not resolved.
+
+### 9.3 What this does and does not show
+
+- **The B14 fix and the new stop rule are followed by 0 of 9 failures against 6 of 9.** The same runs (config, seeds, data) were repeated; what changed is the fix, the stop rule (which never fired, so it cannot have prevented anything here) and the probe (read-only, tested to leave the weights bit-identical). The kernel's atomic additions make runs non-deterministic, and one failure in Job I came back as a healthy run in an earlier diagnosis (section 8.2), so this is strong evidence for the fix but not a proof; nine runs on one machine type, one Triton version, three seeds.
+- **E2a**: the Job I failures (scale collapse, no observed overflow) were never diagnosed; the rerun is healthy 3 of 3, and one of these runs had its fp32 gated product at 0.677 of the fp16 limit. Consistent with the same mechanism; not shown that it is the same.
+- The unconfirmed observation of section 7.3 (the two healthy lr 2e-4 seeds at L=4096) is superseded by the table above (0.714, 0.821, 0.902 for lr 2e-4).
+- Not tested: other GPUs or Triton versions, the paper's step counts, E3 to E6.
+
+## 10. Amendment 7: the all-fixed arm of C2 (Job L, 2026-12-15; result seen and accepted by the user)
+
+Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off (learned constants per channel / state), everything else as the E2a runs of Job J; seeds 0, 1, 2; B14 fix, health rule and headroom log as in Job J. Raw data: `results/e3_allfixed_runs/`, `results/t4_job_l_allfixed.json`. GPU time 3,274.1 s = **0.91 GPU-h** (cap 1.2; wall 2,196.8 s).
+**Health: 3 of 3 runs healthy** (minimum loss scale 1,024, 512, 1,024; parameters finite; no stop; no headroom flag, largest fp16 tensor 0.0012 of the limit).
+Sequence accuracy on 1,024 evaluation sequences: all-fixed **0.000, 0.000, 0.000** (token accuracy 0.636, 0.600, 0.620); default Mamba (Job J) 1.000, 1.000, 1.000.
+**C2 by the rule of Amendment 7b (written before any all-fixed data existed): default at 0.9 or above in all 3 seeds and all-fixed at 0.5 or below in all 3 seeds: "for".** Scope: one task (Selective Copying at L=512), one learning rate (1e-3), one step count (40,000), 3 seeds, one machine type; the all-fixed model does learn part of the task (token accuracy about 0.6) but completes no sequence. It does not say which of delta, B, C matters (that is C3, option A, not yet reported).
+
+## 12. Amendment 7, part c: option A, the E3 ablation grid on induction heads (Job M, 2026-12-15)
+
+Induction heads, train and test L=256, 25,000 steps, lr 1e-3, 10 Mamba variants x 3 seeds = 30 runs (Amendment 7, part c). **All 30 runs numerically healthy** (lowest loss scale 256; no stop; no headroom flag; largest fp16 tensor 0.046 of the limit). Variant configs were verified from the saved `config.json` and parameter counts (e.g. all-fixed 56,320, default 66,496). Raw data: `results/e3_optionA_runs/`, `results/t4_job_m_optionA.json`, `results/e3_optionA_analysis.json` (`scripts/analyze_e3.py`). GPU time 11,102.9 s = **3.08 GPU-h** (estimate 3.21, cap 3.6; wall 5,614.8 s).
+Sequence accuracy on 1,024 sequences (= token accuracy here, one target per sequence), seeds 0, 1, 2:
+
+| variant | criterion | sequence accuracy | paired difference to default (95% interval) |
+|---|---|---|---|
+| default | | 1.000, 1.000, 1.000 | |
+| nodelta | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| noB | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| noC | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| allfixed | C3, exploratory | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
+| noconv | C4 | 0.930, 0.487, 0.916 | -0.222 +- 0.625, **not resolved** (lower in all 3 seeds) |
+| zoh | C5 | 1.000, 1.000, 1.000 | 0.000 +- 0.000 |
+| n1, n4, narrow | exploratory | 1.000 in all seeds | 0.000 +- 0.000 |
+
+**Reading.** The task is at the ceiling: default and 8 of 9 variants have sequence accuracy 1.000 in all 3 seeds, so every interval has zero width and the rule of Amendment 7, part c ("an interval containing 0 is not resolved") gives **C3 (delta, B, C each): not resolved**. This says induction heads at L=256 and 25,000 steps do not tell the variants apart; it does **not** say delta, B and C do not matter: the all-fixed model, with all three fixed, also reaches 1.000 here, while on Selective Copying (section 10) it reached 0.000. The selectivity result depends on the task. **C4 (convolution): not resolved** (-0.222 +- 0.625), and without the convolution all three runs were below 1.000 (0.930, 0.487, 0.916). That direction is an observation only, not a finding: three seeds cannot resolve it, and no reading of C4 follows from it. **C5 (zoh against delta*B): the interval includes 0 and has zero width, so the rule's wording ("includes 0 and narrower than 0.05") is met literally, but it is uninformative: both forms sit at the ceiling, and a task that cannot separate the all-fixed model from the default cannot show that two discretisations differ.** "Narrower than 0.05" is not defined as half or full width in EXPERIMENTS.md; both are 0 here, so the ambiguity does not matter for this result. d_state 1, 4, narrow delta range: no difference at the ceiling (exploratory).
+**Not tested:** other tasks or step counts for the ablations (E3 on Selective Copying other than the all-fixed arm, shorter training or longer sequences where the ceiling is not reached), other learning rates, other machines. The choice of lr, 25,000 steps and the "narrow" range were fixed in advance (Amendment 7, part c) and not tuned.
+
+## 11. E4: MQAR-style associative recall, 24 runs (Job K, three launches; Amendments 6, 6b, 6c)
+
+Task, models and settings as in Amendment 6 (L=256, 4/8/16/32 key-value pairs, Mamba and the matched transformer, seeds 0-2, 30,000 steps, lr 1e-3 for both, fp16 AMP, B14 fix). **All 24 runs finished and all 24 are numerically healthy** (health rule of Amendment 4a: parameters finite, loss scale never below 1; lowest loss scale 8,192 in the 20 runs of the last launch; no fp16 headroom flag, largest fp16 tensor 0.0014 of the limit). Raw data: `results/e4_runs/` (24 runs), `results/t4_job_k_launch1.json`, `results/t4_job_k_launch2.json`, `results/t4_job_k_relaunch3.json`, `results/e4_analysis.json` (`scripts/analyze_e4.py`). The 4 runs at 32 and 16 pairs, seed 0 were run in the earlier launches and reused (Amendment 6c).
+Sequence accuracy on 1,024 evaluation sequences and token accuracy over the query positions, per seed (0, 1, 2):
+
+| pairs | model | token accuracy | sequence accuracy |
+|---|---|---|---|
+| 4 | Mamba | 0.301, 0.297, 0.310 | 0.039, 0.046, 0.050 |
+| 4 | transformer | 0.293, 0.303, **1.000** | 0.041, 0.057, **1.000** |
+| 8 | Mamba | 0.218, 0.207, 0.213 | 0.000, 0.000, 0.000 |
+| 8 | transformer | 0.220, 0.324, 0.210 | 0.000, 0.001, 0.000 |
+| 16 | Mamba | 0.152, 0.146, 0.143 | 0.000 in all seeds |
+| 16 | transformer | 0.153, 0.146, 0.146 | 0.000 in all seeds |
+| 32 | Mamba | 0.108, 0.108, 0.115 | 0.000 in all seeds |
+| 32 | transformer | 0.110, 0.108, 0.115 | 0.000 in all seeds |
+
+Paired difference Mamba minus transformer (95% t-interval, df = 2), per pair count: **all four are "not resolved"** (intervals include 0). Token accuracy: 4 pairs -0.229 +- 0.992 (the one transformer seed at 1.000 produces the whole spread), 8 pairs -0.038 +- 0.169, 16 pairs -0.001 +- 0.004, 32 pairs -0.001 +- 0.003. Sequence accuracy: -0.321 +- 1.354, -0.0003 +- 0.0014, 0.000 +- 0.000, 0.000 +- 0.000.
+**What this shows and does not show.** At lr 1e-3 and 30,000 steps neither model learned the task in 23 of 24 runs: accuracies are low and nearly equal across the two models, and they fall as the number of pairs rises. One run (transformer, 4 pairs, seed 2) solved it completely (1.000), and its two sibling seeds did not, so even there the outcome is a seed lottery. There is **no reading of C6** (Amendment 6 defines no composite verdict) and no evidence for or against Mamba's recall advantage: a task neither model solves cannot rank them. That the low level is a chance or frequency baseline was not checked; the likely causes (one lr for both models, 30,000 steps, no warmup/lr tuning on this task) are **untested**. Any claim about recall would need a version of E4 in which the models first learn the task, which is a new amendment and new GPU time.
+**Cost.** GPU seconds by script timers: launch 1 1,191.8 s, launch 2 952.0 s, launch 3 12,020.0 s (wall 6,020.4 s), total **14,163.8 s = 3.93 GPU-h against the 3.9 GPU-h cap (14,040 s): 123.8 s (0.9%) over.** The budget rule projects with the measured per-run estimates (Mamba 595 s, transformer 476 s); the runs of this session were slower (Mamba 636-648 s, transformer 551-566 s in the first four), so the realised total passed the cap although every start was inside the projection. Reported as it happened.
+
+# Part IV. Results by claim
+
+## 15. Results by claim
+
+Criteria as fixed in EXPERIMENTS.md ("What would count for and against each claim"); readings as the amendments define them. Every run below passed the health rule of Amendment 4a unless stated. 3 seeds per cell; 95% t-intervals with df = 2 (factor 4.30).
+
+| Claim | Reading | Evidence (one line) | Section |
+|---|---|---|---|
+| C1 Mamba extrapolates in length (E1) | **against**, as written | at L=4096 with the lr the rule picks (1e-3): 0.473 / 0.935 / 0.793 (needs all three at 0.9 or above); paired difference to the transformer +0.671 +- 0.607 (resolved, Mamba higher). The transformer is at chance there. Why Mamba falls short of the paper's extrapolation is not known | 9 |
+| C2 Selection is necessary for Selective Copying (E2a, E3) | **for**, one task | default Mamba 1.000 in 3 of 3 seeds, all-fixed 0.000 in 3 of 3 (token accuracy 0.636 / 0.600 / 0.620); rule of Amendment 7b written before the all-fixed data. Scope: Selective Copying L=512, lr 1e-3, 40,000 steps, one machine type | 9, 10 |
+| C3 Which of delta, B, C matter (E3) | **not resolved** (task at the ceiling) | on induction heads (L=256, 25,000 steps) every single ablation and the all-fixed model reached 1.000 in all seeds: all paired differences 0.000 with zero-width intervals. This does not mean they do not matter: all-fixed gets 0.000 on Selective Copying (C2) | 12, 10 |
+| C4 The convolution matters little or a lot | **not resolved** | without it 0.930 / 0.487 / 0.916 against 1.000; paired difference -0.222 +- 0.625. The direction (lower in all three seeds) is an observation only | 12 |
+| C5 Exact ZOH changes nothing measurable | literal reading "no difference"; **uninformative** | interval includes 0 and has zero width because both forms are at 1.000; a task that cannot separate the all-fixed model from the default cannot show two discretisations differ | 12 |
+| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved; causes untested | 11 |
+| C7 Parity at small scale (E5) | **not reported** in this version | learning-rate pilot done (Amendment 10 fixes the rates); the full run is not reported here | EXPERIMENTS.md Amendment 10 |
+| C8 Per-token cost (E6) | measured once at d=256, 4 layers; not repeated at larger widths | | 5 |
+
+Not run: E2b (Selective Copying at L=4096, deferred by Amendment 3), E6 at larger widths, E3 variants other than the ones above on Selective Copying.
+
+# Part V. Numerical failures: bugs B14 and B15
+
+## 16. Numerical failures: bugs B14 and B15
+
+**What happened.** Job I (E1 and E2a, 18 runs) ended with 6 of 9 Mamba runs numerically failed in fp16 and none of the 9 transformer runs: three Mamba runs finished with all-NaN weights and optimiser state, two had their fp16 loss scale collapse to 9e-10 and 2e-16 (updates underflow), and one learned but ended at scale 1e-7. The literal criterion outputs (C1 "against", C2 "not resolved") were therefore not tests of the claims, and they were reported that way (section 7).
+**B14.** An instrumented re-run found the first non-finite tensor: the fp16 product `y * silu(z)` in the Mamba mixer overflowed 65,504 although `y` itself did not (section 8.2). The fix keeps that product and `out_proj` in fp32 (`MambaMixer._gated_out`); the cost is Mamba steps 12% to 18% slower (section 8.4). In the repeat, the fp32 product reached 1.55 times the fp16 limit in one run and 0.68 in another, which means the fix mattered (section 8.7).
+**B15.** Why were the weights NaN when `GradScaler` skips non-finite steps? At a loss scale of about 1e-40 or less, `1/scale` is infinite in fp32, `unscale_` multiplies finite gradients by infinity or NaN after it has tested them, `found_inf` stays 0, and the step writes NaN into the weights (section 8.6). Reproduced on the CPU and on a T4 with a 30-line script (`scripts/gradscaler_nan_repro.py`; a matching report exists in the PyTorch issue tracker, nothing was filed or commented). `train()` now stops with finite weights when the loss scale falls below 1; the health rule (Amendment 4a) calls a run failed if its parameters are non-finite, its loss scale is below 1 at any logged point, or `train()` stopped it. A read-only fp16 headroom record is logged every 500 steps.
+**After the fixes.** Job J repeated the 9 Mamba runs: 0 of 9 failed (section 9). Every later run (E3 grid and all-fixed arm, E4, E5 pilot) was also healthy under the same rule.
+**Not established.** Whether other overflow paths exist at other sizes or learning rates (Mamba at 3e-2 in the E5 pilot reached a fp32 gated product of 2.3e5 times the fp16 limit; that lr was not used); other GPUs and torch versions; why the first Mamba run of a Kaggle session is slow (section 17).
+
 ## 8. Bug B14: fp16 overflow of the gated product in the Mamba mixer (diagnosis, fix, speed cost)
 
 All numbers below are in `results/b14/` (reports, job outputs, a gzipped step-by-step history) and were produced by `scripts/diagnose_fp16.py`, `scripts/validate_b14.py` and `scripts/bench_b14_fix.py` on one Tesla T4 (torch 2.11.0+cu130, Triton 3.6.0) or on the laptop CPU where stated. GPU time: 941.2 s (job B14) + 592.5 s (job B14b) = 1,533.7 s = 0.43 GPU-h by the scripts' own timers (budget 0.5).
@@ -502,74 +669,33 @@ Search of the PyTorch issue tracker (`gh search issues`, read only, nothing file
 
 In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the input of `out_proj`, kept in fp32 by the fix) reached **1.554 times the fp16 maximum**: E1 lr 1e-3 seed 2, `layers.1.mixer.out_proj.input`, step 28,501 (`results/e1_e2a_rerun_runs/e1_mamba_lr0.001_s2/metrics.jsonl`, `fp16_headroom` rows). Held in fp16 that tensor would have contained inf. This is the quantity that overflowed in B14, now seen at the same place in a different run, and it is measured evidence that fp16 does not have enough range there in this model, so the fix (section 8.4) was needed rather than cosmetic. **It does not show that the old code would have failed in that run**: the old code was not run on that seed, a single non-finite step is skipped by the scaler without harm (section 8.2), and the probe samples every 500 steps, so neither the peak nor the old code's behaviour is observed. Of the other runs, E2a seed 0 reached 0.677 (step 12,001) and seven runs stayed below 0.3.
 
-## 9. Amendment 4: the 9 Mamba runs repeated with the B14 fix (Job J, 2026-12-15)
+# Part VI. Limitations and compute
 
-Not yet reviewed by the user when written. Setup as fixed in EXPERIMENTS.md Amendment 4 (b to g): the 9 Mamba runs of E1 (lr 2e-4 and 1e-3, seeds 0 to 2) and E2a (seeds 0 to 2) with the fixed mixer (`MambaMixer._gated_out`), `train()` with the stop rule at a loss scale below 1 and the headroom log; the 12 Job I transformer runs are reused. Code of the job: `main` at `eebfb42` (the README edits made after the push do not touch code). Raw data: `results/e1_e2a_rerun_runs/` (config, metrics with headroom rows, summary, lengths per run), `results/t4_job_j_rerun.json`, `results/e1_e2a_rerun_analysis.json`, tables `results/e1_e2a_rerun_tables.md` (by `scripts/analyze_rerun.py`).
-GPU time (script timers, both lanes summed): **8,114.1 s = 2.25 GPU-h** (estimate 2.3, approved up to 2.6; the cap was never close), session wall time 4,645.6 s. Per run: E1 761 to 772 s, E2a 1,166 to 1,189 s; the 9 runs of Job I took 7,272 s, so the fix cost 1.116 in this job (measured step-time ratios: 1.12 at the E1 shape and 1.18 at the E5 shape). Order and gate (Amendment 4c): the first two runs, E1 lr 1e-3 seed 1 and E2a seed 0, passed the health rule, so the other 7 ran.
+## 17. Limitations
 
-### 9.1 Numerical health: every Mamba run stayed healthy
+- **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6; batch 64 against 8; warmup plus cosine against a constant learning rate); 3 seeds, so intervals are wide and only large effects can be resolved. Which of these gaps explains Mamba's shortfall in C1 is **untested**.
+- **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel is tuned for nothing. The comparison with the official code used their CPU reference scan, not their GPU kernel.
+- **Numerics.** fp16 with loss scaling only (no bf16 on a T4). Two bugs (B14, B15) were found by failures; other overflow paths may exist (section 16).
+- **The ceiling problem in E3.** The ablation grid ran on induction heads at 25,000 steps and lr 1e-3, where default Mamba is at 1.000, so C3 to C5 cannot be read; the same ablation on Selective Copying was run for one arm only (all three fixed). The exploratory length evaluation (Amendment 11) was decided after seeing this and cannot settle C3.
+- **E4 did not train.** One learning rate for both models and 30,000 steps were not enough for the models to learn the task; the task format is MQAR-style and not a Zoology reproduction (section 6). No ranking of the models follows.
+- **Task formats.** Selective Copying and Induction Heads formats and step counts follow the papers only where marked confirmed in section 6; other details are marked unconfirmed there.
+- **E5 learning rates.** Chosen from one-seed, 610-step pilots on a grid with steps of a factor 3 to 3.3; the two models may be tuned unequally well (Amendment 10).
+- **Not run.** E2b, E6 beyond the one measurement, any claim about long-context language modelling or Mamba-2 speed.
+- **Slow first run.** The first Mamba run of a Kaggle session took up to 430 s longer than later ones in the E5 pilots (cause not diagnosed; consistent with a one-time Triton compile).
 
-**0 of 9 Mamba runs failed numerically (Job I: 6 of 9).** No run was stopped by the new stop rule (it never fired); the lowest loss scale of any run was 64 (E2a seeds 0 and 1); all parameters were finite at the end; 9 of 9 runs have an evaluation sequence accuracy of 1.000 at L=256 (E1) or L=512 (E2a).
-Per-run health and fp16 headroom are in the first table of `results/e1_e2a_rerun_tables.md`. Headroom (largest |value| as a fraction of 65,504, probed every 500 steps, so a maximum between probes is not seen): **no run was flagged**; the largest **fp16** tensor in any run was the logits, at 0.067 (E1 lr 1e-3 seed 1), all other fp16 tensors (`in_proj`, `conv1d`, `x_proj` outputs) below that.
-The **fp32** tensors tell something the old code would have felt: the input of `out_proj` (the gated product `y * silu(z)`, the tensor that overflowed in B14) reached **1.554** times the fp16 maximum in E1 lr 1e-3 seed 2 (step 28,501) and 0.677 in E2a seed 0 (step 12,001); the other seven runs stayed below 0.3 (the largest, 0.283, is the scan output of E1 lr 1e-3 seed 1). So in one of nine healthy runs the gated product exceeded what fp16 can hold, and was held without error only because it is now fp32. This is the mechanism of B14 seen again, not a re-run of the old code: whether the old code would have failed in that run at that step is not shown (a non-finite step is skipped, and 3 Job I runs show what repeated skips lead to).
+## 18. Compute used
 
-### 9.2 C1 and C2, applied exactly as written (Amendment 3 criteria, Amendment 4 rule a)
+GPU seconds are sums of the scripts' own timers over runs, so two runs in parallel count twice (as in the Amendments); Kaggle's quota counts session wall-clock. Kaggle's remaining quota could not be read by the CLI in the last session (the last reading, before Jobs K and L, was 28.06 h remaining for the week).
 
-All three seeds of every Mamba cell and of every transformer cell are healthy, so the health gate does not apply and the literal output is the reading.
-- **C1 (E1 length generalisation): against.** Better lr by the Amendment 3 rule: both Mamba lrs have accuracy 1.000 at L=256 (means differ by less than 0.01), so the lower mean loss at L=256 decides: 1e-3 (1.4e-8 against 2.9e-8; both are rounding-level, so the choice is arbitrary but it is what the rule says). Mamba at lr 1e-3, accuracy at L=4096 per seed: **0.473, 0.935, 0.793**. The criterion needs all three at or above 0.9 and they are not: "against". The paired difference to the transformer at its better lr (2e-4; per seed 0.071, 0.056, 0.062) is **+0.671 +- 0.607** (95% t-interval, df = 2, above 0), so Mamba is better than this transformer at that length, but the "for" side needs both conditions. At the other lr (2e-4, 0.714, 0.821, 0.902) the criterion would also give "against" (two seeds below 0.9). Mamba solved L=256 in all 6 runs (accuracy 1.000) and the transformer at lr 2e-4 in 3 of 3 (0.969, 1.000, 1.000), at lr 1e-3 in 1 of 3.
-  Reading: this is the pre-registered outcome of the rule, with healthy runs, and it is not a failure of the experiment. What it says: with 50,000 steps at L=256, Mamba extrapolates to L=4096 well above the transformer (a resolved paired difference) but not reliably above 0.9, and the seed spread is large (0.473 to 0.935). The plot is `results/e1_accuracy_vs_length_rerun.png` (script `scripts/plot_rerun.py`; both learning rates, every seed shown).
-  Possible reasons for falling short of the paper's extrapolation, **all untested** (no run here varies any of them): (i) steps, 50,000 against the paper's 204,800 (the paper's count is confirmed in section 6); (ii) batch 64 against the paper's 8 (the transformer did not train at batch 8, Amendment 2b); (iii) 100-step warmup plus cosine decay to 10% against the paper's constant learning rate; (iv) model size, 2 layers and D=64 here, where the paper's Mamba is also D=64 but its attention baselines are D=128, so the comparison width differs too; (v) something specific to this implementation, which has not been excluded.
-- **C2 (E2a, L=512): the necessary condition is met; C2 itself is not assessed.** Default Mamba sequence accuracy is 1.000, 1.000, 1.000 (all three at or above 0.9). C2 needs the all-fixed arm (E3), which was not run (Amendment 3b), so nothing is said about whether selection is necessary. Exploratory, with no criterion attached: Mamba minus transformer on E2a +0.018 +- 0.028 (transformer 0.993, 0.971, 0.982), not resolved.
-
-### 9.3 What this does and does not show
-
-- **The B14 fix and the new stop rule are followed by 0 of 9 failures against 6 of 9.** The same runs (config, seeds, data) were repeated; what changed is the fix, the stop rule (which never fired, so it cannot have prevented anything here) and the probe (read-only, tested to leave the weights bit-identical). The kernel's atomic additions make runs non-deterministic, and one failure in Job I came back as a healthy run in an earlier diagnosis (section 8.2), so this is strong evidence for the fix but not a proof; nine runs on one machine type, one Triton version, three seeds.
-- **E2a**: the Job I failures (scale collapse, no observed overflow) were never diagnosed; the rerun is healthy 3 of 3, and one of these runs had its fp32 gated product at 0.677 of the fp16 limit. Consistent with the same mechanism; not shown that it is the same.
-- The unconfirmed observation of section 7.3 (the two healthy lr 2e-4 seeds at L=4096) is superseded by the table above (0.714, 0.821, 0.902 for lr 2e-4).
-- Not tested: other GPUs or Triton versions, the paper's step counts, E3 to E6.
-
-## 10. Amendment 7: the all-fixed arm of C2 (Job L, 2026-12-15; result seen and accepted by the user)
-
-Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off (learned constants per channel / state), everything else as the E2a runs of Job J; seeds 0, 1, 2; B14 fix, health rule and headroom log as in Job J. Raw data: `results/e3_allfixed_runs/`, `results/t4_job_l_allfixed.json`. GPU time 3,274.1 s = **0.91 GPU-h** (cap 1.2; wall 2,196.8 s).
-**Health: 3 of 3 runs healthy** (minimum loss scale 1,024, 512, 1,024; parameters finite; no stop; no headroom flag, largest fp16 tensor 0.0012 of the limit).
-Sequence accuracy on 1,024 evaluation sequences: all-fixed **0.000, 0.000, 0.000** (token accuracy 0.636, 0.600, 0.620); default Mamba (Job J) 1.000, 1.000, 1.000.
-**C2 by the rule of Amendment 7b (written before any all-fixed data existed): default at 0.9 or above in all 3 seeds and all-fixed at 0.5 or below in all 3 seeds: "for".** Scope: one task (Selective Copying at L=512), one learning rate (1e-3), one step count (40,000), 3 seeds, one machine type; the all-fixed model does learn part of the task (token accuracy about 0.6) but completes no sequence. It does not say which of delta, B, C matters (that is C3, option A, not yet reported).
-
-## 11. E4: MQAR-style associative recall, 24 runs (Job K, three launches; Amendments 6, 6b, 6c)
-
-Task, models and settings as in Amendment 6 (L=256, 4/8/16/32 key-value pairs, Mamba and the matched transformer, seeds 0-2, 30,000 steps, lr 1e-3 for both, fp16 AMP, B14 fix). **All 24 runs finished and all 24 are numerically healthy** (health rule of Amendment 4a: parameters finite, loss scale never below 1; lowest loss scale 8,192 in the 20 runs of the last launch; no fp16 headroom flag, largest fp16 tensor 0.0014 of the limit). Raw data: `results/e4_runs/` (24 runs), `results/t4_job_k_launch1.json`, `results/t4_job_k_launch2.json`, `results/t4_job_k_relaunch3.json`, `results/e4_analysis.json` (`scripts/analyze_e4.py`). The 4 runs at 32 and 16 pairs, seed 0 were run in the earlier launches and reused (Amendment 6c).
-Sequence accuracy on 1,024 evaluation sequences and token accuracy over the query positions, per seed (0, 1, 2):
-
-| pairs | model | token accuracy | sequence accuracy |
+| Job | What | GPU seconds | GPU-h |
 |---|---|---|---|
-| 4 | Mamba | 0.301, 0.297, 0.310 | 0.039, 0.046, 0.050 |
-| 4 | transformer | 0.293, 0.303, **1.000** | 0.041, 0.057, **1.000** |
-| 8 | Mamba | 0.218, 0.207, 0.213 | 0.000, 0.000, 0.000 |
-| 8 | transformer | 0.220, 0.324, 0.210 | 0.000, 0.001, 0.000 |
-| 16 | Mamba | 0.152, 0.146, 0.143 | 0.000 in all seeds |
-| 16 | transformer | 0.153, 0.146, 0.146 | 0.000 in all seeds |
-| 32 | Mamba | 0.108, 0.108, 0.115 | 0.000 in all seeds |
-| 32 | transformer | 0.110, 0.108, 0.115 | 0.000 in all seeds |
+| A to E | environment, kernel tests and benchmark, planted kernel bugs, throughput | 28.2 min in total over 7 jobs (PROJECT_LOG) | 0.47 |
+| I | E1 and E2a, 18 runs | 13,320 | 3.70 |
+| J | 9 Mamba runs repeated | 8,114 | 2.25 |
+| E5 pilot (e5p, e5q) | 10 runs, 610 steps | 893 + 407.3 | 0.36 |
+| K | E4, 24 runs over three launches | 1,191.8 + 952.0 + 12,020.0 = 14,163.8 | 3.93 (cap 3.9: 0.9% over) |
+| L | E3 all-fixed arm, 3 runs | 3,274.1 | 0.91 (cap 1.2) |
+| M | E3 option A, 30 runs | 11,102.9 | 3.08 (cap 3.6) |
+| total of the rows above | | | **14.7** |
 
-Paired difference Mamba minus transformer (95% t-interval, df = 2), per pair count: **all four are "not resolved"** (intervals include 0). Token accuracy: 4 pairs -0.229 +- 0.992 (the one transformer seed at 1.000 produces the whole spread), 8 pairs -0.038 +- 0.169, 16 pairs -0.001 +- 0.004, 32 pairs -0.001 +- 0.003. Sequence accuracy: -0.321 +- 1.354, -0.0003 +- 0.0014, 0.000 +- 0.000, 0.000 +- 0.000.
-**What this shows and does not show.** At lr 1e-3 and 30,000 steps neither model learned the task in 23 of 24 runs: accuracies are low and nearly equal across the two models, and they fall as the number of pairs rises. One run (transformer, 4 pairs, seed 2) solved it completely (1.000), and its two sibling seeds did not, so even there the outcome is a seed lottery. There is **no reading of C6** (Amendment 6 defines no composite verdict) and no evidence for or against Mamba's recall advantage: a task neither model solves cannot rank them. That the low level is a chance or frequency baseline was not checked; the likely causes (one lr for both models, 30,000 steps, no warmup/lr tuning on this task) are **untested**. Any claim about recall would need a version of E4 in which the models first learn the task, which is a new amendment and new GPU time.
-**Cost.** GPU seconds by script timers: launch 1 1,191.8 s, launch 2 952.0 s, launch 3 12,020.0 s (wall 6,020.4 s), total **14,163.8 s = 3.93 GPU-h against the 3.9 GPU-h cap (14,040 s): 123.8 s (0.9%) over.** The budget rule projects with the measured per-run estimates (Mamba 595 s, transformer 476 s); the runs of this session were slower (Mamba 636-648 s, transformer 551-566 s in the first four), so the realised total passed the cap although every start was inside the projection. Reported as it happened.
-
-## 12. Amendment 7, part c: option A, the E3 ablation grid on induction heads (Job M, 2026-12-15)
-
-Induction heads, train and test L=256, 25,000 steps, lr 1e-3, 10 Mamba variants x 3 seeds = 30 runs (Amendment 7, part c). **All 30 runs numerically healthy** (lowest loss scale 256; no stop; no headroom flag; largest fp16 tensor 0.046 of the limit). Variant configs were verified from the saved `config.json` and parameter counts (e.g. all-fixed 56,320, default 66,496). Raw data: `results/e3_optionA_runs/`, `results/t4_job_m_optionA.json`, `results/e3_optionA_analysis.json` (`scripts/analyze_e3.py`). GPU time 11,102.9 s = **3.08 GPU-h** (estimate 3.21, cap 3.6; wall 5,614.8 s).
-Sequence accuracy on 1,024 sequences (= token accuracy here, one target per sequence), seeds 0, 1, 2:
-
-| variant | criterion | sequence accuracy | paired difference to default (95% interval) |
-|---|---|---|---|
-| default | | 1.000, 1.000, 1.000 | |
-| nodelta | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
-| noB | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
-| noC | C3 | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
-| allfixed | C3, exploratory | 1.000, 1.000, 1.000 | 0.000 +- 0.000, not resolved |
-| noconv | C4 | 0.930, 0.487, 0.916 | -0.222 +- 0.625, **not resolved** (lower in all 3 seeds) |
-| zoh | C5 | 1.000, 1.000, 1.000 | 0.000 +- 0.000 |
-| n1, n4, narrow | exploratory | 1.000 in all seeds | 0.000 +- 0.000 |
-
-**Reading.** The task is at the ceiling: default and 8 of 9 variants have sequence accuracy 1.000 in all 3 seeds, so every interval has zero width and the rule of Amendment 7, part c ("an interval containing 0 is not resolved") gives **C3 (delta, B, C each): not resolved**. This says induction heads at L=256 and 25,000 steps do not tell the variants apart; it does **not** say delta, B and C do not matter: the all-fixed model, with all three fixed, also reaches 1.000 here, while on Selective Copying (section 10) it reached 0.000. The selectivity result depends on the task. **C4 (convolution): not resolved** (-0.222 +- 0.625), and without the convolution all three runs were below 1.000 (0.930, 0.487, 0.916). That direction is an observation only, not a finding: three seeds cannot resolve it, and no reading of C4 follows from it. **C5 (zoh against delta*B): the interval includes 0 and has zero width, so the rule's wording ("includes 0 and narrower than 0.05") is met literally, but it is uninformative: both forms sit at the ceiling, and a task that cannot separate the all-fixed model from the default cannot show that two discretisations differ.** "Narrower than 0.05" is not defined as half or full width in EXPERIMENTS.md; both are 0 here, so the ambiguity does not matter for this result. d_state 1, 4, narrow delta range: no difference at the ceiling (exploratory).
-**Not tested:** other tasks or step counts for the ablations (E3 on Selective Copying other than the all-fixed arm, shorter training or longer sequences where the ceiling is not reached), other learning rates, other machines. The choice of lr, 25,000 steps and the "narrow" range were fixed in advance (Amendment 7, part c) and not tuned.
+Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). The full E5 and the length evaluation (Amendments 10 and 11) are reported separately when they have been read.
