@@ -21,7 +21,26 @@ def trace_health(rows):
     below = [r["step"] for r in tr if r["loss_scale"] < 1.0]
     return {"logged_points": len(tr), "nonfinite_logged_points": len(bad), "first_nonfinite_step": bad[0] if bad else None,
             "last_train_loss": tr[-1]["loss"], "final_loss_scale": scales[-1], "min_loss_scale": min(scales),
-            "first_step_scale_below_1": below[0] if below else None}
+            "first_step_scale_below_1": below[0] if below else None,
+            "stopped_at_step": next((r["step"] for r in rows if r.get("stopped_loss_scale_below_1")), None), **headroom(rows)}
+
+
+HEADROOM_FLAG = 0.5       # EXPERIMENTS.md Amendment 4: flag a run whose largest fp16 activation passed half of the fp16 maximum (65,504)
+
+
+def headroom(rows):
+    """From the `fp16_headroom` rows written by mamba.train.HeadroomProbe ({tensor: [dtype, |max| / 65504]}). Not part of the failure rule: a warning.
+    fp32 tensors are reported separately: a value above 1.0 there is a value that would have overflowed in fp16 (the B14 mechanism)."""
+    best = {"float16": (0.0, None, None), "float32": (0.0, None, None)}
+    n = 0
+    for r in rows:
+        for name, (dtype, frac) in r.get("fp16_headroom", {}).items():
+            n += 1
+            if dtype in best and frac > best[dtype][0]:
+                best[dtype] = (frac, name, r["step"])
+    return {"headroom_tensors_logged": n, "max_fp16_fraction": best["float16"][0], "max_fp16_tensor": best["float16"][1], "max_fp16_step": best["float16"][2],
+            "max_fp32_fraction_of_fp16_limit": best["float32"][0], "max_fp32_tensor": best["float32"][1], "max_fp32_step": best["float32"][2],
+            "headroom_flag": best["float16"][0] > HEADROOM_FLAG}
 
 
 def numerically_failed(params_all_finite, min_loss_scale):
@@ -58,7 +77,8 @@ def main(root, dest, ckroot=None):
         out[d.name] = h
     pathlib.Path(dest).write_text(json.dumps(out, indent=1))
     for k, v in out.items():
-        print(f"{k:30s} failed={str(v['numerically_failed']):5s} {'; '.join(v['failure_reasons']) or 'healthy':45s} acc={v['final_eval_seq_acc']:.3f}")
+        print(f"{k:30s} failed={str(v['numerically_failed']):5s} {'; '.join(v['failure_reasons']) or 'healthy':45s} acc={v['final_eval_seq_acc']:.3f}"
+              + (f"  FP16 HEADROOM FLAG ({v['max_fp16_tensor']} {v['max_fp16_fraction']:.2f} at step {v['max_fp16_step']})" if v["headroom_flag"] else ""))
     return out
 
 

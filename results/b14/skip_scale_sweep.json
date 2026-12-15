@@ -1,0 +1,196 @@
+{
+ "rows": [
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 65536.0,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 6.372940219989687e-07,
+   "optimizer_step_ran": true,
+   "scale_after": 65536.0,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 8192.0,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 4.081959161794657e-07,
+   "optimizer_step_ran": true,
+   "scale_after": 8192.0,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1.0,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 1.0,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 0.001,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 0.0010000000474974513,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-06,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 9.999999974752427e-07,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-09,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 9.999999717180685e-10,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-12,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 9.999999960041972e-13,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-20,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 9.999999682655225e-21,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-30,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 1.0000000031710769e-30,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-35,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 1.0000000180025095e-35,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-38,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": false,
+   "grad_norm_after_clip_call": 0.0,
+   "optimizer_step_ran": true,
+   "scale_after": 9.999999350456404e-39,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": null
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-40,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": true,
+   "grad_norm_after_clip_call": NaN,
+   "optimizer_step_ran": true,
+   "scale_after": 9.99994610111476e-41,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": [
+    "param",
+    "embed.weight"
+   ]
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-44,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": true,
+   "grad_norm_after_clip_call": NaN,
+   "optimizer_step_ran": true,
+   "scale_after": 9.80908925027372e-45,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": [
+    "param",
+    "embed.weight"
+   ]
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 1e-45,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": true,
+   "grad_norm_after_clip_call": NaN,
+   "optimizer_step_ran": true,
+   "scale_after": 1.401298464324817e-45,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": [
+    "param",
+    "embed.weight"
+   ]
+  },
+  {
+   "step": 5000,
+   "loss": 3.7252898543727042e-09,
+   "scale_before": 0.0,
+   "found_inf": 0.0,
+   "grads_nonfinite_after_unscale": true,
+   "grad_norm_after_clip_call": NaN,
+   "optimizer_step_ran": true,
+   "scale_after": 0.0,
+   "logits_nonfinite": 0,
+   "first_nonfinite_state": [
+    "param",
+    "embed.weight"
+   ]
+  }
+ ]
+}
