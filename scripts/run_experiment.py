@@ -30,6 +30,21 @@ EXPERIMENTS = {
     "e1": dict(task=InductionTask(seq_len=256, vocab=16), make=induction_batch, steps=50_000, wd=0.0, eval_every=2500, lr=None),
     "e4": dict(task=None, make=mqar_batch, steps=30_000, wd=0.1, eval_every=2500, lr=1e-3),
     "e2a": dict(task=SelectiveCopyTask(seq_len=512, vocab=16, n_memorize=16), make=selective_copy_batch, steps=40_000, wd=0.1, eval_every=2000, lr=1e-3),
+    # E3 on induction heads (Amendment 7, option A): train L=256 as E1, 25,000 steps, lr 1e-3, no length sweep (final accuracy at L=256 only)
+    "e3ih": dict(task=InductionTask(seq_len=256, vocab=16), make=induction_batch, steps=25_000, wd=0.0, eval_every=2500, lr=1e-3),
+}
+# E3 variants of the Mamba config (Amendment 7); "default" is the unmodified model. Mamba only.
+VARIANTS = {
+    "default": {},
+    "allfixed": dict(selective_delta=False, selective_B=False, selective_C=False),
+    "nodelta": dict(selective_delta=False),
+    "noB": dict(selective_B=False),
+    "noC": dict(selective_C=False),
+    "noconv": dict(use_conv=False),
+    "n1": dict(d_state=1),
+    "n4": dict(d_state=4),
+    "narrow": dict(dt_min=0.01, dt_max=0.02),
+    "zoh": dict(b_disc="zoh"),
 }
 BATCH, EVAL_SEQ = 64, 1024
 
@@ -43,6 +58,7 @@ def main():
     ap.add_argument("--out", default="runs/experiments")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--scan", default="kernel")
+    ap.add_argument("--variant", choices=list(VARIANTS), default="default", help="E3 variant of the Mamba config (Amendment 7); Mamba only")
     ap.add_argument("--pairs", type=int, default=None, help="e4 only: number of key-value pairs")
     ap.add_argument("--steps", type=int, default=None, help="override, for pipeline tests only")
     ap.add_argument("--lengths", type=int, nargs="+", default=list(LENGTHS), help="evaluation lengths (e1); change only for pipeline tests")
@@ -55,13 +71,18 @@ def main():
         if a.pairs not in (4, 8, 16, 32):
             sys.exit("e4 needs --pairs in 4 8 16 32")
         task = MQARTask(seq_len=256, n_pairs=a.pairs, n_queries=a.pairs // 2, n_keys=32, n_values=32)
-    name = f"{a.exp}_{a.model}_p{a.pairs}_lr{lr:g}_s{a.seed}" if a.exp == "e4" else f"{a.exp}_{a.model}_lr{lr:g}_s{a.seed}"
+    if a.variant != "default" and a.model != "mamba":
+        sys.exit("--variant applies to the Mamba model only")
+    if a.exp == "e3ih" and a.model != "mamba":
+        sys.exit("e3ih is a Mamba-only experiment")
+    tag = f"_{a.variant}" if (a.variant != "default" or a.exp == "e3ih") else ""     # the E1/E2a/E4 run names are unchanged
+    name = f"{a.exp}_{a.model}_p{a.pairs}_lr{lr:g}_s{a.seed}" if a.exp == "e4" else f"{a.exp}_{a.model}{tag}_lr{lr:g}_s{a.seed}"
     run_dir = pathlib.Path(a.out) / name
     if (run_dir / "summary.json").exists():
         print("already done:", name, flush=True)
         return
-    mcfg = MambaConfig(d_model=64, n_layer=2, vocab_size=task.vocab, scan=a.scan)
-    tcfg = match_to_mamba(mcfg, 64, 2, 2, tol=0.03)
+    mcfg = MambaConfig(d_model=64, n_layer=2, vocab_size=task.vocab, scan=a.scan, **VARIANTS[a.variant])
+    tcfg = match_to_mamba(mcfg, 64, 2, 2, tol=0.03) if a.model == "transformer" else None      # the matching counts the default architecture only
     torch.manual_seed(a.seed)
     model = MambaLM(mcfg) if a.model == "mamba" else TransformerLM(tcfg)
     cfg = TrainConfig(steps=steps, batch_size=BATCH, lr=lr, weight_decay=e["wd"], warmup_steps=100, log_every=100, eval_every=min(e["eval_every"], steps),
@@ -70,7 +91,7 @@ def main():
     final = train(model, lambda split, i: make(task, BATCH, a.seed, split, i), cfg, RunConfig(name=name, seed=a.seed, out_dir=a.out),
                   model_cfg=mcfg if a.model == "mamba" else tcfg, resume=True, device=a.device)
     t_train = time.time() - t0
-    summary = {**final, "run": name, "exp": a.exp, "model": a.model, "lr": lr, "seed": a.seed, "pairs": a.pairs, "batch": BATCH, "steps": steps, "params": model.num_params(),
+    summary = {**final, "run": name, "exp": a.exp, "model": a.model, "variant": a.variant, "lr": lr, "seed": a.seed, "pairs": a.pairs, "batch": BATCH, "steps": steps, "params": model.num_params(),
                "eval_sequences": cfg.eval_batches * BATCH, "train_seconds": round(t_train, 1)}
     if a.exp == "e1":
         t1 = time.time()

@@ -1,4 +1,8 @@
-"""Job K (NOT PUSHED, NOT RUN): E4 (MQAR-style task) with the B14 fix, the health rule, the headroom log and a budget cap. Draft Amendment 6 (not in force).
+"""Job K: E4 (MQAR-style task) with the B14 fix, the health rule, the headroom log and a budget cap (Amendments 6 and 6b).
+
+RELAUNCH (Amendment 6b): the first launch ran the two gate runs (Mamba p32 s0 and p16 s0, both healthy) and then stopped on its budget rule, because the projection with the measured
+595 s per Mamba run passed 2.8 GPU-h. Those two runs are REUSED (identical code and config) and are not repeated: this session runs the other 22, with the total cap of 3.6 GPU-h
+minus the 1,191.8 GPU-s already spent. No gate is repeated (it was passed); a later numerical failure is reported per run.
 
 24 runs: pairs in {4, 8, 16, 32} x {mamba, transformer} x seeds {0, 1, 2}, L=256, 30,000 steps each (scripts/run_experiment.py e4), two GPUs.
 Gate (as in Job J): the first two runs, Mamba with 32 pairs and Mamba with 16 pairs, seed 0, run in parallel; if either is numerically failed (scripts/run_health.py:
@@ -14,8 +18,9 @@ T0 = time.time()
 WORK = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 REPO = os.path.join(WORK, "repo")
 OUT = os.path.join(WORK, "runs")
-AMENDMENT_6_APPROVED = True        # set by hand 2026-12-15 after the user approved Amendment 6 (up to 2.8 GPU-h)
-BUDGET_S = float(os.environ.get("JOB_K_BUDGET_S", 2.8 * 3600))      # the env overrides are for the local dry run of this logic only
+AMENDMENT_6_APPROVED = True        # set by hand 2026-12-15: approved up to 2.8 GPU-h, raised to 3.6 GPU-h in total by the user for the relaunch (Amendment 6b)
+SPENT_S = 1191.8                                                      # script timers of the two reused gate runs (first launch)
+BUDGET_S = float(os.environ.get("JOB_K_BUDGET_S", 3.6 * 3600 - SPENT_S))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_K_DRYRUN")                                 # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_K_FAKE_FAIL", "").split(",")))
 
@@ -41,15 +46,17 @@ except BaseException as e:
 print(R, flush=True)
 
 # (name, run_experiment.py arguments, estimated seconds). Measured step times (EXPERIMENTS.md table, MQAR L=256 64 x 256): Mamba 12.6 ms x 1.12 (the fix; 1.116 measured in Job J) = 14.1 ms, transformer
-# 9.9 ms; 30,000 steps = 423 s and 297 s; plus evaluation and start-up (an allowance, not measured): 450 s and 320 s.
-MAMBA_EST, TRANSFORMER_EST = 450, 320
+# 9.9 ms; 30,000 steps = 423 s and 297 s. The first launch MEASURED 595 s for Mamba (594.1 and 588.1 s at 32 and 16 pairs): the table was 32% low. Mamba: 595 s (measured, 2 runs).
+# Transformer: not measured; 400 s = the table's 297 s x 1.32 (the same under-estimate as Mamba, an assumption).
+MAMBA_EST, TRANSFORMER_EST = 595, 400
 
 
 def run(model, pairs, seed):
     return (f"e4_{model}_p{pairs}_lr0.001_s{seed}", f"e4 --model {model} --pairs {pairs} --seed {seed}", MAMBA_EST if model == "mamba" else TRANSFORMER_EST)
 
 
-FIRST = [run("mamba", 32, 0), run("mamba", 16, 0)]
+REUSED = [run("mamba", 32, 0), run("mamba", 16, 0)]               # from the first launch (Amendment 6b)
+FIRST = []
 REST = [run(m, p, s) for s in (0, 1, 2) for p in (32, 16, 8, 4) for m in ("mamba", "transformer") if (m, p, s) not in (("mamba", 32, 0), ("mamba", 16, 0))]
 
 
@@ -140,8 +147,7 @@ def lanes(gpus, queue, budget_rule=True):
 
 if __name__ == "__main__":
     gpus = [0, 1] if R.get("environment", {}).get("gpu_count", 0) >= 2 else [0]
-    # phase 1: the two Mamba runs with the most pairs, seed 0
-    first_log = lanes(gpus, list(FIRST), budget_rule=False)       # the first two are approved on their own (at most about 0.5 GPU-h)
+    first_log = []                                                  # the gate of Amendment 6c was passed in the first launch (both runs healthy); nothing to repeat
     gate = {n: health_of(n) for n, _, _ in FIRST}
     R["gate"] = gate
     R["lanes"] = {"first": first_log}
@@ -151,7 +157,7 @@ if __name__ == "__main__":
         R["lanes"]["rest"] = []
     else:
         R["lanes"]["rest"] = lanes(gpus, list(REST))
-    all_names = [n for n, _, _ in FIRST + REST]
+    all_names = [n for n, _, _ in REST]            # the two reused runs are not in this session's output
     R["health"] = {n: health_of(n) for n in all_names if os.path.exists(os.path.join(OUT, n))}
     R["gpu_seconds_total"] = round(STATE["done_s"], 1)
     R["total_seconds"] = round(time.time() - T0, 1)
