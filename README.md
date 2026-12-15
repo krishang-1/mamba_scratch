@@ -3,10 +3,10 @@
 Mamba ([Gu & Dao, 2023](https://arxiv.org/abs/2312.00752)) written from scratch in PyTorch: the
 selective state space layer, the Mamba block and a small language model, each checked against a slow
 reference. A Triton GPU scan kernel (validated on one Kaggle T4) and the code for a controlled comparison with a same-size
-transformer exist. A first batch of comparison runs (E1 induction heads, E2a selective copying; REPORT.md section 7) has been made, and **6 of its 9 Mamba runs
-failed numerically under fp16** (NaN weights or a collapsed loss scale), so they do not test the claims they were meant to test. The cause was traced
-to an fp16 overflow in the Mamba mixer and fixed (REPORT.md section 8, bug B14). A repeat of the 9 Mamba runs with the fix is defined in
-`EXPERIMENTS.md` (Amendment 4); its results are not reported here. The MQAR-style task here is not a Zoology reproduction (REPORT.md section 6).
+transformer exist. A first batch of comparison runs (E1 induction heads, E2a selective copying; REPORT.md section 7) had **6 of its 9 Mamba runs
+fail numerically under fp16** (NaN weights or a collapsed loss scale), so they did not test the claims they were meant to test. The cause was traced
+to an fp16 overflow in the Mamba mixer and fixed (REPORT.md section 8, bug B14), and the 9 Mamba runs were repeated with the fix (REPORT.md section 9):
+**all 9 stayed numerically healthy**. Results are summarised under "E1 and E2a results" below. The MQAR-style task here is not a Zoology reproduction (REPORT.md section 6).
 
 The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes.
 
@@ -19,12 +19,30 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 | 2 | Fast scan in PyTorch (`mamba/ssm_scan.py`), tested against the reference on CPU | done |
 | 3 | GPU kernel (Triton): forward and backward. Written; correctness and a benchmark on one Kaggle T4 (see REPORT.md / PROJECT_LOG.md for the exact runs) | done on one T4, not elsewhere |
 | 4 | Experiment code: transformer baseline, synthetic tasks, training loop, ablation switches, statistics, benchmarks. CPU-tested | done |
-| 4b | E1 and E2a, 18 runs on Kaggle T4s (REPORT.md section 7) | run once; 6 of 9 Mamba runs failed numerically (fp16), no transformer run did; the literal criterion outputs are not tests of the claims |
-| 4c | Bug B14 (fp16 overflow of the gated product in the Mamba mixer): diagnosis, fix, tests, speed cost (12% to 18% slower Mamba training steps) | fix done and tested; not yet shown to prevent the failures in a full run |
+| 4b | E1 and E2a, 18 runs on Kaggle T4s (REPORT.md section 7; Job I) | 6 of 9 Mamba runs failed numerically (fp16), no transformer run did; those Mamba results are superseded by 4c |
+| 4c | Bug B14 (fp16 overflow of the gated product in the Mamba mixer): diagnosis, fix, tests, speed cost (12% to 18% slower Mamba training steps); the 9 Mamba runs repeated with the fix (REPORT.md section 9; Job J) | fix done and tested; **0 of 9 repeated runs failed numerically** (one machine type, one Triton version) |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 
-The only training results so far are the E1 and E2a runs of Job I. Because most of the Mamba runs failed numerically, they say nothing reliable about Mamba
-against the transformer. Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5.
+Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E3 to E6 have not been run.
+
+## E1 and E2a results (3 seeds per cell, fp16, one Kaggle T4 session each; Mamba from the repeat with the B14 fix, transformer from Job I)
+
+![E1: accuracy against evaluation length](results/e1_accuracy_vs_length_rerun.png)
+
+**E1, induction heads, trained at L=256 for 50,000 steps, evaluated up to L=16,384.**
+- Criterion C1 as pre-registered, applied literally: **"against".** Mamba at the learning rate the rule picks (1e-3) scored **0.473 / 0.935 / 0.793** at L=4096 (seeds 0 / 1 / 2);
+  C1 needs all three at 0.9 or above, and two seeds are below. At the other learning rate (2e-4) the three values are 0.714 / 0.821 / 0.902, the same reading.
+- Next to it, the paired difference at L=4096, Mamba minus transformer (transformer at its better lr, 2e-4, at chance: 0.071 / 0.056 / 0.062): **+0.671 +- 0.607** (95% t-interval, 3 seeds), so the difference is resolved and Mamba is higher.
+  The plot shows both learning rates of both models. Both models solve L=256 at lr 2e-4 (Mamba 1.000 in 3 of 3 seeds; transformer 0.969 / 1.000 / 1.000); the transformer at lr 1e-3 solved it in 1 of 3 seeds.
+- Why Mamba falls short of the length extrapolation the paper reports is **not known**. Differences from the paper's setup that could contribute, **all untested**: 50,000 steps against the paper's 204,800
+  (confirmed from the paper, REPORT.md section 6); batch 64 against 8 (batch 8 did not train the transformer at all here, Amendment 2b); a 100-step warmup plus cosine schedule against the paper's constant learning rate;
+  model size (2 layers, D=64 here; the paper's Mamba is also D=64, but its attention baselines are D=128). Other causes are possible, including this implementation.
+
+**E2a, Selective Copying at L=512, 40,000 steps.** Mamba reached sequence accuracy 1.000 in **3 of 3 seeds after the fix, against 1 of 3 before it** (the other two Job I runs failed numerically). The transformer got 0.993 / 0.971 / 0.982; the paired
+difference Mamba minus transformer (exploratory, no criterion attached) is +0.018 +- 0.028, **not resolved**. Criterion C2 has a necessary condition (default Mamba at 0.9 or above in all seeds), and it is **met**; C2 itself, whether selection is necessary,
+needs the all-fixed arm (E3), which has **not been run**, so C2 is not assessed.
+
+Numerical health, per run, and the fp16 headroom log are in REPORT.md section 9.1 and `results/e1_e2a_rerun_tables.md`. Not tested: other GPUs or Triton versions, the paper's step counts, E3 to E6.
 
 ## Layout
 
