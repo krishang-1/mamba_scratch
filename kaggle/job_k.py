@@ -14,7 +14,7 @@ T0 = time.time()
 WORK = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 REPO = os.path.join(WORK, "repo")
 OUT = os.path.join(WORK, "runs")
-AMENDMENT_6_APPROVED = False
+AMENDMENT_6_APPROVED = True        # set by hand 2026-12-15 after the user approved Amendment 6 (up to 2.8 GPU-h)
 BUDGET_S = float(os.environ.get("JOB_K_BUDGET_S", 2.8 * 3600))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_K_DRYRUN")                                 # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_K_FAKE_FAIL", "").split(",")))
@@ -40,7 +40,7 @@ except BaseException as e:
     R["environment_error"] = f"{type(e).__name__}: {e}"
 print(R, flush=True)
 
-# (name, run_experiment.py arguments, estimated seconds). Measured step times (EXPERIMENTS.md table, MQAR L=256 64 x 256): Mamba 12.6 ms x 1.12 (the fix) = 14.1 ms, transformer
+# (name, run_experiment.py arguments, estimated seconds). Measured step times (EXPERIMENTS.md table, MQAR L=256 64 x 256): Mamba 12.6 ms x 1.12 (the fix; 1.116 measured in Job J) = 14.1 ms, transformer
 # 9.9 ms; 30,000 steps = 423 s and 297 s; plus evaluation and start-up (an allowance, not measured): 450 s and 320 s.
 MAMBA_EST, TRANSFORMER_EST = 450, 320
 
