@@ -1,0 +1,79 @@
+{
+ "seeds_used": [
+  0,
+  1,
+  2
+ ],
+ "failed_runs": [],
+ "val_loss": {
+  "mamba": {
+   "0": 1.738855696519216,
+   "1": 1.7374209129810334,
+   "2": 1.7465072695414225
+  },
+  "transformer": {
+   "0": 1.8087260846296946,
+   "1": 1.7988698403040568,
+   "2": 1.802218192021052
+  }
+ },
+ "status": "all runs healthy",
+ "paired": {
+  "mean": -0.06234341263771056,
+  "half_width_95": 0.017693423707011928,
+  "lo": -0.08003683634472249,
+  "hi": -0.04464998893069863,
+  "n": 3,
+  "reading": "first is smaller"
+ },
+ "parity": false,
+ "reading": "resolved difference, Mamba lower validation loss; not parity (interval not within +-0.05)",
+ "health": {
+  "mamba": {
+   "0": {
+    "failed": false,
+    "min_loss_scale": 65536.0,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0003709220047630679,
+    "stopped_at_step": null
+   },
+   "1": {
+    "failed": false,
+    "min_loss_scale": 65536.0,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.00040932614802149486,
+    "stopped_at_step": null
+   },
+   "2": {
+    "failed": false,
+    "min_loss_scale": 65536.0,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.00038213315217391306,
+    "stopped_at_step": null
+   }
+  },
+  "transformer": {
+   "0": {
+    "failed": false,
+    "min_loss_scale": 65536.0,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0010295172813873962,
+    "stopped_at_step": null
+   },
+   "1": {
+    "failed": false,
+    "min_loss_scale": 65536.0,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0009393510319980459,
+    "stopped_at_step": null
+   },
+   "2": {
+    "failed": false,
+    "min_loss_scale": 65536.0,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.000982764411333659,
+    "stopped_at_step": null
+   }
+  }
+ }
+}
