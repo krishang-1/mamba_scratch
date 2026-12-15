@@ -1,0 +1,383 @@
+{
+ "runs": {},
+ "lanes": {
+  "first": [],
+  "rest": [
+   {
+    "run": "e4_transformer_p8_lr0.001_s0",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 566.4,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p8_lr0.001_s0",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 647.6,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p4_lr0.001_s0",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 551.1,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p4_lr0.001_s0",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 635.7,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p32_lr0.001_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 552.5,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p32_lr0.001_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 634.2,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p16_lr0.001_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 558.2,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p16_lr0.001_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 639.1,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p8_lr0.001_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 550.9,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p8_lr0.001_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 633.6,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p4_lr0.001_s1",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 546.6,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p4_lr0.001_s1",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 630.4,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p32_lr0.001_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 566.1,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p32_lr0.001_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 642.8,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p16_lr0.001_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 658.3,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p16_lr0.001_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 585.6,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p8_lr0.001_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 568.8,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p8_lr0.001_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 640.4,
+    "tail": ""
+   },
+   {
+    "run": "e4_mamba_p4_lr0.001_s2",
+    "gpu": 0,
+    "returncode": 0,
+    "seconds": 639.5,
+    "tail": ""
+   },
+   {
+    "run": "e4_transformer_p4_lr0.001_s2",
+    "gpu": 1,
+    "returncode": 0,
+    "seconds": 572.3,
+    "tail": ""
+   }
+  ]
+ },
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "gpu_count": 2,
+  "gpu": "Tesla T4",
+  "triton": "3.6.0"
+ },
+ "gate": {},
+ "health": {
+  "e4_mamba_p8_lr0.001_s0": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00048255640876893014,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p8_lr0.001_s0": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00021205766060087934,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p4_lr0.001_s0": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 32768.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0005572178798241329,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p4_lr0.001_s0": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0001997731054592086,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p32_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 32768.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0005906127870053738,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p32_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0002059750167928676,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p16_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0007852573888617489,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p16_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 8192.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0002411589368588178,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p8_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0013901822789447972,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p8_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 32768.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00021969078224230582,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p4_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0007094032425500733,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p4_lr0.001_s1": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0001985804302027357,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p32_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 32768.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0006001541890571569,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p32_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0002208834574987787,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p16_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0005524471787982414,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p16_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0002456911028334148,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p8_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 8192.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0005395662860283342,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p8_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00021181912554958475,
+   "max_fp16_tensor": "logits"
+  },
+  "e4_mamba_p4_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0005056943087445041,
+   "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+  },
+  "e4_transformer_p4_lr0.001_s2": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0004641892098192477,
+   "max_fp16_tensor": "logits"
+  }
+ },
+ "gpu_seconds_total": 12020.0,
+ "total_seconds": 6020.4,
+ "finished_runs": [
+  "e4_mamba_p16_lr0.001_s1",
+  "e4_mamba_p16_lr0.001_s2",
+  "e4_mamba_p32_lr0.001_s1",
+  "e4_mamba_p32_lr0.001_s2",
+  "e4_mamba_p4_lr0.001_s0",
+  "e4_mamba_p4_lr0.001_s1",
+  "e4_mamba_p4_lr0.001_s2",
+  "e4_mamba_p8_lr0.001_s0",
+  "e4_mamba_p8_lr0.001_s1",
+  "e4_mamba_p8_lr0.001_s2",
+  "e4_transformer_p16_lr0.001_s1",
+  "e4_transformer_p16_lr0.001_s2",
+  "e4_transformer_p32_lr0.001_s1",
+  "e4_transformer_p32_lr0.001_s2",
+  "e4_transformer_p4_lr0.001_s0",
+  "e4_transformer_p4_lr0.001_s1",
+  "e4_transformer_p4_lr0.001_s2",
+  "e4_transformer_p8_lr0.001_s0",
+  "e4_transformer_p8_lr0.001_s1",
+  "e4_transformer_p8_lr0.001_s2"
+ ],
+ "not_run": []
+}
