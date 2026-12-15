@@ -22,7 +22,7 @@ except NameError:                                  # the local dry run imports t
     PART = os.environ.get("JOB_E3_PART", "arm")
 assert PART in ("arm", "grid")
 ARM_APPROVED = True          # set by hand 2026-12-15: the user approved the all-fixed arm up to 1.2 GPU-h (Amendment 7)
-GRID_APPROVED = False        # set to True by hand only after the user has replied "quota ok" with the remaining Kaggle GPU-hours
+GRID_APPROVED = True         # set by hand 2026-12-15: the user replied "quota ok" (28.06 h remaining) and approved option A up to 3.6 GPU-h after job l ran healthy (Amendment 7)
 BUDGET_S = float(os.environ.get("JOB_E3_BUDGET_S", (1.2 if PART == "arm" else 3.6) * 3600))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_E3_DRYRUN")                # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_E3_FAKE_FAIL", "").split(",")))
