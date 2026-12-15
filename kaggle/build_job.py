@@ -25,11 +25,13 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "e5q": ("job_e5p.py", "mamba-scratch-job-e5q", 30 * 60),
         "l": ("job_e3.py", "mamba-scratch-job-l", 90 * 60),
         "m": ("job_e3.py", "mamba-scratch-job-m", 4 * 3600 + 1800),
+        "len": ("job_len.py", "mamba-scratch-job-len", 45 * 60),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
 EXTRA = {"b14b": {"b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165_slim.pt"}}   # int16 copy of the batch: a Kaggle push rejects large scripts
 PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n'}       # job_e3.py runs one of two parts, chosen by the line prepended here
+KERNEL_SOURCES = {"len": ["krishangraju/mamba-scratch-job-m"]}        # the checkpoints of Job M are that kernel's output; a kernel source mounts it under /kaggle/input/
 DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"], "e5p": ["krishangraju/tinystories-bpe4096-100m"], "e5q": ["krishangraju/tinystories-bpe4096-100m"]}        # private dataset made by scripts/prepare_tinystories.py
 
 
@@ -51,7 +53,7 @@ def build(job: str) -> pathlib.Path:
     (out / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{USER}/{slug}", "title": slug, "code_file": "script.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": False,
-        "dataset_sources": DATASETS.get(job, []), "competition_sources": [], "kernel_sources": []}, indent=1))
+        "dataset_sources": DATASETS.get(job, []), "competition_sources": [], "kernel_sources": KERNEL_SOURCES.get(job, [])}, indent=1))
     return out
 
 
