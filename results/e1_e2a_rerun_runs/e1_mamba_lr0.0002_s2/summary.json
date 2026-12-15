@@ -1,0 +1,27 @@
+{
+ "loss": 2.6542690989561635e-08,
+ "token_acc": 1.0,
+ "seq_acc": 1.0,
+ "n_target_tokens": 1024,
+ "run": "e1_mamba_lr0.0002_s2",
+ "exp": "e1",
+ "model": "mamba",
+ "lr": 0.0002,
+ "seed": 2,
+ "batch": 64,
+ "steps": 50000,
+ "params": 66496,
+ "eval_sequences": 1024,
+ "train_seconds": 750.2,
+ "length_eval_seconds": 9.1,
+ "acc_by_length": {
+  "256": 1.0,
+  "512": 1.0,
+  "1024": 1.0,
+  "2048": 1.0,
+  "4096": 0.90234375,
+  "8192": 0.7431640625,
+  "16384": 0.4642857142857143
+ },
+ "script_seconds": 759.3
+}
