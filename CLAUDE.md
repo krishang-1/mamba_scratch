@@ -16,7 +16,7 @@ Bug B14: the fp16 product `y * silu(z)` overflowed in one run (found by an instr
 (`MambaMixer._gated_out`, Mamba steps 12% to 18% slower). Bug B15: `GradScaler` writes NaN into the weights when the loss scale is about 1e-40 or less
 (measured on the CPU, not yet on CUDA), which is how three Job I runs ended; `train()` now stops with finite weights when the scale is below 1.
 `train()` also logs a read-only fp16 headroom record every 500 steps. Job J (EXPERIMENTS.md Amendment 4, 2.25 GPU-h) repeated the 9 Mamba runs with the fixes: **0 of 9 failed numerically** (REPORT section 9); C1 "against" (Mamba L=4096 at lr 1e-3: 0.473 / 0.935 / 0.793; paired difference to the transformer +0.671 +- 0.607), C2 necessary condition met (C2 itself needs E3). The CUDA `GradScaler` shows the same NaN behaviour as the CPU. E2b is deferred; E3 and E6 have not been run; E4 (Amendment 6) and the E5 pilot (Amendment 5) were launched on 2026-12-15 and are not reported here.
-Amendment 5 (E5 learning-rate pilot) is a draft and not in force. The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
+Amendment 5 (E5 learning-rate pilot) is committed and its pilot was launched on 2026-12-15 (not reported here). The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
 through its dated Amendments section.
 
 | File | Role |
