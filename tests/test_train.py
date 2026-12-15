@@ -191,3 +191,122 @@ def test_upload_is_off_without_a_token(monkeypatch):
     monkeypatch.delenv("HF_TOKEN", raising=False)
     with pytest.raises(RuntimeError, match="HF_TOKEN"):
         upload_checkpoint("nothing.pt", "user/repo")
+
+
+# --- B14: GradScaler writes NaN when the loss scale is tiny; train() must stop first -----------------------------------------------------------------------
+
+class CpuScaler(torch.amp.GradScaler):
+    """GradScaler that is switched on for the CPU (train() enables it only on cuda) and starts at a chosen scale."""
+    init = 65536.0
+
+    def __init__(self, device, enabled=True):
+        super().__init__("cpu", enabled=True, init_scale=CpuScaler.init, growth_interval=10**9)
+
+
+class Overflowing(torch.nn.Module):
+    """Wraps a model; its logits are inf for the first n_bad forward calls (a persistent fp16 overflow), finite afterwards."""
+
+    def __init__(self, model, n_bad):
+        super().__init__()
+        self.model, self.n_bad, self.calls = model, n_bad, 0
+
+    def forward(self, x):
+        out = self.model(x)
+        self.calls += 1
+        return out * float("inf") if self.calls <= self.n_bad else out
+
+
+def finite_params(model):
+    return all(torch.isfinite(p).all() for p in model.parameters())
+
+
+def test_torch_gradscaler_writes_nan_at_a_tiny_scale_which_is_why_train_stops(monkeypatch):
+    """The fact the stop rule rests on, with no train() involved: at scale 1e-40, 1/scale is inf, the zero scaled gradients are not 'non-finite' when
+    GradScaler looks, found_inf stays 0, and 0 * inf = NaN reaches the optimizer, which steps."""
+    model = MambaLM(MambaConfig.tiny(vocab_size=6))
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    scaler = torch.amp.GradScaler("cpu", enabled=True, init_scale=1e-40)
+    x, y = batches("train", 0)
+    scaler.scale(torch.nn.functional.cross_entropy(model(x).flatten(0, 1), y.flatten(), ignore_index=IGNORE)).backward()
+    scaler.unscale_(opt)
+    assert scaler._per_optimizer_states[id(opt)]["found_inf_per_device"][torch.device("cpu")].item() == 0.0
+    scaler.step(opt)
+    assert not finite_params(model)
+
+
+def test_training_stops_with_finite_weights_when_the_loss_scale_is_tiny(tmp_path, monkeypatch):
+    CpuScaler.init = 1e-40
+    monkeypatch.setattr(torch.amp, "GradScaler", CpuScaler)
+    model = MambaLM(MambaConfig.tiny(vocab_size=6))
+    final = train(model, batches, tiny_cfg(steps=20), RunConfig(name="tiny_scale", out_dir=str(tmp_path)))
+    assert final["stopped_loss_scale_below_1_at_step"] == 0
+    assert finite_params(model)                                                   # without the stop, step 0 writes NaN into every weight
+    rows = [json.loads(l) for l in (tmp_path / "tiny_scale" / "metrics.jsonl").read_text().splitlines()]
+    assert min(r["loss_scale"] for r in rows if "loss_scale" in r) < 1.0           # the health rule sees it
+
+
+def test_persistent_overflow_then_a_finite_step_does_not_reach_nan_weights(tmp_path, monkeypatch):
+    """The chain seen in Job I: the forward overflows for many steps (scale halves each time, weights untouched), then one forward is finite."""
+    CpuScaler.init = 65536.0
+    monkeypatch.setattr(torch.amp, "GradScaler", CpuScaler)
+    model = Overflowing(MambaLM(MambaConfig.tiny(vocab_size=6)), n_bad=200)
+    final = train(model, batches, tiny_cfg(steps=260, eval_every=260, ckpt_every=260), RunConfig(name="chain", out_dir=str(tmp_path)))
+    assert finite_params(model)
+    assert final["stopped_loss_scale_below_1_at_step"] <= 200                      # stopped long before the overflow ended; without the stop all 260 steps run
+    assert model.calls < 200 + 5
+
+
+def test_a_healthy_run_is_not_stopped(tmp_path, monkeypatch):
+    CpuScaler.init = 65536.0
+    monkeypatch.setattr(torch.amp, "GradScaler", CpuScaler)
+    model = MambaLM(MambaConfig.tiny(vocab_size=6))
+    final = train(model, batches, tiny_cfg(steps=120, eval_every=120, ckpt_every=120), RunConfig(name="healthy", out_dir=str(tmp_path)))
+    assert "stopped_loss_scale_below_1_at_step" not in final and finite_params(model)
+
+
+# --- headroom probe (EXPERIMENTS.md Amendment 4) -----------------------------------------------------------------------------------------------------
+
+def test_headroom_probe_records_fp16_tensors_and_the_out_proj_input():
+    from mamba.train import FP16_MAX, HeadroomProbe
+    model = MambaLM(MambaConfig.tiny(vocab_size=6))
+    probe = HeadroomProbe(model)
+    x, _ = batches("train", 0)
+    probe.start()
+    with torch.autocast("cpu", dtype=torch.float16):
+        logits = model(x)
+    rec = probe.finish(logits)
+    assert rec["layers.0.mixer.in_proj"][0] == "float16" and rec["layers.0.mixer.conv1d"][0] == "float16" and rec["logits"][0] == "float16"
+    assert rec["layers.0.mixer.out_proj.input"][0] == "float32" and rec["layers.0.mixer.ssm"][0] == "float32"        # the B14 fix keeps these in fp32
+    for name, (dtype, frac) in rec.items():
+        assert frac >= 0.0 and math.isfinite(frac), name
+    assert rec["logits"][1] == pytest.approx(float(logits.detach().float().abs().max()) / FP16_MAX)
+    with torch.autocast("cpu", dtype=torch.float16):
+        model(x)                                                    # inactive again: nothing is collected
+    assert probe._seen == []
+
+
+def test_headroom_probe_sees_a_value_above_the_fp16_limit():
+    from mamba.train import FP16_MAX, HeadroomProbe
+    model = MambaLM(MambaConfig.tiny(vocab_size=6))
+    with torch.no_grad():
+        model.layers[0].mixer.ssm.D.fill_(3e5)                      # y becomes about 3e5 x the input: above the fp16 maximum in fp32
+    probe = HeadroomProbe(model)
+    x, _ = batches("train", 0)
+    probe.start()
+    with torch.autocast("cpu", dtype=torch.float16):
+        logits = model(x)
+    rec = probe.finish(logits)
+    assert rec["layers.0.mixer.out_proj.input"][1] > 1.0 and rec["layers.0.mixer.out_proj.input"][0] == "float32"
+
+
+def test_probing_does_not_change_training(tmp_path):
+    def final_weights(name, every):
+        torch.manual_seed(0)
+        model = MambaLM(MambaConfig.tiny(vocab_size=6))
+        train(model, batches, tiny_cfg(steps=6, headroom_every=every), RunConfig(name=name, out_dir=str(tmp_path)))
+        return model.state_dict()
+    a, b = final_weights("probe_off", 0), final_weights("probe_on", 2)
+    assert all(torch.equal(a[k], b[k]) for k in a)
+    rows = [json.loads(l) for l in (tmp_path / "probe_on" / "metrics.jsonl").read_text().splitlines()]
+    assert [r["step"] for r in rows if "fp16_headroom" in r] == [1, 3, 5]
+    assert not any("fp16_headroom" in json.loads(l) for l in (tmp_path / "probe_off" / "metrics.jsonl").read_text().splitlines())

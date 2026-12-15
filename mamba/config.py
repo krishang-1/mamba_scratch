@@ -109,6 +109,7 @@ class TrainConfig:
     eval_batches: int = 8
     ckpt_every: int = 200
     seed: int = 0
+    headroom_every: int = 500     # log the largest |activation| as a fraction of the fp16 maximum every this many steps (0 = off); read-only
 
     def __post_init__(self):
         if self.steps < 1 or self.batch_size < 1 or self.warmup_steps < 0 or not 0 <= self.min_lr_frac <= 1:

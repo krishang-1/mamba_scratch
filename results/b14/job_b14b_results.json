@@ -1,0 +1,48 @@
+{
+ "steps": {
+  "tests": {
+   "returncode": 0,
+   "stdout_tail": "...............                                                          [100%]\n15 passed, 168 deselected in 16.73s\n",
+   "stderr_tail": "",
+   "seconds": 24.6
+  },
+  "validate_event": {
+   "returncode": 0,
+   "stdout_tail": "{\n \"old_fp32\": {\n  \"logits_nonfinite\": 0,\n  \"loss\": 1.1175868230850483e-08,\n  \"grads_nonfinite_params\": []\n },\n \"old_fp16\": {\n  \"logits_nonfinite\": 16,\n  \"loss\": NaN,\n  \"grads_nonfinite_params\": [\n   \"embed.weight\",\n   \"layers.0.norm.weight\",\n   \"layers.0.mixer.in_proj.weight\",\n   \"layers.0.mixer.conv1d.weight\",\n   \"layers.0.mixer.conv1d.bias\",\n   \"layers.0.mixer.ssm.A_log\",\n   \"layers.0.mixer.ssm.D\",\n   \"layers.0.mixer.ssm.x_proj.weight\",\n   \"layers.0.mixer.ssm.dt_proj.weight\",\n   \"layers.0.mixer.ssm.dt_proj.bias\",\n   \"layers.0.mixer.out_proj.weight\",\n   \"layers.1.norm.weight\",\n   \"layers.1.mixer.in_proj.weight\",\n   \"layers.1.mixer.conv1d.weight\",\n   \"layers.1.mixer.conv1d.bias\",\n   \"layers.1.mixer.ssm.A_log\",\n   \"layers.1.mixer.ssm.D\",\n   \"layers.1.mixer.ssm.x_proj.weight\",\n   \"layers.1.mixer.ssm.dt_proj.weight\",\n   \"layers.1.mixer.ssm.dt_proj.bias\",\n   \"layers.1.mixer.out_proj.weight\",\n   \"norm.weight\"\n  ]\n },\n \"fixed_fp32\": {\n  \"logits_nonfinite\": 0,\n  \"loss\": 1.1175868230850483e-08,\n  \"grads_nonfinite_params\": [],\n  \"rel_logit_error_vs_fp32\": 0.0,\n  \"argmax_agreement_vs_fp32\": 1.0\n },\n \"fixed_fp16\": {\n  \"logits_nonfinite\": 0,\n  \"loss\": 1.1175868230850483e-08,\n  \"grads_nonfinite_params\": [],\n  \"rel_logit_error_vs_fp32\": 0.0006964512867853045,\n  \"argmax_agreement_vs_fp32\": 0.99578857421875\n },\n \"step\": 5165,\n \"loss_scale_of_that_step\": 8192.0\n}\n",
+   "stderr_tail": "/kaggle/working/repo/scripts/validate_b14.py:42: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\nConsider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n  r = {\"logits_nonfinite\": int((~torch.isfinite(lg)).sum()), \"loss\": float(loss), \"grads_nonfinite_params\": [n for n, p in model.named_parameters() if not torch.isfinite(p.grad).all()]}\n",
+   "seconds": 6.6
+  },
+  "fixed_scratch": {
+   "returncode": 0,
+   "stdout_tail": "{\"status\": \"max_seconds\", \"steps_done\": 5915, \"skipped_steps_total\": 6, \"first_skipped_step\": 5723, \"first_forward_nonfinite_step\": null, \"seconds\": 140.0}\n",
+   "stderr_tail": "",
+   "seconds": 147.1
+  },
+  "legacy_scratch": {
+   "returncode": 0,
+   "stdout_tail": "{\"status\": \"max_seconds\", \"steps_done\": 6612, \"skipped_steps_total\": 5, \"first_skipped_step\": null, \"first_forward_nonfinite_step\": null, \"seconds\": 150.0}\n",
+   "stderr_tail": "",
+   "seconds": 153.5
+  },
+  "bench": {
+   "returncode": 0,
+   "stdout_tail": "{\n \"e1_d64_L256_b64\": {\n  \"old_ms_per_step\": [\n   12.520294000040622,\n   12.522784499992667\n  ],\n  \"fixed_ms_per_step\": [\n   14.051463000015474,\n   14.073320499988995\n  ],\n  \"ratio_fixed_over_old_best\": 1.1222949716651929,\n  \"peak_MiB_old\": 199.06298828125,\n  \"peak_MiB_fixed\": 219.04736328125\n },\n \"e5_d256_L512_b32\": {\n  \"old_ms_per_step\": [\n   102.94625199998109,\n   104.48697450004829\n  ],\n  \"fixed_ms_per_step\": [\n   121.9428779999987,\n   123.79755800003522\n  ],\n  \"ratio_fixed_over_old_best\": 1.1845295543155967,\n  \"peak_MiB_old\": 2027.5712890625,\n  \"peak_MiB_fixed\": 2282.5712890625\n }\n}\n",
+   "stderr_tail": "",
+   "seconds": 42.1
+  },
+  "e2a_legacy": {
+   "returncode": 0,
+   "stdout_tail": "{\"status\": \"max_seconds\", \"steps_done\": 6030, \"skipped_steps_total\": 5, \"first_skipped_step\": null, \"first_forward_nonfinite_step\": null, \"seconds\": 215.0}\n",
+   "stderr_tail": "",
+   "seconds": 218.6
+  }
+ },
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "triton": "3.6.0",
+  "gpu": "Tesla T4"
+ },
+ "gpu_seconds_total": 592.5,
+ "total_seconds": 600.0
+}

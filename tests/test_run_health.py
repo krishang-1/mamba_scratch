@@ -49,3 +49,27 @@ def test_main_end_to_end(tmp_path):
     out = rh.main(tmp_path / "runs", tmp_path / "h.json")
     assert out["good"]["numerically_failed"] is False and out["bad"]["numerically_failed"] is True
     assert json.loads((tmp_path / "h.json").read_text())["bad"]["failure_reasons"] == ["loss scale fell to 1e-09"]
+
+
+def head_row(step, **tensors):
+    return {"step": step, "fp16_headroom": {k: list(v) for k, v in tensors.items()}}
+
+
+def test_headroom_takes_the_largest_fp16_fraction_and_reports_fp32_apart():
+    h = rh.headroom([head_row(500, **{"a.in_proj": ("float16", 0.20), "a.out_proj.input": ("float32", 1.3)}),
+                     head_row(1000, **{"a.in_proj": ("float16", 0.31), "logits": ("float16", 0.01)})])
+    assert (h["max_fp16_fraction"], h["max_fp16_tensor"], h["max_fp16_step"]) == (0.31, "a.in_proj", 1000)
+    assert (h["max_fp32_fraction_of_fp16_limit"], h["max_fp32_tensor"]) == (1.3, "a.out_proj.input")
+    assert h["headroom_flag"] is False                         # a big fp32 value is information, not the fp16 flag
+
+
+def test_headroom_flag_is_strictly_above_one_half_and_is_not_a_failure():
+    assert rh.headroom([head_row(500, x=("float16", 0.5))])["headroom_flag"] is False
+    assert rh.headroom([head_row(500, x=("float16", 0.5001))])["headroom_flag"] is True
+    h = rh.trace_health(rows([65536.0]) + [head_row(500, x=("float16", 0.9))])
+    assert h["headroom_flag"] and not rh.numerically_failed(True, h["min_loss_scale"])
+
+
+def test_no_headroom_rows_gives_no_flag_and_a_stop_row_is_located():
+    h = rh.trace_health(rows([65536.0, 0.25]) + [{"step": 300, "loss": float("nan"), "grad_norm": float("nan"), "loss_scale": 0.25, "stopped_loss_scale_below_1": 1}])
+    assert h["headroom_tensors_logged"] == 0 and h["headroom_flag"] is False and h["stopped_at_step"] == 300
