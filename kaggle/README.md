@@ -17,22 +17,22 @@ Costs are GPU seconds by script timers (sum over runs); Kaggle's own quota count
 
 | job | what it does | amendment | push `-t` | measured cost |
 |---|---|---|---|---|
-| `a` | environment check (GPU, torch, Triton) | PLAN.md | 1200 | seconds |
-| `b` | kernel correctness tests and scan benchmark | PLAN.md | 1800 | about 0.2 GPU-h |
-| `c` | planted bugs in the Triton kernel, GPU kernel tests against each | PLAN.md | 2400 | about 0.2 GPU-h |
-| `d`, `e` | training-step throughput, generation timing (REPORT 5) | PLAN.md | 1800, 1200 | minutes |
-| `f` | learnability check at 10% of the steps | EXPERIMENTS.md | 2400 | about 0.2 GPU-h |
-| `g`, `h` | Amendment 2 runs and the 2b fallback | 2, 2b | 3300, 2100 | see REPORT 6 |
+| `a` | environment check (GPU, torch, Triton) | PLAN.md | 1200 | not tabulated here; see PROJECT_LOG.md |
+| `b` | kernel correctness tests and scan benchmark | PLAN.md | 1800 | not tabulated here; see REPORT.md section 3 |
+| `c` | planted bugs in the Triton kernel, GPU kernel tests against each | PLAN.md | 2400 | not tabulated here; see REPORT.md section 3 |
+| `d`, `e` | training-step throughput, generation timing (REPORT 5) | PLAN.md | 1800, 1200 | not tabulated here; see REPORT.md section 5 |
+| `f` | learnability check at 10% of the steps | EXPERIMENTS.md | 2400 | not tabulated here; see PROJECT_LOG.md |
+| `g`, `h` | Amendment 2 runs and the 2b fallback | 2, 2b | 3300, 2100 | not tabulated here; see REPORT.md section 6 |
 | `i` | E1 and E2a, 18 runs (the 9 Mamba runs were superseded by `j`) | 3 | 16200 | 3.70 GPU-h |
-| `b14`, `b14b` | instrumented re-run and validation of the B14 fix (REPORT 8) | 4 | 2100, 1500 | about 0.5 GPU-h |
+| `b14`, `b14b` | instrumented re-run and validation of the B14 fix (REPORT 8) | 4 | 2100, 1500 | budget 0.5 GPU-h for the pair (REPORT.md section 8) |
 | `j` | the 9 Mamba runs repeated with the B14 fix | 4 | 9000 | 2.25 GPU-h |
 | `e5p` | E5 learning-rate pilot, 3e-4 / 1e-3 / 3e-3 (6 runs, 610 steps) | 5 | 1800 | 893 s |
 | `e5q` | pilot extension to 1e-2 and 3e-2 (`LRS_DEFAULT` prefix); needs the private dataset `krishangraju/tinystories-bpe4096-100m` | 8 | 1800 | 407 s |
 | `k` | E4, 24 runs over three launches; the budget rule and reused runs are in the file | 6, 6b, 6c | 14400 | 14,163.8 s in total |
 | `l` | E3 all-fixed arm on Selective Copying (`PART = "arm"`) | 7 | 5400 | 3,274.1 s |
 | `m` | E3 option A, induction-heads ablation grid, 30 runs (`PART = "grid"`) | 7 | 16200 | 11,102.9 s |
-| `e5` | full E5: Mamba (lr 1e-2) and transformer (lr 3e-3), 3 seeds each, two lanes | 9, 10 | 7200 | see REPORT (not reported yet when this was written) |
-| `len` | exploratory length evaluation of job `m`'s checkpoints (needs job `m`'s output as a kernel source, set by `build_job.py`) | 9, 11 | 2700 | see REPORT |
+| `e5` | full E5: Mamba (lr 1e-2) and transformer (lr 3e-3), 3 seeds each, two lanes | 9, 10 | 7200 | not in this table: see the report of the run |
+| `len` | exploratory length evaluation of job `m`'s checkpoints (needs job `m`'s output as a kernel source, set by `build_job.py`) | 9, 11 | 2700 | not in this table: see the report of the run |
 
 Analysis after download (all read `runs\kaggle_JOB`; see each script's docstring): `scripts\analyze_rerun.py` (E1, E2a), `scripts\analyze_e3.py` (option A), `scripts\analyze_e4.py` (E4), `scripts\pick_e5_lr.py` (E5 pilot rule),
 `scripts\run_health.py` (health rule). `scripts\make_all_tables.py` checks that every committed table matches a regeneration from the committed raw runs.
