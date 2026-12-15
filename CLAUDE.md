@@ -8,11 +8,17 @@ Krishang knows PyTorch internals, autograd, CUDA basics and training loops. Expl
 
 ## Where things stand
 
-Phases 0 and 1 are on `main` (commit 41f317a). Phases 2 to 6 are done on branch `phase-2-onwards`, local only, not merged:
-242 tests pass, 154 skipped (153 need a GPU, 1 needs `mamba_ssm`) on the laptop. On a Kaggle T4 the 153 kernel tests pass
-(Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
-No training experiment has been run: only tests, benchmarks and smoke runs. The run table and the pass/fail criteria are
-fixed in `EXPERIMENTS.md`; change them only through its dated Amendments section.
+Phases 0 to 6 are on `main` (pushed). 292 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
+laptop (2026-12-15). On a Kaggle T4 the kernel tests passed (Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
+Experiments run so far: E1 and E2a (Job I, 18 runs, 3.70 GPU-h; REPORT.md section 7). **6 of the 9 Mamba runs failed numerically in fp16**
+(NaN weights, or a collapsed loss scale), so the literal outputs (C1 "against", C2 "not resolved") are not tests of the claims. No transformer run failed.
+Bug B14: the fp16 product `y * silu(z)` overflowed in one run (found by an instrumented re-run); fixed by keeping it and `out_proj` in fp32
+(`MambaMixer._gated_out`, Mamba steps 12% to 18% slower). Bug B15: `GradScaler` writes NaN into the weights when the loss scale is about 1e-40 or less
+(measured on the CPU, not yet on CUDA), which is how three Job I runs ended; `train()` now stops with finite weights when the scale is below 1.
+`train()` also logs a read-only fp16 headroom record every 500 steps. Whether the fixes make the Mamba runs healthy is **not known**: EXPERIMENTS.md
+Amendment 4 repeats the 9 Mamba runs (Job J, approved up to 2.6 GPU-h, first two runs gate the rest). E2b is deferred; E3 to E6 have not been run.
+Amendment 5 (E5 learning-rate pilot) is a draft and not in force. The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
+through its dated Amendments section.
 
 | File | Role |
 |---|---|
@@ -29,9 +35,9 @@ fixed in `EXPERIMENTS.md`; change them only through its dated Amendments section
 | `scripts/`, `scripts/planted_bugs/`, `kaggle/`, `results/` | Benchmarks and diagnosis; mutation scripts; Kaggle job builder and jobs; raw T4 and CPU outputs behind REPORT.md |
 | `REPORT.md`, `PROJECT_LOG.md`, `EXPERIMENTS.md` | Evidence write-up; decisions and results; the frozen experiment plan |
 
-Open points: the kernel is tuned for nothing (64 programs on 40 SMs at the benchmark shape); Mamba needs more steps than the
-transformer on Selective Copying (REPORT.md section 5), so step counts in `EXPERIMENTS.md` are guesses until the learnability
-check; the TinyStories download has never been tried (BPE round-trip passes on the laptop and on Kaggle).
+Open points: the kernel is tuned for nothing (64 programs on 40 SMs at the benchmark shape); the cause of the E2a failures is not diagnosed (no overflow was
+observed, only a growing gated product); the CUDA `GradScaler` behaviour at tiny scales is unchecked until Job J has run; the E5 learning rate and warmup
+are not fixed; the TinyStories data is prepared (private Kaggle dataset) but E5 has never run on a GPU.
 
 Backend contract (all backends share it, so checkpoints never depend on the backend):
 
