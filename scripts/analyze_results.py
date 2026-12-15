@@ -1,6 +1,6 @@
 """Tables and claim verdicts for E1 and E2a, applying EXPERIMENTS.md Amendment 3 exactly as written.
 
-    .venv\\Scripts\\python.exe scripts\\analyze_results.py runs\\kaggle_i\\runs --out results\\e1_e2a_analysis.json
+    .venv\\Scripts\\python.exe scripts\\analyze_results.py runs\\kaggle_i\\runs results\\e1_e2a_analysis.json
 
 Reads <runs>/<exp>_<model>_lr<lr>_s<seed>/{summary.json,lengths.json}. Mean and 95% t-interval over seeds (df = n-1), paired differences by seed (scripts/stats.py).
 """

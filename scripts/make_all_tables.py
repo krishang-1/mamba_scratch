@@ -1,0 +1,76 @@
+"""Regenerate every committed results table from the raw runs under results/ and compare it with the committed file.
+
+    .venv\\Scripts\\python.exe scripts\\make_all_tables.py            (check: prints one line per file, exit 1 on any mismatch)
+    .venv\\Scripts\\python.exe scripts\\make_all_tables.py --write    (rewrite the committed tables from the raw runs)
+
+Covered (each generator is the script that made the committed file, run on the committed raw runs): e1_e2a_analysis.json, e1_e2a_tables.md, e1_e2a_rerun_analysis.json, e1_e2a_rerun_tables.md,
+e3_optionA_analysis.json, e4_analysis.json. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
+not committed (the regenerated value is null). NOT covered: e1_e2a_health.json (its failure flags for Job I need checkpoints that are not committed), the plots, and the raw t4_*.json job outputs
+(they are data, not tables derived from other files).
+"""
+import json
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RESULTS = ROOT / "results"
+PY = sys.executable
+
+
+def run(*args):
+    subprocess.run([PY, *map(str, args)], check=True, cwd=ROOT, capture_output=True)
+
+
+def regenerate(out_dir, results=RESULTS):
+    """Write the regenerated tables into out_dir under the names of the committed files; returns the list of names."""
+    out, s = pathlib.Path(out_dir), ROOT / "scripts"
+    out.mkdir(parents=True, exist_ok=True)
+    run(s / "analyze_results.py", results / "e1_e2a_runs", out / "e1_e2a_analysis.json")
+    run(s / "make_tables.py", results / "e1_e2a_runs", out / "e1_e2a_tables.md", results / "e1_e2a_health.json")
+    run(s / "analyze_rerun.py", results / "e1_e2a_rerun_runs", results / "e1_e2a_runs", results / "e1_e2a_health.json", out / "e1_e2a_rerun")
+    (out / "e1_e2a_rerun.json").replace(out / "e1_e2a_rerun_analysis.json")
+    (out / "e1_e2a_rerun.md").replace(out / "e1_e2a_rerun_tables.md")
+    run(s / "analyze_e3.py", results / "e3_optionA_runs", out / "e3_optionA")
+    (out / "e3_optionA.json").replace(out / "e3_optionA_analysis.json")
+    run(s / "analyze_e4.py", results / "e4_runs", out / "e4")
+    (out / "e4.json").replace(out / "e4_analysis.json")
+    return NAMES
+
+
+NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json"]
+
+
+def _mask(x):
+    if isinstance(x, dict):
+        return {k: (None if k == "params_all_finite" else _mask(v)) for k, v in x.items()}
+    return [_mask(v) for v in x] if isinstance(x, list) else x
+
+
+def normalised(path):
+    text = pathlib.Path(path).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    return _mask(json.loads(text)) if str(path).endswith(".json") else text
+
+
+def mismatches(out_dir, committed=RESULTS):
+    return [n for n in NAMES if normalised(pathlib.Path(out_dir) / n) != normalised(pathlib.Path(committed) / n)]
+
+
+def main(write):
+    tmp = ROOT / "runs" / "regen_tables"
+    regenerate(tmp)
+    bad = mismatches(tmp)
+    for n in NAMES:
+        print(("MISMATCH " if n in bad else "same     ") + n)
+    if write:
+        for n in bad:
+            data = (tmp / n).read_bytes()
+            old = (RESULTS / n).read_bytes()
+            (RESULTS / n).write_bytes(data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n") if b"\r\n" in old else data)
+        print("rewrote", bad)
+        return 0
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main("--write" in sys.argv))
