@@ -310,3 +310,29 @@ def test_probing_does_not_change_training(tmp_path):
     rows = [json.loads(l) for l in (tmp_path / "probe_on" / "metrics.jsonl").read_text().splitlines()]
     assert [r["step"] for r in rows if "fp16_headroom" in r] == [1, 3, 5]
     assert not any("fp16_headroom" in json.loads(l) for l in (tmp_path / "probe_off" / "metrics.jsonl").read_text().splitlines())
+
+
+def test_a_resumed_run_with_a_tiny_scale_in_its_checkpoint_stops_at_once(tmp_path, monkeypatch):
+    """The check also runs on entry: a checkpoint saved at step 3 (not a multiple of the check interval) with a collapsed scale must not take another step."""
+    CpuScaler.init = 65536.0
+    monkeypatch.setattr(torch.amp, "GradScaler", CpuScaler)
+    model = MambaLM(MambaConfig.tiny(vocab_size=6))
+    train(model, batches, tiny_cfg(steps=6, ckpt_every=3), RunConfig(name="resume_tiny", out_dir=str(tmp_path)), stop_at=3)
+    ck = torch.load(tmp_path / "resume_tiny" / "ckpt.pt", map_location="cpu", weights_only=False)
+    ck["scaler"]["scale"] = 1e-40
+    torch.save(ck, tmp_path / "resume_tiny" / "ckpt.pt")
+    before = {k: v.clone() for k, v in model.state_dict().items()}
+    model2 = MambaLM(MambaConfig.tiny(vocab_size=6))
+    final = train(model2, batches, tiny_cfg(steps=6, ckpt_every=3), RunConfig(name="resume_tiny", out_dir=str(tmp_path)), resume=True)
+    assert final["stopped_loss_scale_below_1_at_step"] == 3 and finite_params(model2)
+    assert all(torch.equal(before[k], v) for k, v in model2.state_dict().items())          # no step was taken
+
+
+def test_headroom_uses_the_absolute_value_and_keeps_the_largest_of_repeated_names():
+    from mamba.train import FP16_MAX, HeadroomProbe
+    probe = HeadroomProbe(MambaLM(MambaConfig.tiny(vocab_size=6)))
+    probe.start()
+    probe._add("t", torch.tensor([1.0, -4000.0]))               # the largest |value| is negative
+    probe._add("t", torch.tensor([2.0]))                        # same name called again: the larger fraction is kept
+    out = probe.finish(torch.zeros(2, 2))
+    assert out["t"][1] == pytest.approx(4000.0 / FP16_MAX)

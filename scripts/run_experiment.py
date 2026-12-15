@@ -4,6 +4,8 @@
 
 e1:  induction heads L=256 vocab 16, batch 64, 50,000 steps, AdamW wd 0, then accuracy at L = 256 ... 16384 on >= 1,000 sequences per length.
 e2a: selective copying L=512 vocab 16 with 16 tokens, batch 64, 40,000 steps, lr 1e-3, wd 0.1.
+e4:  MQAR-style task (draft Amendment 6, NOT in force): L=256, 32 keys, 32 values, --pairs in {4, 8, 16, 32}, queries = pairs / 2, batch 64, 30,000 steps, lr 1e-3, wd 0.1;
+     no length evaluation (the run summary is the final evaluation on 1,024 sequences).
 Common: betas (0.9, 0.95), warmup 100 then cosine to 10%, clip 1.0, fp16 AMP; Mamba d=64 2 layers scan=kernel; transformer d=64, 2 layers, 2 heads, d_ff matched within 3%.
 The model init seed and the data seed are both --seed, so both models of one seed see the same training and evaluation sequences.
 """
@@ -19,13 +21,14 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from mamba import MambaConfig, MambaLM, RunConfig
 from mamba.baseline import TransformerLM, match_to_mamba
 from mamba.config import TrainConfig
-from mamba.data import InductionTask, SelectiveCopyTask, induction_batch, selective_copy_batch
+from mamba.data import InductionTask, MQARTask, SelectiveCopyTask, induction_batch, mqar_batch, selective_copy_batch
 from mamba.eval import eval_lengths
 from mamba.train import train
 
 LENGTHS = (256, 512, 1024, 2048, 4096, 8192, 16384)
 EXPERIMENTS = {
     "e1": dict(task=InductionTask(seq_len=256, vocab=16), make=induction_batch, steps=50_000, wd=0.0, eval_every=2500, lr=None),
+    "e4": dict(task=None, make=mqar_batch, steps=30_000, wd=0.1, eval_every=2500, lr=1e-3),
     "e2a": dict(task=SelectiveCopyTask(seq_len=512, vocab=16, n_memorize=16), make=selective_copy_batch, steps=40_000, wd=0.1, eval_every=2000, lr=1e-3),
 }
 BATCH, EVAL_SEQ = 64, 1024
@@ -40,6 +43,7 @@ def main():
     ap.add_argument("--out", default="runs/experiments")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--scan", default="kernel")
+    ap.add_argument("--pairs", type=int, default=None, help="e4 only: number of key-value pairs")
     ap.add_argument("--steps", type=int, default=None, help="override, for pipeline tests only")
     ap.add_argument("--lengths", type=int, nargs="+", default=list(LENGTHS), help="evaluation lengths (e1); change only for pipeline tests")
     a = ap.parse_args()
@@ -47,7 +51,11 @@ def main():
     lr, steps, task, make = a.lr or e["lr"], a.steps or e["steps"], e["task"], e["make"]
     if lr is None:
         sys.exit("e1 needs --lr")
-    name = f"{a.exp}_{a.model}_lr{lr:g}_s{a.seed}"
+    if a.exp == "e4":
+        if a.pairs not in (4, 8, 16, 32):
+            sys.exit("e4 needs --pairs in 4 8 16 32")
+        task = MQARTask(seq_len=256, n_pairs=a.pairs, n_queries=a.pairs // 2, n_keys=32, n_values=32)
+    name = f"{a.exp}_{a.model}_p{a.pairs}_lr{lr:g}_s{a.seed}" if a.exp == "e4" else f"{a.exp}_{a.model}_lr{lr:g}_s{a.seed}"
     run_dir = pathlib.Path(a.out) / name
     if (run_dir / "summary.json").exists():
         print("already done:", name, flush=True)
@@ -62,7 +70,7 @@ def main():
     final = train(model, lambda split, i: make(task, BATCH, a.seed, split, i), cfg, RunConfig(name=name, seed=a.seed, out_dir=a.out),
                   model_cfg=mcfg if a.model == "mamba" else tcfg, resume=True, device=a.device)
     t_train = time.time() - t0
-    summary = {**final, "run": name, "exp": a.exp, "model": a.model, "lr": lr, "seed": a.seed, "batch": BATCH, "steps": steps, "params": model.num_params(),
+    summary = {**final, "run": name, "exp": a.exp, "model": a.model, "lr": lr, "seed": a.seed, "pairs": a.pairs, "batch": BATCH, "steps": steps, "params": model.num_params(),
                "eval_sequences": cfg.eval_batches * BATCH, "train_seconds": round(t_train, 1)}
     if a.exp == "e1":
         t1 = time.time()
