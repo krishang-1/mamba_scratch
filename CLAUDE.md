@@ -8,15 +8,14 @@ Krishang knows PyTorch internals, autograd, CUDA basics and training loops. Expl
 
 ## Where things stand
 
-Phases 0 to 6 are on `main` (pushed). 292 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
-laptop (2026-12-15). On a Kaggle T4 the kernel tests passed (Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
+Phases 0 to 6 are on `main` (pushed). 337 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
+laptop (2026-12-15, end of the overnight run). On a Kaggle T4 the kernel tests passed (Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
 Experiments run so far: E1 and E2a (Job I, 18 runs, 3.70 GPU-h; REPORT.md section 7). **6 of the 9 Mamba runs failed numerically in fp16**
 (NaN weights, or a collapsed loss scale), so the literal outputs (C1 "against", C2 "not resolved") are not tests of the claims. No transformer run failed.
 Bug B14: the fp16 product `y * silu(z)` overflowed in one run (found by an instrumented re-run); fixed by keeping it and `out_proj` in fp32
 (`MambaMixer._gated_out`, Mamba steps 12% to 18% slower). Bug B15: `GradScaler` writes NaN into the weights when the loss scale is about 1e-40 or less
 (measured on the CPU, not yet on CUDA), which is how three Job I runs ended; `train()` now stops with finite weights when the scale is below 1.
-`train()` also logs a read-only fp16 headroom record every 500 steps. Job J (EXPERIMENTS.md Amendment 4, 2.25 GPU-h) repeated the 9 Mamba runs with the fixes: **0 of 9 failed numerically** (REPORT section 9); C1 "against" (Mamba L=4096 at lr 1e-3: 0.473 / 0.935 / 0.793; paired difference to the transformer +0.671 +- 0.607), C2 necessary condition met (C2 itself needs E3). The CUDA `GradScaler` shows the same NaN behaviour as the CPU. E2b is deferred; E3 and E6 have not been run; E4 (Amendment 6) and the E5 pilot (Amendment 5) were launched on 2026-12-15 and are not reported here.
-Amendment 5 (E5 learning-rate pilot) is committed and its pilot was launched on 2026-12-15 (not reported here). The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
+`train()` also logs a read-only fp16 headroom record every 500 steps. Job J (EXPERIMENTS.md Amendment 4, 2.25 GPU-h) repeated the 9 Mamba runs with the fixes: **0 of 9 failed numerically** (REPORT section 9); C1 "against" (Mamba L=4096 at lr 1e-3: 0.473 / 0.935 / 0.793; paired difference to the transformer +0.671 +- 0.607), C2 necessary condition met (C2 itself needs E3). The CUDA `GradScaler` shows the same NaN behaviour as the CPU. E2b is deferred and E6 was not run beyond the one measurement. E3 (C2 "for" on Selective Copying; the induction-heads ablation grid is at the ceiling, so C3 to C5 are not resolved) and E4 (all 24 runs healthy, but neither model learned the task: no C6 reading) are in REPORT sections 10 to 12; the claim-by-claim table is REPORT section 15. The full E5 and an exploratory length evaluation of the E3 checkpoints ran overnight on 2026-12-15 (Amendments 9 to 11); their results are on a local branch awaiting the user's review and are not in this file. The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
 through its dated Amendments section.
 
 | File | Role |
@@ -35,8 +34,7 @@ through its dated Amendments section.
 | `REPORT.md`, `PROJECT_LOG.md`, `EXPERIMENTS.md` | Evidence write-up; decisions and results; the frozen experiment plan |
 
 Open points: the kernel is tuned for nothing (64 programs on 40 SMs at the benchmark shape); the cause of the E2a failures is not diagnosed (no overflow was
-observed, only a growing gated product); the CUDA `GradScaler` behaviour at tiny scales is unchecked until Job J has run; the E5 learning rate and warmup
-are not fixed; the TinyStories data is prepared (private Kaggle dataset) but E5 has never run on a GPU.
+observed, only a growing gated product); the E5 learning rates were fixed by Amendment 10 from one-seed 610-step pilots (the two models may be tuned unequally well); E4 needs a version in which the models first learn the task.
 
 Backend contract (all backends share it, so checkpoints never depend on the backend):
 
