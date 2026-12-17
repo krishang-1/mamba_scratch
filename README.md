@@ -24,10 +24,10 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 | 4d | E3 (ablations): all-fixed arm on Selective Copying (Job L, REPORT.md section 10) and the ablation grid on induction heads (Job M, REPORT.md section 12) | all-fixed arm: C2 "for" on one task; grid: **at the ceiling, C3 to C5 not resolved** |
 | 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) | all 24 runs numerically healthy; **neither model learned the task in 23 of 24 runs, so no C6 reading** |
 | 4f | E5 (language-model parity at small scale, TinyStories; REPORT.md section 19) | all 6 runs healthy; **C7: resolved difference, Mamba lower; parity not claimed** (one dataset, one size, pilot-picked learning rates) |
-| 4g | Exploratory length evaluation of the E3 induction-heads checkpoints (REPORT.md section 20) | observation only; the no-delta result is pre-registered as **C9, test pending** (Amendment 14) |
+| 4g | Exploratory length evaluation of the E3 induction-heads checkpoints (REPORT.md section 20), then the pre-registered test C9 (Amendment 14, section 23) | **C9 "for"** on one task: selective delta helps length generalisation (fresh seeds 3 to 7) |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 
-Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 14 (EXPERIMENTS.md) are pre-registered and their results are not in this file yet.
+Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 14: REPORT.md sections 21 to 23.
 
 ## E1 and E2a results (3 seeds per cell, fp16, one Kaggle T4 session each; Mamba from the repeat with the B14 fix, transformer from Job I)
 
@@ -68,7 +68,7 @@ A finer, symmetric grid around both picks (Amendment 12, REPORT.md section 21) c
 
 **Exploratory length evaluation (Amendment 11), a hypothesis and not a finding.** The 30 induction-heads checkpoints of E3 (trained at L=256) were evaluated at L up to 16,384. This was decided after the L=256 ceiling was seen, with 10 variants x 4 lengths x 3 seeds and no correction for multiple comparisons.
 Beyond the training length, the model without selective delta scored lower than the default at L=4096 (0.268 / 0.332 / 0.131 against 0.658 / 1.000 / 0.994), and so did the all-fixed model, while dropping selective B or C did not lower the mean.
-The no-delta observation is now a pre-registered claim, **C9 (Amendment 14): default against no-delta at L=4096, on fresh seeds 3 to 7. The test is pending**, and the seeds above do not count toward it.
+The no-delta observation was then pre-registered as **C9 (Amendment 14): default against no-delta at L=4096, on fresh seeds 3 to 7** (the seeds above do not count). **Result: "for"**: default minus no-delta **+0.474 +- 0.414** (95% t-interval, +0.060 to +0.889; default higher in 5 of 5 seeds), all 10 runs healthy (REPORT.md section 23). The lower end is close to 0 and the default itself varies a lot between seeds (0.34 to 1.00). The secondary lengths (1024, 16384) point the same way but are not resolved. Scope: one task, training length 256, lr 1e-3, d=64; no-delta also has 3% fewer parameters.
 
 ## Layout
 
