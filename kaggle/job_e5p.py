@@ -1,4 +1,4 @@
-"""Job E5P (NOT PUSHED, NOT RUN): the learning-rate pilot of the draft EXPERIMENTS.md Amendment 5, on the private dataset krishangraju/tinystories-bpe4096-100m, internet off.
+"""Job E5P: the learning-rate pilot of EXPERIMENTS.md Amendment 5 (jobs e5p, e5q, e5r; Amendments 8 and 12), on the private dataset krishangraju/tinystories-bpe4096-100m, internet off.
 
 Both models, lr in {3e-4, 1e-3, 3e-3}, one seed (0), 610 steps (10% of E5's 6,100) with a 30-step warmup, 100 validation batches at the end: 6 short runs, estimate 0.2 GPU-h
 (Amendment 5). The runs go one after the other on GPU 0. Logs the fp16 headroom every 100 steps and applies the health rule of Amendment 4a to every run (in the results json). Needs the approval of Amendment 5 first; the job does not check that, the person who pushes it does.
@@ -11,6 +11,10 @@ REPO = os.path.join(WORK, "repo")
 DEVICE, SCAN = os.environ.get("E5_DEVICE", "cuda:0"), os.environ.get("E5_SCAN", "kernel")
 STEPS = os.environ.get("E5_STEPS", "610")
 LRS = os.environ.get("E5_LRS", globals().get("LRS_DEFAULT", "3e-4,1e-3,3e-3")).split(",")      # job e5q: build_job.py prepends LRS_DEFAULT = "1e-2,3e-2" (Amendment 8)
+# job e5r (Amendment 12): build_job.py prepends RUNS_DEFAULT, a list of model:lr pairs (each model its own points), and CAP_S. Otherwise every lr runs for both models.
+RUNS = [tuple(x.split(":")) for x in globals()["RUNS_DEFAULT"].split(",")] if "RUNS_DEFAULT" in globals() else [(m, lr) for lr in LRS for m in ("mamba", "transformer")]
+CAP_S = globals().get("CAP_S")                        # budget rule (Amendment 12): no run starts if the seconds used + 1.1 x its estimate exceed CAP_S
+EST_S = {"mamba": 91, "transformer": 58}              # measured steady run times in job e5q (91.2 s, 57.0 s)
 
 
 def find_data():
@@ -46,19 +50,26 @@ if __name__ == "__main__":
     else:
         REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     results, t_all = {}, time.time()
-    r = subprocess.run([sys.executable, "scripts/gradscaler_nan_repro.py", "cuda" if DEVICE.startswith("cuda") else "cpu"], cwd=REPO, capture_output=True, text=True)
-    results["gradscaler_nan_repro"] = (r.stdout + r.stderr)[-1500:]          # evidence for REPORT 8.6 (standalone, plain PyTorch), a few seconds
-    print(results["gradscaler_nan_repro"], flush=True)
-    for lr in LRS:
-        for model in ("mamba", "transformer"):
-            cmd = [sys.executable, "scripts/run_e5.py", "--data", data, "--model", model, "--lr", lr, "--seed", "0", "--out", os.path.join(WORK, "e5_pilot"),
-                   "--device", DEVICE, "--scan", SCAN, "--steps", STEPS, "--warmup", "30", "--eval-batches", "100", "--eval-every", STEPS, "--headroom-every", "100"]
-            if os.environ.get("E5_STEPS"):
-                cmd += ["--batch", "2"]
-            t = time.time()
-            r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": REPO})
-            results[f"{model}_lr{lr}"] = {"returncode": r.returncode, "seconds": round(time.time() - t, 1), "tail": (r.stdout + r.stderr)[-500:]}
-            results[f"{model}_lr{lr}"]["health"] = health_of(os.path.join(WORK, "e5_pilot", f"e5_{model}_lr{float(lr):g}_s0"))
-            print(model, lr, results[f"{model}_lr{lr}"]["returncode"], results[f"{model}_lr{lr}"]["seconds"], results[f"{model}_lr{lr}"]["health"], flush=True)
+    if "RUNS_DEFAULT" not in globals():
+        r = subprocess.run([sys.executable, "scripts/gradscaler_nan_repro.py", "cuda" if DEVICE.startswith("cuda") else "cpu"], cwd=REPO, capture_output=True, text=True)
+        results["gradscaler_nan_repro"] = (r.stdout + r.stderr)[-1500:]          # evidence for REPORT 8.6 (standalone, plain PyTorch), a few seconds
+        print(results["gradscaler_nan_repro"], flush=True)
+    used, results["not_run"] = 0.0, []
+    for model, lr in RUNS:
+        if CAP_S is not None and used + 1.1 * EST_S[model] > CAP_S:
+            results["not_run"].append(f"{model}_lr{lr}")
+            print("budget rule: not run", model, lr, round(used, 1), flush=True)
+            continue
+        cmd = [sys.executable, "scripts/run_e5.py", "--data", data, "--model", model, "--lr", lr, "--seed", "0", "--out", os.path.join(WORK, "e5_pilot"),
+               "--device", DEVICE, "--scan", SCAN, "--steps", STEPS, "--warmup", "30", "--eval-batches", "100", "--eval-every", STEPS, "--headroom-every", "100"]
+        if os.environ.get("E5_STEPS"):
+            cmd += ["--batch", "2"]
+        t = time.time()
+        r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": REPO})
+        used += time.time() - t
+        results[f"{model}_lr{lr}"] = {"returncode": r.returncode, "seconds": round(time.time() - t, 1), "tail": (r.stdout + r.stderr)[-500:]}
+        results[f"{model}_lr{lr}"]["health"] = health_of(os.path.join(WORK, "e5_pilot", f"e5_{model}_lr{float(lr):g}_s0"))
+        print(model, lr, results[f"{model}_lr{lr}"]["returncode"], results[f"{model}_lr{lr}"]["seconds"], results[f"{model}_lr{lr}"]["health"], flush=True)
+    results["run_seconds_total"] = round(used, 1)
     results["total_seconds"] = round(time.time() - t_all, 1)
     json.dump(results, open(os.path.join(WORK, "job_e5p_results.json"), "w"), indent=1)

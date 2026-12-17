@@ -13,10 +13,11 @@ WORK = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 REPO = os.path.join(WORK, "repo")
 OUT = os.path.join(WORK, "e5")
 E5_APPROVED = True          # set by hand 2026-12-15 after Amendment 10 (learning rates) was committed and pushed; the user approved the full E5 up to 1.5 GPU-h (1.1 x the estimate) overnight
-LR = {"mamba": 1e-2, "transformer": 3e-3}                        # Amendment 10 (pilot rule of Amendments 5b and 8b)
+LR = globals().get("LR_OVERRIDE", {"mamba": 1e-2, "transformer": 3e-3})   # Amendment 10 (pilot rule of Amendments 5b and 8b); job e5s (Amendment 12) prepends the refined rate of the model to rerun, and only that model runs
 MAMBA_EST, TRANSFORMER_EST, FIRST_RUN_ALLOWANCE = 922, 570, 430     # Amendment 10: measured pilot step times, 7 validations of 300 batches per run; the largest first-run overhead seen (429 s)
 MARGIN = 1.1                                                     # Amendment 9: projections use 1.1 x the measured time, the job cap is 1.1 x its estimate
-BUDGET_S = float(os.environ.get("E5_BUDGET_S", MARGIN * (3 * (MAMBA_EST + TRANSFORMER_EST) + FIRST_RUN_ALLOWANCE)))
+EST = {"mamba": MAMBA_EST, "transformer": TRANSFORMER_EST}
+BUDGET_S = float(os.environ.get("E5_BUDGET_S", globals().get("CAP_S", MARGIN * (3 * sum(EST[m] for m in LR) + FIRST_RUN_ALLOWANCE))))   # job e5s: CAP_S from Amendment 12
 DRY = os.environ.get("E5_DRYRUN")
 FAKE_FAIL = set(filter(None, os.environ.get("E5_FAKE_FAIL", "").split(",")))
 
@@ -56,7 +57,7 @@ def name_of(model, seed):
     return f"e5_{model}_lr{LR[model]:g}_s{seed}"
 
 
-QUEUE = [(name_of(m, s), m, s, MAMBA_EST if m == "mamba" else TRANSFORMER_EST) for s in (0, 1, 2) for m in ("mamba", "transformer")]
+QUEUE = [(name_of(m, s), m, s, EST[m]) for s in (0, 1, 2) for m in ("mamba", "transformer") if m in LR]
 LOCK = threading.Lock()
 STATE = {"done_s": 0.0, "running": {}, "finished": {}}
 
