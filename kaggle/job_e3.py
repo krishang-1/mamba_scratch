@@ -1,4 +1,4 @@
-"""Job L / Job M: E3 under EXPERIMENTS.md Amendment 7. One script; build_job.py prepends PART = "arm" (job l) or PART = "grid" (job m).
+"""Jobs L, M, N, O. One script; build_job.py prepends PART = "arm" (job l), "grid" (job m), "mqar" (job n) or "c9" (job o).
 
 arm  (job l): the all-fixed arm of C2: Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off, seeds 0, 1, 2 (scripts/run_experiment.py e2a --variant allfixed).
               Seeds 0 and 1 run first, in parallel; if either is numerically failed (scripts/run_health.py: non-finite parameters, loss scale below 1 at any logged point, or no
@@ -6,7 +6,12 @@ arm  (job l): the all-fixed arm of C2: Selective Copying L=512, 40,000 steps, Ma
 grid (job m): option A: induction heads at L=256, 25,000 steps, lr 1e-3, Mamba, 10 variants x seeds 0, 1, 2 (scripts/run_experiment.py e3ih). The first two runs are the default and
               the all-fixed variant, seed 0; if either is numerically failed nothing else starts. Budget BUDGET_S. Needs GRID_APPROVED = True, set by hand only after the user has
               said "quota ok".
-Before a run is started, if the projected total (GPU seconds used + remaining time of runs in progress + estimates of the runs not yet started, scaled by actual / estimated over
+mqar (job n): Amendment 13, E4 diagnostic pilot (not a test of C6): MQAR-style task, 4 and 8 pairs, Mamba and transformer, lr {3e-4, 1e-3, 3e-3}, seed 3, 6,000 steps
+              (scripts/run_experiment.py e4 --steps 6000). No gate; a numerical failure is reported per run.
+c9   (job o): Amendment 14, the pre-registered test of C9: induction heads trained exactly as option A (e3ih), arms default and nodelta, seeds 3 to 7, each run then evaluated
+              at L = 256, 1024, 4096, 16384 as E1 (--len-eval). Gate as option A: the default and nodelta runs of seed 3 first; if either is numerically failed nothing else starts.
+mqar and c9 use the budget rule of Amendment 9: a run does not start if the GPU seconds used + 1.1 x the remaining time of the runs in progress + 1.1 x its own estimate exceed BUDGET_S.
+arm and grid (as they ran): before a run is started, if the projected total (GPU seconds used + remaining time of runs in progress + estimates of the runs not yet started, scaled by actual / estimated over
 the finished runs, at least 1) exceeds the budget, no more runs are started. Later numerical failures do not stop the job; they are reported per run.
 Results: /kaggle/working/job_e3_<PART>_results.json and /kaggle/working/runs/<run>/ .
 """
@@ -20,14 +25,18 @@ try:
     PART
 except NameError:                                  # the local dry run imports this file without the line build_job.py prepends
     PART = os.environ.get("JOB_E3_PART", "arm")
-assert PART in ("arm", "grid")
+assert PART in ("arm", "grid", "mqar", "c9")
 ARM_APPROVED = True          # set by hand 2026-12-15: the user approved the all-fixed arm up to 1.2 GPU-h (Amendment 7)
 GRID_APPROVED = True         # set by hand 2026-12-15: the user replied "quota ok" (28.06 h remaining) and approved option A up to 3.6 GPU-h after job l ran healthy (Amendment 7)
-BUDGET_S = float(os.environ.get("JOB_E3_BUDGET_S", (1.2 if PART == "arm" else 3.6) * 3600))      # the env overrides are for the local dry run of this logic only
+MQAR_APPROVED = True         # Amendment 13: approved by the user 2026-12-17 up to 0.6 GPU-h; this flag is committed with the amendment, before the run
+C9_APPROVED = True           # Amendment 14: approved by the user 2026-12-17 up to 1.5 GPU-h; this flag is committed with the amendment, before the run
+MARGIN = 1.1                 # Amendment 9
+CAPS = {"arm": 1.2 * 3600, "grid": 3.6 * 3600, "mqar": 1958, "c9": 4406}          # mqar, c9: 1.1 x the estimates of Amendments 13d and 14d
+BUDGET_S = float(os.environ.get("JOB_E3_BUDGET_S", CAPS[PART]))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_E3_DRYRUN")                # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_E3_FAKE_FAIL", "").split(",")))
 
-if not DRY and not (ARM_APPROVED if PART == "arm" else GRID_APPROVED):
+if not DRY and not {"arm": ARM_APPROVED, "grid": GRID_APPROVED, "mqar": MQAR_APPROVED, "c9": C9_APPROVED}[PART]:
     raise SystemExit(f"E3 part {PART!r} is not approved: set its flag by hand only after the user has approved it and its cost")
 if not DRY:
     z = zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD)))
@@ -55,20 +64,34 @@ if PART == "arm":
     EST = 1174
     ALL = [(f"e2a_mamba_allfixed_lr0.001_s{s}", f"e2a --model mamba --variant allfixed --seed {s}", EST) for s in (0, 1, 2)]
     FIRST, REST = ALL[:2], ALL[2:]
-else:
+elif PART == "grid":
     EST = 385
     run = lambda v, s: (f"e3ih_mamba_{v}_lr0.001_s{s}", f"e3ih --model mamba --variant {v} --seed {s}", EST)
     FIRST = [run("default", 0), run("allfixed", 0)]
     REST = [run(v, s) for s in (0, 1, 2) for v in VARIANTS if (v, s) not in (("default", 0), ("allfixed", 0))]
+elif PART == "mqar":
+    # Amendment 13d: measured in Job K at 30,000 steps: Mamba 21.1 ms per step, transformer 18.9 ms, plus about 20 s per run (start-up, evaluation, process)
+    EST = {"mamba": round(6000 * 0.0211 + 20), "transformer": round(6000 * 0.0189 + 20)}
+    run = lambda m, p, lr: (f"e4_{m}_p{p}_lr{lr:g}_s3", f"e4 --model {m} --pairs {p} --seed 3 --lr {lr} --steps 6000", EST[m])
+    FIRST = []
+    REST = [run(m, p, lr) for p in (4, 8) for lr in (3e-4, 1e-3, 3e-3) for m in ("transformer", "mamba")]
+else:
+    # Amendment 14d: measured in Job M (default 388 s, nodelta 373 s per run, 25,000 steps) + 10 s for the evaluation at four lengths (Job len: 6.6 s per model)
+    EST = {"default": 398, "nodelta": 383}
+    run = lambda v, s: (f"e3ih_mamba_{v}_lr0.001_s{s}", f"e3ih --model mamba --variant {v} --seed {s} --len-eval --lengths 256 1024 4096 16384", EST[v])
+    FIRST = [run("default", 3), run("nodelta", 3)]
+    REST = [run(v, s) for s in (4, 5, 6, 7) for v in ("default", "nodelta")]
 
 
 LOCK = threading.Lock()
 STATE = {"done_s": 0.0, "running": {}, "finished": {}, "unclaimed": {n: est for n, _, est in REST}, "est": {n: est for n, _, est in FIRST + REST}}
 
 
-def projected():
+def projected(next_est):
     """Call with LOCK held."""
     now = time.time()
+    if PART in ("mqar", "c9"):          # Amendment 9
+        return STATE["done_s"] + sum(max(0.0, MARGIN * est - (now - t)) for t, est in STATE["running"].values()) + MARGIN * next_est
     in_progress = sum(max(0.0, est - (now - t)) for t, est in STATE["running"].values())
     est_done = sum(STATE["est"][n] for n in STATE["finished"])
     ratio = max(1.0, sum(STATE["finished"].values()) / est_done) if est_done and not DRY else 1.0
@@ -135,8 +158,8 @@ def lanes(gpus, queue, budget_rule=True):
                 if not queue:
                     return
                 name, args, est = queue[0]
-                if budget_rule and projected() > BUDGET_S:
-                    log.append({"run": name, "skipped": "budget rule", "projected_s": round(projected())})
+                if budget_rule and projected(est) > BUDGET_S:
+                    log.append({"run": name, "skipped": "budget rule", "projected_s": round(projected(est))})
                     queue.clear()
                     return
                 queue.pop(0)

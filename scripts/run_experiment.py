@@ -4,7 +4,8 @@
 
 e1:  induction heads L=256 vocab 16, batch 64, 50,000 steps, AdamW wd 0, then accuracy at L = 256 ... 16384 on >= 1,000 sequences per length.
 e2a: selective copying L=512 vocab 16 with 16 tokens, batch 64, 40,000 steps, lr 1e-3, wd 0.1.
-e4:  MQAR-style task (draft Amendment 6, NOT in force): L=256, 32 keys, 32 values, --pairs in {4, 8, 16, 32}, queries = pairs / 2, batch 64, 30,000 steps, lr 1e-3, wd 0.1;
+e3ih: induction heads at L=256 (Amendment 7 option A); with --len-eval also the length evaluation of e1 (Amendment 14).
+e4:  MQAR-style task (Amendment 6): L=256, 32 keys, 32 values, --pairs in {4, 8, 16, 32}, queries = pairs / 2, batch 64, 30,000 steps, lr 1e-3, wd 0.1;
      no length evaluation (the run summary is the final evaluation on 1,024 sequences).
 Common: betas (0.9, 0.95), warmup 100 then cosine to 10%, clip 1.0, fp16 AMP; Mamba d=64 2 layers scan=kernel; transformer d=64, 2 layers, 2 heads, d_ff matched within 3%.
 The model init seed and the data seed are both --seed, so both models of one seed see the same training and evaluation sequences.
@@ -60,8 +61,9 @@ def main():
     ap.add_argument("--scan", default="kernel")
     ap.add_argument("--variant", choices=list(VARIANTS), default="default", help="E3 variant of the Mamba config (Amendment 7); Mamba only")
     ap.add_argument("--pairs", type=int, default=None, help="e4 only: number of key-value pairs")
-    ap.add_argument("--steps", type=int, default=None, help="override, for pipeline tests only")
-    ap.add_argument("--lengths", type=int, nargs="+", default=list(LENGTHS), help="evaluation lengths (e1); change only for pipeline tests")
+    ap.add_argument("--steps", type=int, default=None, help="override: pipeline tests, and the shorter E4 pilot of Amendment 13")
+    ap.add_argument("--lengths", type=int, nargs="+", default=list(LENGTHS), help="evaluation lengths (e1, and e3ih with --len-eval)")
+    ap.add_argument("--len-eval", action="store_true", help="e3ih only: after training, evaluate at --lengths exactly as e1 does (Amendment 14)")
     a = ap.parse_args()
     e = EXPERIMENTS[a.exp]
     lr, steps, task, make = a.lr or e["lr"], a.steps or e["steps"], e["task"], e["make"]
@@ -75,6 +77,8 @@ def main():
         sys.exit("--variant applies to the Mamba model only")
     if a.exp == "e3ih" and a.model != "mamba":
         sys.exit("e3ih is a Mamba-only experiment")
+    if a.len_eval and a.exp != "e3ih":
+        sys.exit("--len-eval applies to e3ih only (e1 always evaluates by length)")
     tag = f"_{a.variant}" if (a.variant != "default" or a.exp == "e3ih") else ""     # the E1/E2a/E4 run names are unchanged
     name = f"{a.exp}_{a.model}_p{a.pairs}_lr{lr:g}_s{a.seed}" if a.exp == "e4" else f"{a.exp}_{a.model}{tag}_lr{lr:g}_s{a.seed}"
     run_dir = pathlib.Path(a.out) / name
@@ -93,7 +97,7 @@ def main():
     t_train = time.time() - t0
     summary = {**final, "run": name, "exp": a.exp, "model": a.model, "variant": a.variant, "lr": lr, "seed": a.seed, "pairs": a.pairs, "batch": BATCH, "steps": steps, "params": model.num_params(),
                "eval_sequences": cfg.eval_batches * BATCH, "train_seconds": round(t_train, 1)}
-    if a.exp == "e1":
+    if a.exp == "e1" or a.len_eval:
         t1 = time.time()
         res = eval_lengths(model, lambda L: (lambda bs, i, T=InductionTask(seq_len=L, vocab=16): induction_batch(T, bs, a.seed, "eval", i)),
                            a.lengths, n_min=1000, device=a.device, amp=cfg.amp)
