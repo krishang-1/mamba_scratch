@@ -50,3 +50,23 @@ def test_unpaired_seeds_are_not_used(tmp_path):
 def test_a_resolved_positive_difference_with_upper_end_beyond_0_05_is_not_parity(tmp_path):
     r = a5.c7(make(tmp_path, {0: 1.85, 1: 1.86, 2: 1.87}, {0: 1.80, 1: 1.80, 2: 1.80}))             # differences +0.05, +0.06, +0.07: lower end above -0.05, upper end above +0.05
     assert r["parity"] is False and r["reading"].startswith("resolved difference, Mamba higher") and r["paired"]["lo"] > -0.05 and r["paired"]["hi"] > 0.05
+
+
+def test_two_run_folders_are_read_together_and_a_duplicate_seed_is_an_error(tmp_path):
+    """Amendment 12: the refined C7 takes the transformer from the original E5 and Mamba from the rerun (or the reverse)."""
+    (tmp_path / "orig").mkdir(), (tmp_path / "rerun").mkdir()
+    make(tmp_path / "orig", {}, {0: 1.80, 1: 1.80, 2: 1.81})
+    for s, v in {0: 1.70, 1: 1.71, 2: 1.72}.items():
+        r = tmp_path / "rerun" / f"e5_mamba_lr0.02_s{s}"
+        r.mkdir()
+        (r / "metrics.jsonl").write_text(json.dumps({"step": 50, "loss": 2.0, "grad_norm": 1.0, "loss_scale": 65536.0}) + "\n")
+        (r / "summary.json").write_text(json.dumps({"loss": v}))
+    runs = a5.load([tmp_path / "orig", tmp_path / "rerun"])
+    assert runs["mamba"][2]["lr"] == 0.02 and runs["mamba"][2]["val_loss"] == 1.72 and runs["transformer"][2]["val_loss"] == 1.81
+    assert a5.c7(runs)["seeds_used"] == [0, 1, 2]
+    make(tmp_path / "orig", {0: 1.9}, {})          # an original Mamba seed 0 next to the rerun's seed 0
+    try:
+        a5.load([tmp_path / "orig", tmp_path / "rerun"])
+        raise AssertionError("duplicate seed not detected")
+    except SystemExit as e:
+        assert "mamba seed 0 found twice" in str(e)

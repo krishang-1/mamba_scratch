@@ -1,7 +1,8 @@
 """E5 (language-model parity at small scale), criterion C7 of EXPERIMENTS.md, applied as written (Amendment 10).
 
-    .venv\\Scripts\\python.exe scripts\\analyze_e5.py RUNS_DIR OUT.json
+    .venv\\Scripts\\python.exe scripts\\analyze_e5.py RUNS_DIR [RUNS_DIR ...] OUT.json
 
+Several RUNS_DIRs are read together (Amendment 12: the refined C7 takes one model's runs from the original E5 and the other's from the rerun); a model and seed found twice is an error.
 RUNS_DIR holds e5_<model>_lr<lr>_s<seed>/ folders (summary.json, metrics.jsonl; ckpt.pt if present) of the full runs. Final validation loss (nats/token) per run, health per run
 (Amendment 4a: loss scale below 1 at any logged point, a stop by train(), or non-finite parameters when a checkpoint is present), and the seed-paired difference Mamba minus transformer
 with its 95% t-interval (df = n - 1). C7: "parity" is claimed only if the whole 95% interval lies within +-0.05 nats; an interval that includes 0 but is wider is "not resolved";
@@ -21,12 +22,15 @@ NAME = re.compile(r"^e5_(mamba|transformer)_lr([0-9.e+-]+)_s(\d+)$")
 PARITY = 0.05
 
 
-def load(root):
+def load(roots):
     out = {}
-    for d in sorted(pathlib.Path(root).iterdir()):
+    dirs = [d for root in ([roots] if isinstance(roots, (str, pathlib.Path)) else roots) for d in sorted(pathlib.Path(root).iterdir())]
+    for d in dirs:
         m = NAME.match(d.name)
         if not m or not (d / "summary.json").exists():
             continue
+        if int(m.group(3)) in out.get(m.group(1), {}):
+            raise SystemExit(f"{m.group(1)} seed {m.group(3)} found twice (second: {d})")
         s = json.loads((d / "summary.json").read_text())
         h = rh.trace_health([json.loads(line) for line in (d / "metrics.jsonl").open()])
         finite = None
@@ -58,12 +62,12 @@ def c7(runs):
     return res
 
 
-def main(root, dest):
-    runs = load(root)
+def main(roots, dest):
+    runs = load(roots)
     res = {**c7(runs), "health": {m: {s: {k: r[k] for k in ("failed", "min_loss_scale", "headroom_flag", "max_fp16_fraction", "stopped_at_step")} for s, r in runs[m].items()} for m in runs}}
     pathlib.Path(dest).write_text(json.dumps(res, indent=1, default=str))
     print(res["status"], res["reading"], res.get("paired"))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1:-1], sys.argv[-1])

@@ -23,6 +23,7 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "k": ("job_k.py", "mamba-scratch-job-k", 3 * 3600 + 1800),
         "e5p": ("job_e5p.py", "mamba-scratch-job-e5p", 30 * 60),
         "e5q": ("job_e5p.py", "mamba-scratch-job-e5q", 30 * 60),
+        "e5r": ("job_e5p.py", "mamba-scratch-job-e5r", 30 * 60),
         "l": ("job_e3.py", "mamba-scratch-job-l", 90 * 60),
         "m": ("job_e3.py", "mamba-scratch-job-m", 4 * 3600 + 1800),
         "len": ("job_len.py", "mamba-scratch-job-len", 45 * 60),
@@ -30,9 +31,11 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
 EXTRA = {"b14b": {"b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165_slim.pt"}}   # int16 copy of the batch: a Kaggle push rejects large scripts
-PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n'}       # job_e3.py runs one of two parts, chosen by the line prepended here
+PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
+          "e5r": 'RUNS_DEFAULT = "mamba:5e-3,mamba:2e-2,transformer:2e-3,transformer:5e-3"\nCAP_S = 720\n'}      # Amendment 12: each model its own two points; cap 0.2 GPU-h       # job_e3.py runs one of two parts, chosen by the line prepended here
 KERNEL_SOURCES = {"len": ["krishangraju/mamba-scratch-job-m"]}        # the checkpoints of Job M are that kernel's output; a kernel source mounts it under /kaggle/input/
-DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"], "e5p": ["krishangraju/tinystories-bpe4096-100m"], "e5q": ["krishangraju/tinystories-bpe4096-100m"]}        # private dataset made by scripts/prepare_tinystories.py
+DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"], "e5p": ["krishangraju/tinystories-bpe4096-100m"], "e5q": ["krishangraju/tinystories-bpe4096-100m"],
+            "e5r": ["krishangraju/tinystories-bpe4096-100m"]}        # private dataset made by scripts/prepare_tinystories.py
 
 
 def build(job: str) -> pathlib.Path:
