@@ -1,0 +1,72 @@
+{
+ "gradscaler_nan_repro": "torch 2.11.0+cu130 device cuda\n   scale found_inf  grads finite after unscale_  step applied  params finite\n   7e+04         0                         True          True           True\n   1e+00         0                         True          True           True\n   1e-30         0                         True          True           True\n   1e-38         0                         True          True           True\n   1e-40         0                        False          True          False\n   1e-45         0                        False          True          False\n   0e+00         0                        False          True          False\n",
+ "mamba_lr1e-2": {
+  "returncode": 0,
+  "seconds": 201.7,
+  "tail": "{\"loss\": 2.1945805525779725, \"token_acc\": 0.50152099609375, \"seq_acc\": 0.0, \"n_target_tokens\": 1638400, \"run\": \"e5_mamba_lr0.01_s0\", \"model\": \"mamba\", \"lr\": 0.01, \"seed\": 0, \"steps\": 610, \"batch\": 32, \"seq_len\": 512, \"params\": 2800896, \"train_tokens_seen\": 9994240, \"val_tokens_scored\": 1638400, \"script_seconds\": 197.5}\n",
+  "health": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0003384812377870054,
+   "max_fp16_tensor": "layers.0.mixer.in_proj",
+   "max_fp32_fraction_of_fp16_limit": 0.005362003794168343,
+   "val_loss": 2.1945805525779725
+  }
+ },
+ "transformer_lr1e-2": {
+  "returncode": 0,
+  "seconds": 57.4,
+  "tail": "{\"loss\": 3.589847776889801, \"token_acc\": 0.304593505859375, \"seq_acc\": 0.0, \"n_target_tokens\": 1638400, \"run\": \"e5_transformer_lr0.01_s0\", \"model\": \"transformer\", \"lr\": 0.01, \"seed\": 0, \"steps\": 610, \"batch\": 32, \"seq_len\": 512, \"params\": 2812160, \"train_tokens_seen\": 9994240, \"val_tokens_scored\": 1638400, \"script_seconds\": 54.9}\n",
+  "health": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 8192.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.04863825109916951,
+   "max_fp16_tensor": "layers.0.mlp.w2",
+   "max_fp32_fraction_of_fp16_limit": 0.060124205797546716,
+   "val_loss": 3.589847776889801
+  }
+ },
+ "mamba_lr3e-2": {
+  "returncode": 0,
+  "seconds": 91.2,
+  "tail": "{\"loss\": 2.6148936462402346, \"token_acc\": 0.439788818359375, \"seq_acc\": 0.0, \"n_target_tokens\": 1638400, \"run\": \"e5_mamba_lr0.03_s0\", \"model\": \"mamba\", \"lr\": 0.03, \"seed\": 0, \"steps\": 610, \"batch\": 32, \"seq_len\": 512, \"params\": 2800896, \"train_tokens_seen\": 9994240, \"val_tokens_scored\": 1638400, \"script_seconds\": 88.7}\n",
+  "health": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 16384.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.003373839765510503,
+   "max_fp16_tensor": "layers.0.mixer.ssm.x_proj",
+   "max_fp32_fraction_of_fp16_limit": 228550.14362481682,
+   "val_loss": 2.6148936462402346
+  }
+ },
+ "transformer_lr3e-2": {
+  "returncode": 0,
+  "seconds": 57.0,
+  "tail": "{\"loss\": 4.197622995376587, \"token_acc\": 0.2371270751953125, \"seq_acc\": 0.0, \"n_target_tokens\": 1638400, \"run\": \"e5_transformer_lr0.03_s0\", \"model\": \"transformer\", \"lr\": 0.03, \"seed\": 0, \"steps\": 610, \"batch\": 32, \"seq_len\": 512, \"params\": 2812160, \"train_tokens_seen\": 9994240, \"val_tokens_scored\": 1638400, \"script_seconds\": 54.4}\n",
+  "health": {
+   "failed": false,
+   "reasons": [],
+   "min_loss_scale": 65536.0,
+   "params_all_finite": true,
+   "stopped_at_step": null,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.48314606741573035,
+   "max_fp16_tensor": "layers.0.mlp.w2",
+   "max_fp32_fraction_of_fp16_limit": 0.5205208722940584,
+   "val_loss": 4.197622995376587
+  }
+ },
+ "total_seconds": 425.4
+}

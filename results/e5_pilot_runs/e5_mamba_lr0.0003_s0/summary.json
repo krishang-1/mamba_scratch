@@ -1,0 +1,17 @@
+{
+ "loss": 3.223403766155243,
+ "token_acc": 0.38646484375,
+ "seq_acc": 0.0,
+ "n_target_tokens": 1638400,
+ "run": "e5_mamba_lr0.0003_s0",
+ "model": "mamba",
+ "lr": 0.0003,
+ "seed": 0,
+ "steps": 610,
+ "batch": 32,
+ "seq_len": 512,
+ "params": 2800896,
+ "train_tokens_seen": 9994240,
+ "val_tokens_scored": 1638400,
+ "script_seconds": 516.8
+}

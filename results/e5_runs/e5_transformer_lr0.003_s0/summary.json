@@ -1,0 +1,17 @@
+{
+ "loss": 1.8087260846296946,
+ "token_acc": 0.561468505859375,
+ "seq_acc": 0.0,
+ "n_target_tokens": 4915200,
+ "run": "e5_transformer_lr0.003_s0",
+ "model": "transformer",
+ "lr": 0.003,
+ "seed": 0,
+ "steps": 6100,
+ "batch": 32,
+ "seq_len": 512,
+ "params": 2812160,
+ "train_tokens_seen": 99942400,
+ "val_tokens_scored": 4915200,
+ "script_seconds": 658.0
+}

@@ -4,7 +4,7 @@
     .venv\\Scripts\\python.exe scripts\\make_all_tables.py --write    (rewrite the committed tables from the raw runs)
 
 Covered (each generator is the script that made the committed file, run on the committed raw runs): e1_e2a_analysis.json, e1_e2a_tables.md, e1_e2a_rerun_analysis.json, e1_e2a_rerun_tables.md,
-e3_optionA_analysis.json, e4_analysis.json. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
+e3_optionA_analysis.json, e4_analysis.json, e5_analysis.json, len_eval_analysis.json, len_eval_tables.md. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
 not committed (the regenerated value is null). NOT covered: e1_e2a_health.json (its failure flags for Job I need checkpoints that are not committed), the plots, and the raw t4_*.json job outputs
 (they are data, not tables derived from other files).
 """
@@ -35,10 +35,14 @@ def regenerate(out_dir, results=RESULTS):
     (out / "e3_optionA.json").replace(out / "e3_optionA_analysis.json")
     run(s / "analyze_e4.py", results / "e4_runs", out / "e4")
     (out / "e4.json").replace(out / "e4_analysis.json")
+    run(s / "analyze_e5.py", results / "e5_runs", out / "e5_analysis.json")
+    run(s / "analyze_len.py", results / "t4_job_len.json", out / "len_eval")
+    (out / "len_eval.json").replace(out / "len_eval_analysis.json")
+    (out / "len_eval.md").replace(out / "len_eval_tables.md")
     return NAMES
 
 
-NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json"]
+NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "len_eval_analysis.json", "len_eval_tables.md"]
 
 
 def _mask(x):

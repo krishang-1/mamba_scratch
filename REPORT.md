@@ -7,7 +7,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Summary | 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
 | II. Verification | 13 |
-| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 11 Job K |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 11 Job K |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
@@ -20,7 +20,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 
 **Run.** Experiments E1 to E5 as fixed in EXPERIMENTS.md, with every change recorded as a dated amendment (section 14). The first batch of Mamba runs failed numerically in fp16 in 6 of 9 runs; the cause (bug B14, an fp16 overflow in the mixer) and a second bug (B15, a `GradScaler` that writes NaN into the weights at a tiny loss scale) were found and fixed, and the 9 runs repeated: 0 of 9 failed (section 16).
 
-**What the results say (details and wording rules in section 15).** C1 (length extrapolation): "against" as the criterion is written (Mamba at L=4096 with the learning rate the rule picks: 0.473 / 0.935 / 0.793, two of three seeds below 0.9), with the Mamba-minus-transformer difference resolved and positive. C2 (selection is necessary for Selective Copying): "for" on one task, one learning rate, 3 seeds; the all-fixed model reaches sequence accuracy 0.000 in every seed against 1.000 for default Mamba. C3 to C5 (ablations on induction heads): **not resolved, because the task is at the ceiling** (the all-fixed model also reaches 1.000 there). C6 (MQAR): no reading, because neither model learned the task in 23 of 24 runs. C7 (language-model parity): not reported in this version. C8: measured once (section 5).
+**What the results say (details and wording rules in section 15).** C1 (length extrapolation): "against" as the criterion is written (Mamba at L=4096 with the learning rate the rule picks: 0.473 / 0.935 / 0.793, two of three seeds below 0.9), with the Mamba-minus-transformer difference resolved and positive. C2 (selection is necessary for Selective Copying): "for" on one task, one learning rate, 3 seeds; the all-fixed model reaches sequence accuracy 0.000 in every seed against 1.000 for default Mamba. C3 to C5 (ablations on induction heads): **not resolved, because the task is at the ceiling** (the all-fixed model also reaches 1.000 there). C6 (MQAR): no reading, because neither model learned the task in 23 of 24 runs. C7 (language-model parity at small scale): Mamba's validation loss is lower by 0.062 +- 0.018 nats (3 seeds, each model at its own pilot-picked learning rate); the difference is resolved, so parity within +-0.05 is not claimed, and the two models were tuned unequally well. C8: measured once (section 5).
 
 **Main limits (section 17).** Tiny models, step counts far below the papers', 3 seeds, one GPU type and one Triton version; several causes of the gaps to the paper are untested.
 
@@ -551,6 +551,93 @@ Paired difference Mamba minus transformer (95% t-interval, df = 2), per pair cou
 **What this shows and does not show.** At lr 1e-3 and 30,000 steps neither model learned the task in 23 of 24 runs: accuracies are low and nearly equal across the two models, and they fall as the number of pairs rises. One run (transformer, 4 pairs, seed 2) solved it completely (1.000), and its two sibling seeds did not, so even there the outcome is a seed lottery. There is **no reading of C6** (Amendment 6 defines no composite verdict) and no evidence for or against Mamba's recall advantage: a task neither model solves cannot rank them. That the low level is a chance or frequency baseline was not checked; the likely causes (one lr for both models, 30,000 steps, no warmup/lr tuning on this task) are **untested**. Any claim about recall would need a version of E4 in which the models first learn the task, which is a new amendment and new GPU time.
 **Cost.** GPU seconds by script timers: launch 1 1,191.8 s, launch 2 952.0 s, launch 3 12,020.0 s (wall 6,020.4 s), total **14,163.8 s = 3.93 GPU-h against the 3.9 GPU-h cap (14,040 s): 123.8 s (0.9%) over.** The budget rule projects with the measured per-run estimates (Mamba 595 s, transformer 476 s); the runs of this session were slower (Mamba 636-648 s, transformer 551-566 s in the first four), so the realised total passed the cap although every start was inside the projection. Reported as it happened.
 
+## 19. E5: language-model parity at small scale (full run, overnight 2026-12-15; Amendments 5, 8, 9, 10)
+
+**Status: not yet seen by the user when written.** TinyStories BPE-4096 (100M tokens), d=256, 4 layers, L=512, batch 32, 6,100 steps, 300-step warmup, cosine to 10%, weight decay 0.1, fp16 AMP, B14 fix, seeds 0 to 2 with data seed = run seed, **each model at the learning rate the pilots picked: Mamba 1e-2, transformer 3e-3** (Amendment 10; pilot table there and in `results/e5_pilot_pick.json`, `results/e5_pilot_runs/`). Parameters 2,800,896 (Mamba) and 2,812,160 (transformer). Validation loss = mean cross-entropy over 300 random windows (4,915,200 target tokens) at step 6,100. Raw data: `results/e5_runs/`, `results/t4_job_e5.json`, `results/e5_analysis.json` (`scripts/analyze_e5.py`).
+**Health: all 6 runs healthy** (minimum loss scale 65,536 in every run, no stop, no headroom flag; largest fp16 tensor 0.0004 of the limit for Mamba, 0.001 for the transformer). Mamba at 1e-2 did not show the instability that Amendment 10 warned about.
+
+| seed | Mamba val loss | transformer val loss | difference (Mamba minus transformer) | token accuracy (Mamba, transformer) |
+|---|---|---|---|---|
+| 0 | 1.7389 | 1.8087 | -0.0699 | 0.5725, 0.5615 |
+| 1 | 1.7374 | 1.7989 | -0.0615 | 0.5729, 0.5636 |
+| 2 | 1.7465 | 1.8022 | -0.0557 | 0.5712, 0.5627 |
+
+**C7 as written:** the paired difference is **-0.0623 +- 0.0177** (95% t-interval, df = 2: from -0.0800 to -0.0446). The interval excludes 0, so the difference is **resolved, with Mamba's validation loss lower**; "parity" is claimed only if the whole interval lies within +-0.05 nats, and its lower end is at -0.080, so **parity is not claimed**.
+**What this does not show.** The two models were tuned unequally well: each at the best of 5 learning rates in a one-seed 610-step pilot (Mamba's pick is 3.3 times the transformer's, short pilots favour high rates, steps of the grid are a factor 3 to 3.3), so a transformer at a better learning rate could close part of the 0.06 nats; this was not tried. One dataset, one size, 6,100 steps (about 100M tokens seen); nothing about larger scale or other data. The matched parameter counts differ by 0.4%.
+**Cost.** 4,593.5 GPU-s = **1.28 GPU-h** (estimate 4,906 s = 1.36, cap 5,397 s = 1.50; wall 2,435.8 s on two T4s). Per run: Mamba 1,018.0, 880.5, 880.4 s (estimate 922), transformer 663.7, 575.6, 575.3 s (estimate 570); the first run of each model was the slow one (1,018.0 and 663.7 s).
+
+## 20. Exploratory length evaluation of the Job M checkpoints (Amendment 11, overnight 2026-12-15)
+
+**Status: exploratory. Decided after the L=256 ceiling of section 12 was seen (Amendment 11 says so before the run); it cannot settle C3, C4 or C5, which stay as read in section 12.** Not yet seen by the user when written.
+The 30 checkpoints of Job M (induction heads, trained at L=256 for 25,000 steps at lr 1e-3, 10 variants x 3 seeds) were evaluated at L = 256, 1024, 4096 and 16384 on at least 1,000 sequences per length (1,008 at 16,384), eval only, fp16 AMP, one T4 (`kaggle/job_len.py`, `results/t4_job_len.json`, `results/len_eval/`, `scripts/analyze_len.py`). All 30 loaded with finite parameters and finite losses at every length. **Check that the checkpoints loaded: the L=256 sequence accuracy of every one of the 30 models equals the value in Job M's `summary.json` exactly** (the evaluation uses the same sequences, not new ones as Amendment 11 assumed; the amendment's wording "equal only up to sampling error" was too cautious). Cost: 198.5 GPU-s = 0.055 GPU-h (estimate 640 s, cap 704 s).
+
+Sequence accuracy per seed (0, 1, 2), mean, and the seed-paired difference to the default with its 95% t-interval (df = 2); "not resolved" = interval includes 0:
+
+
+
+### L = 256
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| default | 1.000, 1.000, 1.000 | 1.000 | - |
+| n1 | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| n4 | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| narrow | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| noB | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| noC | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| noconv | 0.930, 0.487, 0.916 | 0.778 | -0.222 +- 0.625: not resolved (interval includes 0) |
+| nodelta | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| zoh | 1.000, 1.000, 1.000 | 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+
+### L = 1024
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 0.314, 0.415, 0.166 | 0.299 | -0.701 +- 0.312: first is smaller |
+| default | 0.998, 1.000, 1.000 | 0.999 | - |
+| n1 | 0.968, 1.000, 1.000 | 0.989 | -0.010 +- 0.043: not resolved (interval includes 0) |
+| n4 | 1.000, 1.000, 0.997 | 0.999 | -0.000 +- 0.006: not resolved (interval includes 0) |
+| narrow | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+| noB | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+| noC | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+| noconv | 0.941, 0.472, 0.928 | 0.780 | -0.219 +- 0.666: not resolved (interval includes 0) |
+| nodelta | 0.893, 0.971, 0.345 | 0.736 | -0.263 +- 0.849: not resolved (interval includes 0) |
+| zoh | 1.000, 1.000, 1.000 | 1.000 | +0.001 +- 0.003: not resolved (interval includes 0) |
+
+### L = 4096
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 0.129, 0.146, 0.088 | 0.121 | -0.763 +- 0.507: first is smaller |
+| default | 0.658, 1.000, 0.994 | 0.884 | - |
+| n1 | 0.229, 0.847, 1.000 | 0.692 | -0.192 +- 0.546: not resolved (interval includes 0) |
+| n4 | 1.000, 1.000, 0.412 | 0.804 | -0.080 +- 1.160: not resolved (interval includes 0) |
+| narrow | 0.518, 0.892, 0.495 | 0.635 | -0.249 +- 0.539: not resolved (interval includes 0) |
+| noB | 1.000, 1.000, 1.000 | 1.000 | +0.116 +- 0.486: not resolved (interval includes 0) |
+| noC | 0.886, 1.000, 1.000 | 0.962 | +0.078 +- 0.322: not resolved (interval includes 0) |
+| noconv | 0.932, 0.454, 0.519 | 0.635 | -0.249 +- 1.128: not resolved (interval includes 0) |
+| nodelta | 0.268, 0.332, 0.131 | 0.243 | -0.641 +- 0.590: first is smaller |
+| zoh | 0.914, 0.972, 1.000 | 0.962 | +0.078 +- 0.385: not resolved (interval includes 0) |
+
+### L = 16384
+
+| variant | seq acc seeds 0, 1, 2 | mean | difference to default (95% interval) |
+|---|---|---|---|
+| allfixed | 0.080, 0.086, 0.070 | 0.079 | -0.471 +- 0.821: not resolved (interval includes 0) |
+| default | 0.249, 0.910, 0.490 | 0.550 | - |
+| n1 | 0.079, 0.429, 0.818 | 0.442 | -0.107 +- 1.014: not resolved (interval includes 0) |
+| n4 | 0.977, 0.855, 0.150 | 0.661 | +0.111 +- 1.374: not resolved (interval includes 0) |
+| narrow | 0.167, 0.406, 0.198 | 0.257 | -0.293 +- 0.524: not resolved (interval includes 0) |
+| noB | 1.000, 0.845, 0.798 | 0.881 | +0.331 +- 1.014: not resolved (interval includes 0) |
+| noC | 0.280, 1.000, 1.000 | 0.760 | +0.210 +- 0.649: not resolved (interval includes 0) |
+| noconv | 0.906, 0.445, 0.203 | 0.518 | -0.031 +- 1.497: not resolved (interval includes 0) |
+| nodelta | 0.095, 0.151, 0.084 | 0.110 | -0.439 +- 0.755: not resolved (interval includes 0) |
+| zoh | 0.493, 0.500, 0.816 | 0.603 | +0.054 +- 1.002: not resolved (interval includes 0) |
+
+**What can be said.** Beyond the training length the ceiling disappears and the default itself is uneven across seeds (L=16384: 0.249 / 0.910 / 0.490). The all-fixed model is clearly lower at L=1024 (-0.701 +- 0.312) and L=4096 (-0.763 +- 0.507), and so is the variant without selective delta at L=4096 (-0.641 +- 0.590); neither is resolved at L=16384 (both sit near 0.1 against a default mean of 0.55, but the default's spread is large). Dropping selective B or selective C does not lower the mean accuracy at 1024, 4096 or 16384 (all intervals include 0; the means are at or above the default's). The no-convolution models are not worse because of length: they are at 0.93, 0.49, 0.92 already at L=256 (section 12), and seeds 0 and 1 hold their accuracy up to 16384.
+**What cannot be said.** This is an observation, not a test. Ten variants and four lengths were compared with no multiplicity correction (a few intervals excluding 0 are expected by chance), with 3 seeds; the evaluation was chosen after the L=256 results were seen; and the ablated models differ in parameter count. A statement such as "selective delta, not B or C, carries length generalisation on this task" would be a hypothesis to pre-register and test with more seeds; it is not a finding here.
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -565,7 +652,7 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 | C4 The convolution matters little or a lot | **not resolved** | without it 0.930 / 0.487 / 0.916 against 1.000; paired difference -0.222 +- 0.625. The direction (lower in all three seeds) is an observation only | 12 |
 | C5 Exact ZOH changes nothing measurable | literal reading "no difference"; **uninformative** | interval includes 0 and has zero width because both forms are at 1.000; a task that cannot separate the all-fixed model from the default cannot show two discretisations differ | 12 |
 | C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved; causes untested | 11 |
-| C7 Parity at small scale (E5) | **not reported** in this version | learning-rate pilot done (Amendment 10 fixes the rates); the full run is not reported here | EXPERIMENTS.md Amendment 10 |
+| C7 Parity at small scale (E5) | **resolved difference, Mamba lower; parity not claimed** | 3 healthy paired seeds, each model at its own pilot-picked lr (Mamba 1e-2, transformer 3e-3): validation loss difference Mamba minus transformer -0.0623 +- 0.0177 nats, interval -0.080 to -0.045, not within +-0.05. The models were tuned unequally well (one-seed 610-step pilots) | 19 |
 | C8 Per-token cost (E6) | measured once at d=256, 4 layers; not repeated at larger widths | | 5 |
 
 Not run: E2b (Selective Copying at L=4096, deferred by Amendment 3), E6 at larger widths, E3 variants other than the ones above on Selective Copying.
@@ -679,7 +766,7 @@ In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the inp
 - **The ceiling problem in E3.** The ablation grid ran on induction heads at 25,000 steps and lr 1e-3, where default Mamba is at 1.000, so C3 to C5 cannot be read; the same ablation on Selective Copying was run for one arm only (all three fixed). The exploratory length evaluation (Amendment 11) was decided after seeing this and cannot settle C3.
 - **E4 did not train.** One learning rate for both models and 30,000 steps were not enough for the models to learn the task; the task format is MQAR-style and not a Zoology reproduction (section 6). No ranking of the models follows.
 - **Task formats.** Selective Copying and Induction Heads formats and step counts follow the papers only where marked confirmed in section 6; other details are marked unconfirmed there.
-- **E5 learning rates.** Chosen from one-seed, 610-step pilots on a grid with steps of a factor 3 to 3.3; the two models may be tuned unequally well (Amendment 10).
+- **E5 learning rates.** Chosen from one-seed, 610-step pilots on a grid with steps of a factor 3 to 3.3; the two models may be tuned unequally well (Amendment 10), so the 0.06-nat advantage of Mamba in C7 is conditional on those choices.
 - **Not run.** E2b, E6 beyond the one measurement, any claim about long-context language modelling or Mamba-2 speed.
 - **Slow first run.** The first Mamba run of a Kaggle session took up to 430 s longer than later ones in the E5 pilots (cause not diagnosed; consistent with a one-time Triton compile).
 
@@ -696,6 +783,8 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | K | E4, 24 runs over three launches | 1,191.8 + 952.0 + 12,020.0 = 14,163.8 | 3.93 (cap 3.9: 0.9% over) |
 | L | E3 all-fixed arm, 3 runs | 3,274.1 | 0.91 (cap 1.2) |
 | M | E3 option A, 30 runs | 11,102.9 | 3.08 (cap 3.6) |
-| total of the rows above | | | **14.7** |
+| E5 full run, 6 runs | Mamba 1e-2, transformer 3e-3, 3 seeds | 4,593.5 | 1.28 (cap 1.50) |
+| length evaluation of Job M | 30 checkpoints, eval only | 198.5 | 0.055 (cap 0.20) |
+| total of the rows above | | | **16.0** |
 
-Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). The full E5 and the length evaluation (Amendments 10 and 11) are reported separately when they have been read.
+Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 
