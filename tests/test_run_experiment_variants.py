@@ -51,3 +51,16 @@ def test_variants_are_refused_for_the_transformer(tmp_path):
 def test_e3ih_settings_are_those_of_amendment_7():
     e = rx.EXPERIMENTS["e3ih"]
     assert (e["steps"], e["lr"], e["wd"]) == (25_000, 1e-3, 0.0) and (e["task"].seq_len, e["task"].vocab) == (256, 16)
+
+
+def test_len_eval_adds_the_e1_length_evaluation_to_e3ih_only(tmp_path):
+    """Amendment 14: e3ih trained exactly as option A, then evaluated by length as E1 (lengths.json, acc_by_length); refused for other experiments."""
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_experiment.py"), "e3ih", "--model", "mamba", "--variant", "nodelta", "--seed", "3", "--device", "cpu", "--scan", "fast",
+                        "--steps", "2", "--len-eval", "--lengths", "64", "128", "--out", str(tmp_path)], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 0, r.stderr[-500:]
+    d = tmp_path / "e3ih_mamba_nodelta_lr0.001_s3"                    # the option A run name, unchanged by the flag
+    s = json.loads((d / "summary.json").read_text())
+    lens = json.loads((d / "lengths.json").read_text())
+    assert set(s["acc_by_length"]) == set(lens) == {"64", "128"} and all(v["n_seq"] >= 1000 for v in lens.values())
+    assert s["acc_by_length"]["128"] == lens["128"]["seq_acc"] and s["steps"] == 2 and s["lr"] == 1e-3
+    assert run(tmp_path / "x", "e2a", "--model", "mamba", "--len-eval").returncode != 0
