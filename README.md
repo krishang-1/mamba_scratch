@@ -57,7 +57,7 @@ is an observation, not a finding. C5 (exact ZOH against the official delta*B): t
 ceiling where even the all-fixed model cannot be told from the default. Amendment 7 named the ceiling as a risk. A task or step count below the ceiling would be needed; not run.
 
 **E4, MQAR-style recall (4, 8, 16, 32 pairs, L=256, 30,000 steps, lr 1e-3 for both models, 3 seeds; Amendment 6).** Neither model learned the task in 23 of the 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000, its sibling seeds did not).
-All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. The causes (one lr for both models, 30,000 steps) were not tested. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
+All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. A diagnostic pilot (Amendment 13, REPORT.md section 22; not a test of C6) tried 3 learning rates (3e-4 to 3e-3) at 4 and 8 pairs, seed 3, 6,000 steps: no run of either model left the plateau (best transformer sequence accuracy 0.052 at 4 pairs), so no E4 redo was drafted. Seeds, longer schedules, model size and the task format remain untested. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
 
 ## E5 result and the exploratory length evaluation (REPORT.md sections 19 and 20)
 

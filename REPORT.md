@@ -7,7 +7,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Summary | 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
 | II. Verification | 13 |
-| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
@@ -644,7 +644,7 @@ Sequence accuracy per seed (0, 1, 2), mean, and the seed-paired difference to th
 
 ## 21. Amendment 12: symmetric refinement of the E5 learning rates (job e5r, 2026-12-17)
 
-**Status: written before the user had read it.** Written after C7 was seen, at the user's request, to test how much C7 depends on the pilot-picked rates. Four new 610-step pilot runs, seed 0, everything else as the pilots of Amendments 5 and 8 (`kaggle/job_e5p.py`, `results/t4_job_e5r.json`, `results/e5_pilot_runs_a12/`; rule applied by `scripts/pick_e5_lr.py` to the union with the 10 earlier pilot runs: `results/e5_pilot_pick_a12.json`). All 4 runs healthy (minimum loss scale 65,536, no stop, no headroom flag; largest fp16 tensor at most 0.0033 of the limit; Mamba's fp32 gated product at 2e-2 reached 0.11 of the fp16 limit).
+**Status: written before the user had read it.** Written after C7 was seen, at the user's request, to test how much C7 depends on the pilot-picked rates. Four new 610-step pilot runs, seed 0, everything else as the pilots of Amendments 5 and 8 (`kaggle/job_e5p.py`, `results/t4_job_e5r.json`, `results/e5_pilot_runs_a12/`; rule applied by `scripts/pick_e5_lr.py` to the union with the 10 earlier pilot runs: `results/e5_pilot_a12_pick.json`). All 4 runs healthy (minimum loss scale 65,536, no stop, no headroom flag; largest fp16 tensor at most 0.0033 of the limit; Mamba's fp32 gated product at 2e-2 reached 0.11 of the fp16 limit).
 
 Final validation loss (nats/token, the same 100 windows); new points in bold:
 
@@ -656,6 +656,22 @@ Final validation loss (nats/token, the same 100 windows); new points in bold:
 **Reading, as Amendment 12 fixed it: neither pick changes** (Mamba 1e-2, transformer 3e-3), so nothing was rerun and **the C7 reading of section 19 stands** (there is no second reading). The transformer's 2e-3 is 0.0103 nats above its pick, **just outside the 0.01-nat tie rule** (a tie would have moved the pick to 2e-3, the lower rate, and triggered a rerun); its 5e-3 is 0.51 nats worse, so its optimum lies between about 2e-3 and 3e-3 at 610 steps. Mamba's neighbours are 0.023 (2e-2) and 0.063 (5e-3) above its pick.
 **What this does not show.** The comparison mixes runs from three sessions; run-to-run variation of one configuration across sessions was not measured, and differences of about 0.01 nats are within what it could be. It is still one seed at 610 steps with a 30-step warmup; the optimum for 6,100 steps may differ for either model. The two models are still each at the best of a one-seed pilot, which is not the same as being equally well tuned.
 **Cost.** 424.2 GPU-s = **0.12 GPU-h** (estimate 725 s, cap 720 s); the first Mamba run took 227.2 s against 85.9 s for the second (first-use overhead about 141 s).
+
+## 22. Amendment 13: E4 diagnostic pilot, a setup in which the transformer learns MQAR (job n, 2026-12-17)
+
+**Status: written before the user had read it. Not a test of C6; these runs are never used in a C6 reading.** The MQAR-style task and training of Amendment 6a, with 4 and 8 pairs, both models, lr in {3e-4, 1e-3, 3e-3}, seed 3, **6,000 steps** (a fifth of E4's; Amendment 13a explains why). 12 runs, two T4 lanes (`kaggle/job_e3.py` part `mqar`, `results/t4_job_n.json`, `results/e4_pilot_a13_runs/`; rule applied by `scripts/analyze_mqar_pilot.py`: `results/mqar_pilot_a13_analysis.json`, `results/mqar_pilot_a13_tables.md`). **All 12 runs healthy** (lowest loss scale 2,048, in Mamba at 8 pairs and 3e-3; no stop; no headroom flag; largest fp16 tensor at most 0.0006 of the limit).
+
+| model | pairs | 3e-4 | 1e-3 | 3e-3 |
+|---|---|---|---|---|
+| transformer | 4 | 0.048 (0.286) | 0.052 (0.296) | 0.048 (0.305) |
+| transformer | 8 | 0.000 (0.216) | 0.000 (0.218) | 0.000 (0.219) |
+| Mamba | 4 | 0.036 (0.294) | 0.039 (0.309) | 0.032 (0.302) |
+| Mamba | 8 | 0.000 (0.214) | 0.000 (0.223) | 0.000 (0.200) |
+
+Sequence accuracy (token accuracy over the query positions in brackets), 1,024 held-out sequences per run.
+**Reading, as Amendment 13b fixed it: "report and stop".** The transformer's best sequence accuracy at 4 pairs is 0.052, far below 0.9, so no E4 redo is drafted. Every run sits on the same plateau as 23 of the 24 E4 runs (token accuracy about 0.3 at 4 pairs and 0.2 at 8), at every learning rate tried.
+**What this does not show.** One seed, and 6,000 steps with the cosine schedule compressed to them. The one E4 run that learned (seed 2, 30,000-step schedule) left the plateau at about step 1,400, so a schedule effect cannot be excluded, nor can a seed effect (1 of 3 seeds learned in E4). Learning rate alone, within 3e-4 to 3e-3, did not get either model off the plateau at seed 3. Untested: other seeds, longer runs, a larger model, other task formats (for example queries at every pair, as in Zoology).
+**Cost.** 1,364.8 GPU-s = **0.38 GPU-h** (estimate 1,780 s, cap 1,958 s; wall 738.7 s on two T4s). Per run: Mamba 119.3 to 137.2 s (estimate 147), transformer 98.5 to 109.0 s (estimate 133).
 
 # Part IV. Results by claim
 
@@ -670,7 +686,7 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 | C3 Which of delta, B, C matter (E3) | **not resolved** (task at the ceiling) | on induction heads (L=256, 25,000 steps) every single ablation and the all-fixed model reached 1.000 in all seeds: all paired differences 0.000 with zero-width intervals. This does not mean they do not matter: all-fixed gets 0.000 on Selective Copying (C2) | 12, 10 |
 | C4 The convolution matters little or a lot | **not resolved** | without it 0.930 / 0.487 / 0.916 against 1.000; paired difference -0.222 +- 0.625. The direction (lower in all three seeds) is an observation only | 12 |
 | C5 Exact ZOH changes nothing measurable | literal reading "no difference"; **uninformative** | interval includes 0 and has zero width because both forms are at 1.000; a task that cannot separate the all-fixed model from the default cannot show two discretisations differ | 12 |
-| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved; causes untested | 11 |
+| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved. A diagnostic pilot (Amendment 13: 3 learning rates, 4 and 8 pairs, seed 3, 6,000 steps) found no setup in which the transformer learns (best 0.052 at 4 pairs) | 11, 22 |
 | C7 Parity at small scale (E5) | **resolved difference, Mamba lower; parity not claimed** | 3 healthy paired seeds, each model at its own pilot-picked lr (Mamba 1e-2, transformer 3e-3): validation loss difference Mamba minus transformer -0.0623 +- 0.0177 nats, interval -0.080 to -0.045, not within +-0.05. The models were tuned unequally well (one-seed 610-step pilots). Conditions: one dataset, one size, pilot-picked rates. A finer symmetric grid (Amendment 12) changed neither pick, so this is the only reading | 19, 21 |
 | C8 Per-token cost (E6) | measured once at d=256, 4 layers; not repeated at larger widths | | 5 |
 | C9 Selective delta helps length generalisation on induction heads (Amendment 14) | **pending** (pre-registered; runs on seeds 3 to 7) | hypothesis from the exploratory evaluation of seeds 0 to 2 (section 20: no-delta at L=4096 0.268 / 0.332 / 0.131 against default 0.658 / 1.000 / 0.994); those seeds do not count toward C9 | 20 |
