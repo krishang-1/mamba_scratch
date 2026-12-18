@@ -4,13 +4,17 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 
 | Part | Sections |
 |---|---|
-| Summary | 0 |
+| Abstract, summary | Abstract, 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
 | II. Verification | 13 |
 | III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
+
+## Abstract
+
+Mamba's selective state-space layer, block and a small language model were written from scratch in PyTorch, with a reference scan, a chunked PyTorch scan with a hand-written backward and a Triton kernel, each checked against the reference (and the block against the official implementation on the CPU). Nine claims were tested with tiny models on one Kaggle T4 under criteria fixed in advance; every later change is a dated amendment. Two fp16 bugs (B14, an overflow in the gated product; B15, `GradScaler` writing NaN into weights at a tiny loss scale) were found through failed runs and fixed before the comparisons were repeated. Results, each with its scope: length extrapolation on induction heads (C1) is **against** as written (2 of 3 seeds below 0.9 at L=4096), though Mamba stays far above the transformer; selection is **necessary** on Selective Copying (C2); the ablation grid on induction heads hit the ceiling (C3 to C5 not resolved); MQAR (C6) has no reading because neither model learned the task; at about 2.8M parameters on TinyStories Mamba's validation loss is **lower** by 0.062 +- 0.018 nats (C7, parity not claimed; one dataset, one size, pilot-picked learning rates); and a pre-registered test on fresh seeds found that **removing selective delta lowers induction-heads accuracy at L=4096** (C9, +0.474 +- 0.414, lower end +0.060). Nothing here speaks to scale.
 
 ## 0. Summary
 
@@ -702,7 +706,7 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 | C3 Which of delta, B, C matter (E3) | **not resolved** (task at the ceiling) | on induction heads (L=256, 25,000 steps) every single ablation and the all-fixed model reached 1.000 in all seeds: all paired differences 0.000 with zero-width intervals. This does not mean they do not matter: all-fixed gets 0.000 on Selective Copying (C2) | 12, 10 |
 | C4 The convolution matters little or a lot | **not resolved** | without it 0.930 / 0.487 / 0.916 against 1.000; paired difference -0.222 +- 0.625. The direction (lower in all three seeds) is an observation only | 12 |
 | C5 Exact ZOH changes nothing measurable | literal reading "no difference"; **uninformative** | interval includes 0 and has zero width because both forms are at 1.000; a task that cannot separate the all-fixed model from the default cannot show two discretisations differ | 12 |
-| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved. A diagnostic pilot (Amendment 13: 3 learning rates, 4 and 8 pairs, seed 3, 6,000 steps) found no setup in which the transformer learns (best 0.052 at 4 pairs) | 11, 22 |
+| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading; closed as future work** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved. A diagnostic pilot (Amendment 13: 3 learning rates, 4 and 8 pairs, seed 3, 6,000 steps) found no setup in which the transformer learns (best 0.052 at 4 pairs) | 11, 22 |
 | C7 Parity at small scale (E5) | **resolved difference, Mamba lower; parity not claimed** | 3 healthy paired seeds, each model at its own pilot-picked lr (Mamba 1e-2, transformer 3e-3): validation loss difference Mamba minus transformer -0.0623 +- 0.0177 nats, interval -0.080 to -0.045, not within +-0.05. The models were tuned unequally well (one-seed 610-step pilots). Conditions: one dataset, one size, pilot-picked rates. A finer symmetric grid (Amendment 12) changed neither pick, so this is the only reading | 19, 21 |
 | C8 Per-token cost (E6) | measured once at d=256, 4 layers; not repeated at larger widths | | 5 |
 | C9 Selective delta helps length generalisation on induction heads (Amendment 14) | **for**, one task | pre-registered, fresh seeds 3 to 7, all runs healthy: at L=4096 default minus no-delta +0.474 +- 0.414 (+0.060 to +0.889; default higher in 5 of 5 seeds). Secondary lengths 1024 and 16384 not resolved. Scope: induction heads trained at L=256, lr 1e-3, d=64 | 20, 23 |
@@ -812,13 +816,15 @@ In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the inp
 
 ## 17. Limitations
 
-- **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6; batch 64 against 8; warmup plus cosine against a constant learning rate); 3 seeds, so intervals are wide and only large effects can be resolved. Which of these gaps explains Mamba's shortfall in C1 is **untested**.
-- **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel is tuned for nothing. The comparison with the official code used their CPU reference scan, not their GPU kernel.
+- **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers, about 66K to 2.8M parameters; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6; batch 64 against 8; warmup plus cosine against a constant learning rate). Which of these gaps explains Mamba's shortfall in C1 is **untested** (a run at 150,000 steps is registered as Amendment 15; exploratory, it cannot change C1).
+- **Seeds and statistics.** 3 seeds per cell (5 for C9), so 95% t-intervals are wide (factor 4.30 at df = 2) and only large effects can be resolved; no correction for multiple comparisons outside the single pre-registered C9 test.
+- **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel's launch parameters were never tuned (a sweep is registered as Amendment 16). The comparison with the official code used their CPU reference scan, not their GPU kernel.
 - **Numerics.** fp16 with loss scaling only (no bf16 on a T4). Two bugs (B14, B15) were found by failures; other overflow paths may exist (section 16).
-- **The ceiling problem in E3.** The ablation grid ran on induction heads at 25,000 steps and lr 1e-3, where default Mamba is at 1.000, so C3 to C5 cannot be read; the same ablation on Selective Copying was run for one arm only (all three fixed). The exploratory length evaluation (Amendment 11) was decided after seeing this and cannot settle C3.
-- **E4 did not train.** One learning rate for both models and 30,000 steps were not enough for the models to learn the task; the task format is MQAR-style and not a Zoology reproduction (section 6). No ranking of the models follows.
+- **The ceiling problem in E3.** The ablation grid ran on induction heads at 25,000 steps and lr 1e-3, where default Mamba is at 1.000, so C3 to C5 cannot be read; on Selective Copying only the all-fixed arm was run. The length evaluation (Amendment 11) was decided after seeing this; its delta observation was then tested as C9, but B and C were not.
+- **C9's scope.** One task, one training length (256), one learning rate, one model size; no-delta also has 3% fewer parameters; the interval's lower end (+0.060) is close to 0.
+- **E4 is closed as future work.** Neither model learned the MQAR-style task, at one learning rate for 30,000 steps (E4) or at three learning rates for 6,000 steps (the Amendment 13 pilot, one seed). The pilot was short, and the Zoology format (a query at every pair, a fixed training set) was not tested on a GPU; the task here is not a Zoology reproduction (section 6). No ranking of the models follows.
 - **Task formats.** Selective Copying and Induction Heads formats and step counts follow the papers only where marked confirmed in section 6; other details are marked unconfirmed there.
-- **E5 learning rates.** Chosen from one-seed, 610-step pilots on a grid with steps of a factor 3 to 3.3; the two models may be tuned unequally well (Amendment 10), so the 0.06-nat advantage of Mamba in C7 is conditional on those choices.
+- **E5 learning rates.** Chosen from one-seed, 610-step pilots; a finer symmetric grid (Amendment 12) changed neither pick, but the pilots compare runs across sessions without a measure of session-to-session variation, and the transformer's next rate down missed the tie rule by 0.0003 nats. C7 is conditional on these choices.
 - **Not run.** E2b, E6 beyond the one measurement, any claim about long-context language modelling or Mamba-2 speed.
 - **Slow first run.** The first Mamba run of a Kaggle session took up to 430 s longer than later ones in the E5 pilots (cause not diagnosed; consistent with a one-time Triton compile).
 
