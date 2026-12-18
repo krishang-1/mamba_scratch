@@ -1,0 +1,26 @@
+{
+ "loss": 3.841705328855305e-09,
+ "token_acc": 1.0,
+ "seq_acc": 1.0,
+ "n_target_tokens": 1024,
+ "run": "e3ih_mamba_default_lr0.001_s4",
+ "exp": "e3ih",
+ "model": "mamba",
+ "variant": "default",
+ "lr": 0.001,
+ "seed": 4,
+ "pairs": null,
+ "batch": 64,
+ "steps": 25000,
+ "params": 66496,
+ "eval_sequences": 1024,
+ "train_seconds": 380.9,
+ "length_eval_seconds": 6.5,
+ "acc_by_length": {
+  "256": 1.0,
+  "1024": 0.8720703125,
+  "4096": 0.33984375,
+  "16384": 0.12797619047619047
+ },
+ "script_seconds": 387.3
+}

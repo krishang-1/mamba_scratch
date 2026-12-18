@@ -1,0 +1,183 @@
+{
+ "transformer_best_seq_acc_at_4_pairs": 0.0517578125,
+ "threshold": 0.9,
+ "ranking": {
+  "transformer": [
+   "e4_transformer_p4_lr0.001_s3",
+   "e4_transformer_p4_lr0.003_s3",
+   "e4_transformer_p4_lr0.0003_s3",
+   "e4_transformer_p8_lr0.003_s3",
+   "e4_transformer_p8_lr0.001_s3",
+   "e4_transformer_p8_lr0.0003_s3"
+  ],
+  "mamba": [
+   "e4_mamba_p4_lr0.001_s3",
+   "e4_mamba_p4_lr0.0003_s3",
+   "e4_mamba_p4_lr0.003_s3",
+   "e4_mamba_p8_lr0.001_s3",
+   "e4_mamba_p8_lr0.0003_s3",
+   "e4_mamba_p8_lr0.003_s3"
+  ]
+ },
+ "failed_runs": [],
+ "decision": "report and stop: the transformer did not reach sequence accuracy 0.9 at 4 pairs",
+ "redo_lr": null,
+ "runs": [
+  {
+   "run": "e4_mamba_p4_lr0.0003_s3",
+   "model": "mamba",
+   "pairs": 4,
+   "lr": 0.0003,
+   "steps": 6000,
+   "seq_acc": 0.0361328125,
+   "token_acc": 0.29443359375,
+   "failed": false,
+   "min_loss_scale": 32768.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00014431370603321935
+  },
+  {
+   "run": "e4_mamba_p4_lr0.001_s3",
+   "model": "mamba",
+   "pairs": 4,
+   "lr": 0.001,
+   "steps": 6000,
+   "seq_acc": 0.0390625,
+   "token_acc": 0.30859375,
+   "failed": false,
+   "min_loss_scale": 32768.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00022958998687103076
+  },
+  {
+   "run": "e4_mamba_p4_lr0.003_s3",
+   "model": "mamba",
+   "pairs": 4,
+   "lr": 0.003,
+   "steps": 6000,
+   "seq_acc": 0.0322265625,
+   "token_acc": 0.3017578125,
+   "failed": false,
+   "min_loss_scale": 16384.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0005505388983878847
+  },
+  {
+   "run": "e4_mamba_p8_lr0.0003_s3",
+   "model": "mamba",
+   "pairs": 8,
+   "lr": 0.0003,
+   "steps": 6000,
+   "seq_acc": 0.0,
+   "token_acc": 0.21435546875,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0001722223070346849
+  },
+  {
+   "run": "e4_mamba_p8_lr0.001_s3",
+   "model": "mamba",
+   "pairs": 8,
+   "lr": 0.001,
+   "steps": 6000,
+   "seq_acc": 0.0,
+   "token_acc": 0.22265625,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0002843337811431363
+  },
+  {
+   "run": "e4_mamba_p8_lr0.003_s3",
+   "model": "mamba",
+   "pairs": 8,
+   "lr": 0.003,
+   "steps": 6000,
+   "seq_acc": 0.0,
+   "token_acc": 0.19970703125,
+   "failed": false,
+   "min_loss_scale": 2048.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00047158379640937955
+  },
+  {
+   "run": "e4_transformer_p4_lr0.0003_s3",
+   "model": "transformer",
+   "pairs": 4,
+   "lr": 0.0003,
+   "steps": 6000,
+   "seq_acc": 0.0478515625,
+   "token_acc": 0.2861328125,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00016530479054714217
+  },
+  {
+   "run": "e4_transformer_p4_lr0.001_s3",
+   "model": "transformer",
+   "pairs": 4,
+   "lr": 0.001,
+   "steps": 6000,
+   "seq_acc": 0.0517578125,
+   "token_acc": 0.2958984375,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00017687374053492917
+  },
+  {
+   "run": "e4_transformer_p4_lr0.003_s3",
+   "model": "transformer",
+   "pairs": 4,
+   "lr": 0.003,
+   "steps": 6000,
+   "seq_acc": 0.0478515625,
+   "token_acc": 0.30517578125,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00017937835857352222
+  },
+  {
+   "run": "e4_transformer_p8_lr0.0003_s3",
+   "model": "transformer",
+   "pairs": 8,
+   "lr": 0.0003,
+   "steps": 6000,
+   "seq_acc": 0.0,
+   "token_acc": 0.216064453125,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.0001732957147655105
+  },
+  {
+   "run": "e4_transformer_p8_lr0.001_s3",
+   "model": "transformer",
+   "pairs": 8,
+   "lr": 0.001,
+   "steps": 6000,
+   "seq_acc": 0.0,
+   "token_acc": 0.218017578125,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00017985542867611138
+  },
+  {
+   "run": "e4_transformer_p8_lr0.003_s3",
+   "model": "transformer",
+   "pairs": 8,
+   "lr": 0.003,
+   "steps": 6000,
+   "seq_acc": 0.0,
+   "token_acc": 0.219482421875,
+   "failed": false,
+   "min_loss_scale": 65536.0,
+   "headroom_flag": false,
+   "max_fp16_fraction": 0.00019524093948461161
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "loss": 2.6542691045072786e-08,
+ "token_acc": 1.0,
+ "seq_acc": 1.0,
+ "n_target_tokens": 1024,
+ "run": "e3ih_mamba_nodelta_lr0.001_s5",
+ "exp": "e3ih",
+ "model": "mamba",
+ "variant": "nodelta",
+ "lr": 0.001,
+ "seed": 5,
+ "pairs": null,
+ "batch": 64,
+ "steps": 25000,
+ "params": 64448,
+ "eval_sequences": 1024,
+ "train_seconds": 364.7,
+ "length_eval_seconds": 6.0,
+ "acc_by_length": {
+  "256": 1.0,
+  "1024": 0.712890625,
+  "4096": 0.224609375,
+  "16384": 0.11011904761904762
+ },
+ "script_seconds": 370.7
+}

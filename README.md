@@ -24,10 +24,10 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 | 4d | E3 (ablations): all-fixed arm on Selective Copying (Job L, REPORT.md section 10) and the ablation grid on induction heads (Job M, REPORT.md section 12) | all-fixed arm: C2 "for" on one task; grid: **at the ceiling, C3 to C5 not resolved** |
 | 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) | all 24 runs numerically healthy; **neither model learned the task in 23 of 24 runs, so no C6 reading** |
 | 4f | E5 (language-model parity at small scale, TinyStories; REPORT.md section 19) | all 6 runs healthy; **C7: resolved difference, Mamba lower; parity not claimed** (one dataset, one size, pilot-picked learning rates) |
-| 4g | Exploratory length evaluation of the E3 induction-heads checkpoints (REPORT.md section 20) | observation only; the no-delta result is pre-registered as **C9, test pending** (Amendment 14) |
+| 4g | Exploratory length evaluation of the E3 induction-heads checkpoints (REPORT.md section 20), then the pre-registered test C9 (Amendment 14, section 23) | **C9 "for"** on one task: selective delta helps length generalisation (fresh seeds 3 to 7) |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 
-Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 14 (EXPERIMENTS.md) are pre-registered and their results are not in this file yet.
+Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 14: REPORT.md sections 21 to 23.
 
 ## E1 and E2a results (3 seeds per cell, fp16, one Kaggle T4 session each; Mamba from the repeat with the B14 fix, transformer from Job I)
 
@@ -57,18 +57,18 @@ is an observation, not a finding. C5 (exact ZOH against the official delta*B): t
 ceiling where even the all-fixed model cannot be told from the default. Amendment 7 named the ceiling as a risk. A task or step count below the ceiling would be needed; not run.
 
 **E4, MQAR-style recall (4, 8, 16, 32 pairs, L=256, 30,000 steps, lr 1e-3 for both models, 3 seeds; Amendment 6).** Neither model learned the task in 23 of the 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000, its sibling seeds did not).
-All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. The causes (one lr for both models, 30,000 steps) were not tested. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
+All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. A diagnostic pilot (Amendment 13, REPORT.md section 22; not a test of C6) tried 3 learning rates (3e-4 to 3e-3) at 4 and 8 pairs, seed 3, 6,000 steps: no run of either model left the plateau (best transformer sequence accuracy 0.052 at 4 pairs), so no E4 redo was drafted. Seeds, longer schedules, model size and the task format remain untested. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
 
 ## E5 result and the exploratory length evaluation (REPORT.md sections 19 and 20)
 
 **E5, language-model parity at small scale (Amendments 5, 8, 10).** TinyStories with a 4,096-token BPE, Mamba and the matched transformer at about 2.8M parameters (d=256, 4 layers), 6,100 steps at batch 32 x 512 tokens, 3 seeds, fp16, every run healthy.
 Each model trained at the learning rate its own pilot picked (Mamba 1e-2, transformer 3e-3). Validation loss, Mamba minus transformer: **-0.062 +- 0.018 nats** (95% t-interval, 3 paired seeds: -0.080 to -0.045).
 **C7 as written: a resolved difference, Mamba lower; parity (the whole interval within +-0.05) is not claimed.** This holds under three conditions: **one dataset, one model size, and learning rates picked by one-seed 610-step pilots** with a coarse grid, so the two models may be tuned unequally well.
-A finer, symmetric grid around both picks is pre-registered (Amendment 12). Nothing here says anything about larger models, longer training or other data.
+A finer, symmetric grid around both picks (Amendment 12, REPORT.md section 21) changed neither pick, so this reading stands; the transformer's next rate down (2e-3) missed the 0.01-nat tie rule by 0.0003 nats. Nothing here says anything about larger models, longer training or other data.
 
 **Exploratory length evaluation (Amendment 11), a hypothesis and not a finding.** The 30 induction-heads checkpoints of E3 (trained at L=256) were evaluated at L up to 16,384. This was decided after the L=256 ceiling was seen, with 10 variants x 4 lengths x 3 seeds and no correction for multiple comparisons.
 Beyond the training length, the model without selective delta scored lower than the default at L=4096 (0.268 / 0.332 / 0.131 against 0.658 / 1.000 / 0.994), and so did the all-fixed model, while dropping selective B or C did not lower the mean.
-The no-delta observation is now a pre-registered claim, **C9 (Amendment 14): default against no-delta at L=4096, on fresh seeds 3 to 7. The test is pending**, and the seeds above do not count toward it.
+The no-delta observation was then pre-registered as **C9 (Amendment 14): default against no-delta at L=4096, on fresh seeds 3 to 7** (the seeds above do not count). **Result: "for"**: default minus no-delta **+0.474 +- 0.414** (95% t-interval, +0.060 to +0.889; default higher in 5 of 5 seeds), all 10 runs healthy (REPORT.md section 23). The lower end is close to 0 and the default itself varies a lot between seeds (0.34 to 1.00). The secondary lengths (1024, 16384) point the same way but are not resolved. Scope: one task, training length 256, lr 1e-3, d=64; no-delta also has 3% fewer parameters.
 
 ## Layout
 
