@@ -29,11 +29,13 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "len": ("job_len.py", "mamba-scratch-job-len", 45 * 60),
         "n": ("job_e3.py", "mamba-scratch-job-n", 60 * 60),
         "o": ("job_e3.py", "mamba-scratch-job-o", 2 * 3600),
+        "p": ("job_kt.py", "mamba-scratch-job-p", 30 * 60),
+        "q": ("job_e3.py", "mamba-scratch-job-q", 3 * 3600),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
 EXTRA = {"b14b": {"b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165_slim.pt"}}   # int16 copy of the batch: a Kaggle push rejects large scripts
-PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "n": 'PART = "mqar"\n', "o": 'PART = "c9"\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
+PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "n": 'PART = "mqar"\n', "o": 'PART = "c9"\n', "q": 'PART = "e1x3"\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
           "e5r": 'RUNS_DEFAULT = "mamba:5e-3,mamba:2e-2,transformer:2e-3,transformer:5e-3"\nCAP_S = 720\n'}      # Amendment 12: each model its own two points; cap 0.2 GPU-h       # job_e3.py runs one of two parts, chosen by the line prepended here
 KERNEL_SOURCES = {"len": ["krishangraju/mamba-scratch-job-m"]}        # the checkpoints of Job M are that kernel's output; a kernel source mounts it under /kaggle/input/
 DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"], "e5p": ["krishangraju/tinystories-bpe4096-100m"], "e5q": ["krishangraju/tinystories-bpe4096-100m"],
