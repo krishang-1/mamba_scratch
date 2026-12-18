@@ -10,6 +10,24 @@ to an fp16 overflow in the Mamba mixer and fixed (REPORT.md section 8, bug B14),
 
 The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes.
 
+## Results by claim (one screen; details in REPORT.md section 15)
+
+Criteria were fixed in EXPERIMENTS.md before the runs; every change is a dated amendment. Tiny models (d=64 or 256, 2 to 4 layers), one GPU type (T4), 3 seeds unless stated.
+
+| Claim | Reading | In one line |
+|---|---|---|
+| C1 Mamba extrapolates in length (induction heads) | **against** | at L=4096, 2 of 3 seeds below 0.9 (0.473 / 0.935 / 0.793); still far above the transformer (+0.671 +- 0.607) |
+| C2 Selection is necessary (Selective Copying) | **for**, one task | default 1.000 in 3 of 3 seeds, delta/B/C all fixed 0.000 in 3 of 3 |
+| C3 Which of delta, B, C matter | not resolved | induction heads at L=256 is at the ceiling for every variant |
+| C4 The convolution | not resolved | 0.930 / 0.487 / 0.916 against 1.000; interval includes 0 |
+| C5 Exact ZOH changes nothing | uninformative | both at the ceiling |
+| C6 MQAR capacity | **no reading; future work** | neither model learned the MQAR-style task in E4 or in a learning-rate pilot |
+| C7 Parity at small scale (TinyStories) | resolved difference, Mamba lower; parity not claimed | -0.062 +- 0.018 nats; one dataset, one size, pilot-picked learning rates |
+| C8 Per-token cost | measured once | d=256, 4 layers (REPORT.md section 5) |
+| C9 Selective delta helps length generalisation (pre-registered) | **for**, one task | +0.474 +- 0.414 at L=4096, fresh seeds 3 to 7; lower end +0.060 |
+
+What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed; C6.
+
 ## Status
 
 | Phase | Content | State |
@@ -22,7 +40,7 @@ The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model c
 | 4b | E1 and E2a, 18 runs on Kaggle T4s (REPORT.md section 7; Job I) | 6 of 9 Mamba runs failed numerically (fp16), no transformer run did; those Mamba results are superseded by 4c |
 | 4c | Bug B14 (fp16 overflow of the gated product in the Mamba mixer): diagnosis, fix, tests, speed cost (12% to 18% slower Mamba training steps); the 9 Mamba runs repeated with the fix (REPORT.md section 9; Job J) | fix done and tested; **0 of 9 repeated runs failed numerically** (one machine type, one Triton version) |
 | 4d | E3 (ablations): all-fixed arm on Selective Copying (Job L, REPORT.md section 10) and the ablation grid on induction heads (Job M, REPORT.md section 12) | all-fixed arm: C2 "for" on one task; grid: **at the ceiling, C3 to C5 not resolved** |
-| 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) | all 24 runs numerically healthy; **neither model learned the task in 23 of 24 runs, so no C6 reading** |
+| 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) and a learning-rate pilot (Amendment 13, section 22) | all runs healthy; **neither model learned the task, so no C6 reading. E4 is closed as future work** (the pilot ran only 6,000 steps; Zoology-format queries were not tested) |
 | 4f | E5 (language-model parity at small scale, TinyStories; REPORT.md section 19) | all 6 runs healthy; **C7: resolved difference, Mamba lower; parity not claimed** (one dataset, one size, pilot-picked learning rates) |
 | 4g | Exploratory length evaluation of the E3 induction-heads checkpoints (REPORT.md section 20), then the pre-registered test C9 (Amendment 14, section 23) | **C9 "for"** on one task: selective delta helps length generalisation (fresh seeds 3 to 7) |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
@@ -57,7 +75,7 @@ is an observation, not a finding. C5 (exact ZOH against the official delta*B): t
 ceiling where even the all-fixed model cannot be told from the default. Amendment 7 named the ceiling as a risk. A task or step count below the ceiling would be needed; not run.
 
 **E4, MQAR-style recall (4, 8, 16, 32 pairs, L=256, 30,000 steps, lr 1e-3 for both models, 3 seeds; Amendment 6).** Neither model learned the task in 23 of the 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000, its sibling seeds did not).
-All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. A diagnostic pilot (Amendment 13, REPORT.md section 22; not a test of C6) tried 3 learning rates (3e-4 to 3e-3) at 4 and 8 pairs, seed 3, 6,000 steps: no run of either model left the plateau (best transformer sequence accuracy 0.052 at 4 pairs), so no E4 redo was drafted. Seeds, longer schedules, model size and the task format remain untested. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
+All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. A diagnostic pilot (Amendment 13, REPORT.md section 22; not a test of C6) tried 3 learning rates (3e-4 to 3e-3) at 4 and 8 pairs, seed 3, 6,000 steps: no run of either model left the plateau (best transformer sequence accuracy 0.052 at 4 pairs), so no E4 redo was drafted. Seeds, longer schedules, model size and the task format remain untested. **E4 is closed here as future work**: the pilot ran only 6,000 steps, and the Zoology format (a query at every pair) was not tested on a GPU. The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
 
 ## E5 result and the exploratory length evaluation (REPORT.md sections 19 and 20)
 
