@@ -128,7 +128,9 @@ python -m pytest
 ```
 
 On Linux, activate with `source .venv/bin/activate` instead. `tests/test_external_reference.py`
-compares the scan and the block with the official package, and is skipped when `mamba_ssm` is not installed.
+compares the scan and the block with the official package, and is skipped when `mamba_ssm` is not installed. The BPE tests need the optional
+package `tokenizers` below version 1.0 (1.0 removed `tokenizers.trainers`; tested with 0.23.3: `python -m pip install tokenizers==0.23.3`); without it they are skipped.
+CI (GitHub Actions, `.github/workflows/tests.yml`) runs the CPU suite and `scripts/make_all_tables.py` on every push.
 
 ## Use
 
