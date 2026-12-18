@@ -1,5 +1,7 @@
 # mamba_scratch
 
+[![tests](https://github.com/krishang-1/mamba_scratch/actions/workflows/tests.yml/badge.svg)](https://github.com/krishang-1/mamba_scratch/actions/workflows/tests.yml)
+
 Mamba ([Gu & Dao, 2023](https://arxiv.org/abs/2312.00752)) written from scratch in PyTorch: the
 selective state space layer, the Mamba block and a small language model, each checked against a slow
 reference. A Triton GPU scan kernel (validated on one Kaggle T4) and the code for a controlled comparison with a same-size
