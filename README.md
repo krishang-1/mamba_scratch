@@ -134,6 +134,8 @@ CI (GitHub Actions, `.github/workflows/tests.yml`) runs the CPU suite and `scrip
 
 ## Use
 
+A small CPU demo, `notebooks/demo.ipynb` (under a minute), builds a `MambaLM`, compares the full forward pass with step-by-step generation, and shows the scan backends agree; `tests/test_notebook.py` reruns it with the test suite.
+
 ```python
 import torch
 from mamba import MambaConfig, MambaLM
