@@ -8,14 +8,25 @@ Krishang knows PyTorch internals, autograd, CUDA basics and training loops. Expl
 
 ## Where things stand
 
-Phases 0 to 6 are on `main` (pushed). 337 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
-laptop (2026-12-15, end of the overnight run). On a Kaggle T4 the kernel tests passed (Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions).
-Experiments run so far: E1 and E2a (Job I, 18 runs, 3.70 GPU-h; REPORT.md section 7). **6 of the 9 Mamba runs failed numerically in fp16**
-(NaN weights, or a collapsed loss scale), so the literal outputs (C1 "against", C2 "not resolved") are not tests of the claims. No transformer run failed.
-Bug B14: the fp16 product `y * silu(z)` overflowed in one run (found by an instrumented re-run); fixed by keeping it and `out_proj` in fp32
-(`MambaMixer._gated_out`, Mamba steps 12% to 18% slower). Bug B15: `GradScaler` writes NaN into the weights when the loss scale is about 1e-40 or less
-(measured on the CPU, not yet on CUDA), which is how three Job I runs ended; `train()` now stops with finite weights when the scale is below 1.
-`train()` also logs a read-only fp16 headroom record every 500 steps. Job J (EXPERIMENTS.md Amendment 4, 2.25 GPU-h) repeated the 9 Mamba runs with the fixes: **0 of 9 failed numerically** (REPORT section 9); C1 "against" (Mamba L=4096 at lr 1e-3: 0.473 / 0.935 / 0.793; paired difference to the transformer +0.671 +- 0.607), C2 necessary condition met (C2 itself needs E3). The CUDA `GradScaler` shows the same NaN behaviour as the CPU. E2b is deferred and E6 was not run beyond the one measurement. E3 (C2 "for" on Selective Copying; the induction-heads ablation grid is at the ceiling, so C3 to C5 are not resolved) and E4 (all 24 runs healthy, but neither model learned the task: no C6 reading) are in REPORT sections 10 to 12; the claim-by-claim table is REPORT section 15. The full E5 and an exploratory length evaluation of the E3 checkpoints ran overnight on 2026-12-15 (Amendments 9 to 11); their results are on a local branch awaiting the user's review and are not in this file. The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
+Phases 0 to 6 are on `main` (pushed; tag `v1.0`). 382 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
+laptop (2026-12-18); GitHub Actions runs the CPU suite and `make_all_tables.py` on every push (tokenizers pinned to 0.23.3). On a Kaggle T4 the kernel tests passed
+(Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions), with the old launch setting (job B) and with the tuned one (job p).
+The kernel default is BD 64 channels per program, 4 warps at n=16 (Amendment 16: 21% / 11% faster scan at the E1 / E5 shapes, scan alone). **Every result before
+Amendment 16 used the old setting (BD 16, 1 warp)**; `kaggle/README.md` gives the setting per job and how to reproduce it (`MAMBA_KERNEL_BD`, `MAMBA_KERNEL_WARPS16`).
+
+Results by claim (REPORT section 15 is the table; criteria in `EXPERIMENTS.md`):
+- C1 (E1, length extrapolation): **against** (Mamba at L=4096, lr 1e-3: 0.473 / 0.935 / 0.793; paired difference to the transformer +0.671 +- 0.607).
+  Amendment 15 (exploratory, cannot change C1): 3x the steps gave 0.612 / 1.000 / 0.419, so length generalisation varies strongly by seed. Why Mamba falls short of the paper is untested beyond step count.
+- C2 (selection needed for Selective Copying): **for**, one task (default 1.000, all-fixed 0.000, 3 of 3 seeds each).
+- C3 to C5 (ablations): **not resolved**; the induction-heads grid is at the ceiling (every variant 1.000). C5's literal "no difference" is uninformative.
+- C6 (E4, MQAR): **no reading**. Our MQAR-style format: neither model learned it (23 of 24 runs). Amendment 17 redoes E4 in the Zoology query format at 4 and 16 pairs (job r, 12 runs); see `PROJECT_LOG.md` for its status.
+- C7 (E5, parity): resolved difference, Mamba lower by 0.062 +- 0.018 nats; parity not claimed; learning rates from one-seed pilots.
+- C8: measured once at d=256, 4 layers. C9 (selective delta helps length generalisation, pre-registered, 5 seeds): **for**, one task.
+Numerics: Job I lost 6 of 9 Mamba runs in fp16. Bug B14 (fp16 `y * silu(z)` overflow; fixed by keeping it and `out_proj` in fp32, `MambaMixer._gated_out`,
+Mamba steps 12% to 18% slower) and bug B15 (`GradScaler` writes NaN into the weights at a loss scale of about 1e-40 or less, on CPU and CUDA; `train()` stops with
+finite weights when the scale is below 1). `train()` logs a read-only fp16 headroom record every 500 steps. Every run since the fixes (Jobs J to q) passed the health rule.
+Not run: E2b (deferred), E6 beyond the one measurement, ablations on Selective Copying. Mamba-2: SSD reference forms and a chunked form, CPU-tested, no speed claims.
+GPU used: about 19.6 GPU-h by script timers up to job q (REPORT section 18). The run table and the pass/fail criteria are fixed in `EXPERIMENTS.md`; change them only
 through its dated Amendments section.
 
 | File | Role |
@@ -27,14 +38,18 @@ through its dated Amendments section.
 | `mamba/block.py`, `mamba/model.py` | RMSNorm, mixer, residual block, `MambaLM`, one-token `step()` |
 | `mamba/baseline.py`, `mamba/data.py` | Matched RoPE transformer; Selective Copying, Induction Heads, MQAR, text and BPE data (task formats unconfirmed) |
 | `mamba/train.py`, `mamba/eval.py` | Resumable fp16-AMP training loop; evaluation |
-| `mamba/ssd_ref.py` | Mamba-2 SSD reference forms (CPU only) |
+| `mamba/ssd_ref.py`, `mamba/ssd.py` | Mamba-2 SSD reference forms; vectorised chunked form tested against them (CPU only) |
 | `mamba/config.py`, `mamba/utils.py` | Frozen dataclass configs; seeding; `RunLogger` |
-| `tests/` | CPU tests run in about 25 s; GPU tests skip without CUDA and Triton |
+| `tests/` | Full CPU suite about 6 minutes on the laptop; GPU tests skip without CUDA and Triton |
+| `notebooks/demo.ipynb`, `.github/workflows/` | CPU demo (forward vs `step()`, backends agree), rerun by a test; CI running the CPU suite |
 | `scripts/`, `scripts/planted_bugs/`, `kaggle/`, `results/` | Benchmarks and diagnosis; mutation scripts; Kaggle job builder and jobs; raw T4 and CPU outputs behind REPORT.md |
 | `REPORT.md`, `PROJECT_LOG.md`, `EXPERIMENTS.md` | Evidence write-up; decisions and results; the frozen experiment plan |
 
-Open points: the kernel is tuned for nothing (64 programs on 40 SMs at the benchmark shape); the cause of the E2a failures is not diagnosed (no overflow was
-observed, only a growing gated product); the E5 learning rates were fixed by Amendment 10 from one-seed 610-step pilots (the two models may be tuned unequally well); E4 needs a version in which the models first learn the task.
+Open points: the kernel launch setting is tuned on one T4 at two shapes for the scan alone (its effect on a training step and on other GPUs is not measured);
+the cause of the Job I E2a failures is not diagnosed (no overflow was observed, only a growing gated product); the E5 learning rates come from one-seed 610-step
+pilots (Amendment 12 changed neither pick; the two models may be tuned unequally well); why Mamba extrapolates less than the paper reports is untested (step count
+is not it, Amendment 15; constant lr, batch 8 and model details are untested); C3 to C5 need a task off the ceiling; E4 in the Zoology format (Amendment 17)
+is the first test of Mamba on that format, and which of its three differences from our format makes it learnable is not known.
 
 Backend contract (all backends share it, so checkpoints never depend on the backend):
 
