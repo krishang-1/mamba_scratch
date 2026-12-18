@@ -15,6 +15,8 @@ To download only the small result files (no checkpoints; use this on a machine s
 Jobs that train need the amendment named in the table to be committed first; the job file has an `..._APPROVED = True` line (or a `LR` setting) that is set by hand only after that.
 Costs are GPU seconds by script timers (sum over runs); Kaggle's own quota counts session wall-clock.
 
+**Kernel launch setting (`scan=kernel`) per job.** Every job up to and including `q`, so every result before Amendment 16, ran with the kernel's original rule: 16 channels per program (BD) and 1 warp at d_state <= 16 (2 or 4 warps only at larger states, which no experiment used; every saved run has d_state 1, 4 or 16). Job `p` set the setting through `MAMBA_KERNEL_BD` and `MAMBA_KERNEL_WARPS16`: each sweep point its own, and both test sessions BD 64 with 4 warps. Jobs after `p` (from `r` on) use the new default, BD 64 with 4 warps at d_state 16 (REPORT.md section 25). To reproduce a result from before Amendment 16 with the same launch setting, set both variables in the job's environment: `MAMBA_KERNEL_BD=16` and `MAMBA_KERNEL_WARPS16=1` (identical to the old rule at d_state <= 16). Outputs of the two settings differed by at most 2e-7 relative in the sweep, so results should agree to rounding, but that is measured for the scan alone, not for training.
+
 | job | what it does | amendment | push `-t` | measured cost |
 |---|---|---|---|---|
 | `a` | environment check (GPU, torch, Triton) | PLAN.md | 1200 | not tabulated here; see PROJECT_LOG.md |

@@ -648,7 +648,7 @@ Sequence accuracy per seed (0, 1, 2), mean, and the seed-paired difference to th
 
 ## 21. Amendment 12: symmetric refinement of the E5 learning rates (job e5r, 2026-12-17)
 
-**Status: written before the user had read it.** Written after C7 was seen, at the user's request, to test how much C7 depends on the pilot-picked rates. Four new 610-step pilot runs, seed 0, everything else as the pilots of Amendments 5 and 8 (`kaggle/job_e5p.py`, `results/t4_job_e5r.json`, `results/e5_pilot_runs_a12/`; rule applied by `scripts/pick_e5_lr.py` to the union with the 10 earlier pilot runs: `results/e5_pilot_a12_pick.json`). All 4 runs healthy (minimum loss scale 65,536, no stop, no headroom flag; largest fp16 tensor at most 0.0033 of the limit; Mamba's fp32 gated product at 2e-2 reached 0.11 of the fp16 limit).
+**Status: written before the user had read it; read by the user before it was pushed (2026-12-18).** Written after C7 was seen, at the user's request, to test how much C7 depends on the pilot-picked rates. Four new 610-step pilot runs, seed 0, everything else as the pilots of Amendments 5 and 8 (`kaggle/job_e5p.py`, `results/t4_job_e5r.json`, `results/e5_pilot_runs_a12/`; rule applied by `scripts/pick_e5_lr.py` to the union with the 10 earlier pilot runs: `results/e5_pilot_a12_pick.json`). All 4 runs healthy (minimum loss scale 65,536, no stop, no headroom flag; largest fp16 tensor at most 0.0033 of the limit; Mamba's fp32 gated product at 2e-2 reached 0.11 of the fp16 limit).
 
 Final validation loss (nats/token, the same 100 windows); new points in bold:
 
@@ -663,7 +663,7 @@ Final validation loss (nats/token, the same 100 windows); new points in bold:
 
 ## 22. Amendment 13: E4 diagnostic pilot, a setup in which the transformer learns MQAR (job n, 2026-12-17)
 
-**Status: written before the user had read it. Not a test of C6; these runs are never used in a C6 reading.** The MQAR-style task and training of Amendment 6a, with 4 and 8 pairs, both models, lr in {3e-4, 1e-3, 3e-3}, seed 3, **6,000 steps** (a fifth of E4's; Amendment 13a explains why). 12 runs, two T4 lanes (`kaggle/job_e3.py` part `mqar`, `results/t4_job_n.json`, `results/e4_pilot_a13_runs/`; rule applied by `scripts/analyze_mqar_pilot.py`: `results/mqar_pilot_a13_analysis.json`, `results/mqar_pilot_a13_tables.md`). **All 12 runs healthy** (lowest loss scale 2,048, in Mamba at 8 pairs and 3e-3; no stop; no headroom flag; largest fp16 tensor at most 0.0006 of the limit).
+**Status: written before the user had read it; read by the user before it was pushed (2026-12-18). Not a test of C6; these runs are never used in a C6 reading.** The MQAR-style task and training of Amendment 6a, with 4 and 8 pairs, both models, lr in {3e-4, 1e-3, 3e-3}, seed 3, **6,000 steps** (a fifth of E4's; Amendment 13a explains why). 12 runs, two T4 lanes (`kaggle/job_e3.py` part `mqar`, `results/t4_job_n.json`, `results/e4_pilot_a13_runs/`; rule applied by `scripts/analyze_mqar_pilot.py`: `results/mqar_pilot_a13_analysis.json`, `results/mqar_pilot_a13_tables.md`). **All 12 runs healthy** (lowest loss scale 2,048, in Mamba at 8 pairs and 3e-3; no stop; no headroom flag; largest fp16 tensor at most 0.0006 of the limit).
 
 | model | pairs | 3e-4 | 1e-3 | 3e-3 |
 |---|---|---|---|---|
@@ -679,7 +679,7 @@ Sequence accuracy (token accuracy over the query positions in brackets), 1,024 h
 
 ## 23. Amendment 14: the pre-registered test of the delta hypothesis, C9 (job o, 2026-12-17)
 
-**Status: written before the user had read it.** C9 and its rule were committed and pushed before any run (EXPERIMENTS.md Amendment 14). Induction heads trained exactly as option A (L=256, 25,000 steps, lr 1e-3), Mamba default and no-delta, **fresh seeds 3 to 7**, then evaluated at L = 256, 1024, 4096 and 16384 (at least 1,000 sequences per length, the run seed's eval split, fp16 AMP). 10 runs, two T4 lanes (`kaggle/job_e3.py` part `c9`, `results/t4_job_o.json`, `results/c9_runs/`; `scripts/analyze_c9.py`: `results/c9_analysis.json`, `results/c9_tables.md`). The all-fixed arm was dropped on cost before the run (Amendment 14b).
+**Status: written before the user had read it; read by the user before it was pushed (2026-12-18).** C9 and its rule were committed and pushed before any run (EXPERIMENTS.md Amendment 14). Induction heads trained exactly as option A (L=256, 25,000 steps, lr 1e-3), Mamba default and no-delta, **fresh seeds 3 to 7**, then evaluated at L = 256, 1024, 4096 and 16384 (at least 1,000 sequences per length, the run seed's eval split, fp16 AMP). 10 runs, two T4 lanes (`kaggle/job_e3.py` part `c9`, `results/t4_job_o.json`, `results/c9_runs/`; `scripts/analyze_c9.py`: `results/c9_analysis.json`, `results/c9_tables.md`). The all-fixed arm was dropped on cost before the run (Amendment 14b).
 **Health: all 10 runs healthy** (gate passed; lowest loss scale 1,024; no stop; no headroom flag; parameters finite, checked in the job from the checkpoints, which are not committed, so the committed analysis shows them as unknown; largest fp16 tensor at most 0.053 of the limit).
 
 | L | default seq acc (seeds 3 to 7) | no-delta seq acc | default minus no-delta (95% t-interval, df = 4) | reading |
@@ -695,7 +695,7 @@ Sequence accuracy (token accuracy over the query positions in brackets), 1,024 h
 
 ## 24. Amendment 15: E1 Mamba at three times the steps (job q, 2026-12-18; exploratory)
 
-**Status: written before the user had read it. Exploratory: decided after C1's result and unable to change C1's reading** (EXPERIMENTS.md Amendment 15, committed and pushed before the run). E1 Mamba exactly as Job J (L=256, batch 64, lr 1e-3, the rate C1's rule picked, seeds 0 to 2) but **150,000 steps** instead of 50,000, then the same length evaluation. Question fixed in advance: does every seed reach sequence accuracy 0.9 or above at L=4096? Raw runs `results/e1_long_a15_runs/`, job record `results/t4_job_q.json`, table by `scripts/analyze_e1_long.py` (`results/e1_long_a15_analysis.json`, `_tables.md`).
+**Status: written before the user had read it; read by the user before it was pushed (2026-12-18). Exploratory: decided after C1's result and unable to change C1's reading** (EXPERIMENTS.md Amendment 15, committed and pushed before the run). E1 Mamba exactly as Job J (L=256, batch 64, lr 1e-3, the rate C1's rule picked, seeds 0 to 2) but **150,000 steps** instead of 50,000, then the same length evaluation. Question fixed in advance: does every seed reach sequence accuracy 0.9 or above at L=4096? Raw runs `results/e1_long_a15_runs/`, job record `results/t4_job_q.json`, table by `scripts/analyze_e1_long.py` (`results/e1_long_a15_analysis.json`, `_tables.md`).
 
 **Health: all 3 runs healthy** (lowest loss scale 1,024; no stop; no headroom flag; parameters finite; largest fp16 tensor at most 0.071 of the limit, the logits). Each run ends at training loss 0.0 and sequence accuracy 1.000 at L=256.
 
@@ -717,7 +717,7 @@ All seeds at sequence accuracy >= 0.9 at L=4096 after 150,000 steps: **no**
 
 ## 25. Amendment 16: kernel launch parameters tuned on the T4 (job p, 2026-12-18)
 
-**Status: written before the user had read it.** Rule committed and pushed before the run (EXPERIMENTS.md Amendment 16). Sweep of channels per program BD in {8, 16, 32, 64} and warps at a 16-wide state in {1, 2, 4, 8}, plus the old default (BD 16, 1 warp at n=16): forward plus backward of the scan alone, at the E1 shape (b 64, l 256, d 128, n 16) and the E5 shape (b 32, l 512, d 512, n 16), x in fp16, median of 30 calls after 3 warm-up calls (`scripts/tune_kernel.py`, `results/t4_job_p_sweep.json`).
+**Status: written before the user had read it; read by the user before it was pushed (2026-12-18).** Rule committed and pushed before the run (EXPERIMENTS.md Amendment 16). Sweep of channels per program BD in {8, 16, 32, 64} and warps at a 16-wide state in {1, 2, 4, 8}, plus the old default (BD 16, 1 warp at n=16): forward plus backward of the scan alone, at the E1 shape (b 64, l 256, d 128, n 16) and the E5 shape (b 32, l 512, d 512, n 16), x in fp16, median of 30 calls after 3 warm-up calls (`scripts/tune_kernel.py`, `results/t4_job_p_sweep.json`).
 
 | config | E1 ms (min to max) | E5 ms (min to max) |
 |---|---|---|
@@ -727,6 +727,8 @@ All seeds at sequence accuracy >= 0.9 at L=4096 after 150,000 steps: **no**
 | 64 x 1 | 2.73 | 8.56 |
 
 Candidates (at least 5% faster at both shapes, ordered by the geometric mean of the two time ratios): 64x4, 32x1, 16x1. Every configuration's outputs agreed with the old default's to at most 2e-7 relative difference. **64x4: 21% faster at E1, 11% at E5.** The full kernel test file with 64x4: first session 153 passed, 2 skipped; the second skip was the two-GPU test, hidden by the job's own `CUDA_VISIBLE_DEVICES=0` (operational note 16e); second session, both GPUs visible: **154 passed, 1 skipped** (the CPU error-path test, which skips on any GPU machine, as with the old default in job B). The default in `mamba/ssm_triton.py` is now BD 64 with 4 warps at n=16, scaled with the state width exactly as in the tested override (`tests/test_tune_kernel.py` checks that the two are identical).
+
+**Which setting each job used.** Every job up to and including q (all of E1 to E5, C9 and Amendment 15) used the old rule: BD 16 and 1 warp at every state width used (n = 1, 4 or 16). Job p set the setting by environment variables (each sweep point its own; both test sessions BD 64, 4 warps). Jobs after p use the new default, BD 64 with 4 warps at n=16. To reproduce an earlier result with its own setting, set `MAMBA_KERNEL_BD=16` and `MAMBA_KERNEL_WARPS16=1` (identical to the old rule at n <= 16); `kaggle/README.md` lists this per job.
 
 **What it does not show.** One T4, one Triton (3.6.0), two shapes, n=16 for the timings (the tests check correctness from n=1 to 256, not speed); the scan alone, not a training step, so the effect on step time is not measured; other GPUs untested. Earlier results (E1 to E5, C9, Amendment 15) were run with the old default; outputs differ only by rounding (at most 2e-7 relative here).
 
@@ -856,6 +858,7 @@ In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the inp
 ## 17. Limitations
 
 - **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers, about 66K to 2.8M parameters; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6, but at batch 64 against 8, so E1 saw more sequences, 3.2M against 1.6M; warmup plus cosine against a constant learning rate). Which of these gaps explains Mamba's shortfall in C1 is **untested** (three times the steps, Amendment 15, did not bring every seed to 0.9 at L=4096: section 24).
+- **Seed-to-seed variation in length generalisation.** Mamba's accuracy beyond its training length varies strongly between seeds of the same configuration: after three times the steps (Amendment 15, section 24), sequence accuracy at L=4096 was 0.612 / 1.000 / 0.419 for seeds 0 / 1 / 2, all three at 1.000 on the training length. With 3 seeds, length-generalisation numbers are therefore imprecise, and their intervals wide.
 - **Seeds and statistics.** 3 seeds per cell (5 for C9), so 95% t-intervals are wide (factor 4.30 at df = 2) and only large effects can be resolved; no correction for multiple comparisons outside the single pre-registered C9 test.
 - **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel's launch parameters were tuned on that T4 at two shapes for the scan alone (Amendment 16, section 25); all experiments before it ran with the untuned default. The comparison with the official code used their CPU reference scan, not their GPU kernel.
 - **Numerics.** fp16 with loss scaling only (no bf16 on a T4). Two bugs (B14, B15) were found by failures; other overflow paths may exist (section 16).
