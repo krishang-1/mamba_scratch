@@ -715,6 +715,23 @@ All seeds at sequence accuracy >= 0.9 at L=4096 after 150,000 steps: **no**
 
 **Cost.** 6,840.0 GPU-s = **1.90 GPU-h** (estimate 6,940 s, cap 7,634 s; wall 4,533 s on two T4s, runs 2,240.6 to 2,315.8 s against 2,280 s estimated).
 
+## 25. Amendment 16: kernel launch parameters tuned on the T4 (job p, 2026-12-18)
+
+**Status: written before the user had read it.** Rule committed and pushed before the run (EXPERIMENTS.md Amendment 16). Sweep of channels per program BD in {8, 16, 32, 64} and warps at a 16-wide state in {1, 2, 4, 8}, plus the old default (BD 16, 1 warp at n=16): forward plus backward of the scan alone, at the E1 shape (b 64, l 256, d 128, n 16) and the E5 shape (b 32, l 512, d 512, n 16), x in fp16, median of 30 calls after 3 warm-up calls (`scripts/tune_kernel.py`, `results/t4_job_p_sweep.json`).
+
+| config | E1 ms (min to max) | E5 ms (min to max) |
+|---|---|---|
+| old default (16, 1 warp) | 3.14 (3.11 to 3.18) | 9.94 (9.10 to 10.02) |
+| **64 x 4 (new default)** | **2.48 (2.34 to 2.60)** | **8.86 (8.74 to 9.00)** |
+| 32 x 1 | 2.50 | 8.82 |
+| 64 x 1 | 2.73 | 8.56 |
+
+Candidates (at least 5% faster at both shapes, ordered by the geometric mean of the two time ratios): 64x4, 32x1, 16x1. Every configuration's outputs agreed with the old default's to at most 2e-7 relative difference. **64x4: 21% faster at E1, 11% at E5.** The full kernel test file with 64x4: first session 153 passed, 2 skipped; the second skip was the two-GPU test, hidden by the job's own `CUDA_VISIBLE_DEVICES=0` (operational note 16e); second session, both GPUs visible: **154 passed, 1 skipped** (the CPU error-path test, which skips on any GPU machine, as with the old default in job B). The default in `mamba/ssm_triton.py` is now BD 64 with 4 warps at n=16, scaled with the state width exactly as in the tested override (`tests/test_tune_kernel.py` checks that the two are identical).
+
+**What it does not show.** One T4, one Triton (3.6.0), two shapes, n=16 for the timings (the tests check correctness from n=1 to 256, not speed); the scan alone, not a training step, so the effect on step time is not measured; other GPUs untested. Earlier results (E1 to E5, C9, Amendment 15) were run with the old default; outputs differ only by rounding (at most 2e-7 relative here).
+
+**Cost.** 196.9 + 165.4 = 362.3 s = **0.10 GPU-h** (estimate 1,000 s, cap 1,100 s), one GPU per session.
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -840,7 +857,7 @@ In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the inp
 
 - **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers, about 66K to 2.8M parameters; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6, but at batch 64 against 8, so E1 saw more sequences, 3.2M against 1.6M; warmup plus cosine against a constant learning rate). Which of these gaps explains Mamba's shortfall in C1 is **untested** (three times the steps, Amendment 15, did not bring every seed to 0.9 at L=4096: section 24).
 - **Seeds and statistics.** 3 seeds per cell (5 for C9), so 95% t-intervals are wide (factor 4.30 at df = 2) and only large effects can be resolved; no correction for multiple comparisons outside the single pre-registered C9 test.
-- **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel's launch parameters were never tuned (a sweep is registered as Amendment 16). The comparison with the official code used their CPU reference scan, not their GPU kernel.
+- **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel's launch parameters were tuned on that T4 at two shapes for the scan alone (Amendment 16, section 25); all experiments before it ran with the untuned default. The comparison with the official code used their CPU reference scan, not their GPU kernel.
 - **Numerics.** fp16 with loss scaling only (no bf16 on a T4). Two bugs (B14, B15) were found by failures; other overflow paths may exist (section 16).
 - **The ceiling problem in E3.** The ablation grid ran on induction heads at 25,000 steps and lr 1e-3, where default Mamba is at 1.000, so C3 to C5 cannot be read; on Selective Copying only the all-fixed arm was run. The length evaluation (Amendment 11) was decided after seeing this; its delta observation was then tested as C9, but B and C were not.
 - **C9's scope.** One task, one training length (256), one learning rate, one model size; no-delta also has 3% fewer parameters; the interval's lower end (+0.060) is close to 0.
@@ -869,6 +886,7 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | n (Amendment 13) | MQAR pilot, 12 runs, 6,000 steps | 1,364.8 | 0.38 (cap 0.54) |
 | o (Amendment 14) | C9, 10 runs with length evaluation | 3,898.0 | 1.08 (cap 1.22) |
 | q (Amendment 15) | E1 Mamba at 150,000 steps, 3 runs | 6,840.0 | 1.90 (cap 2.12) |
-| total of the rows above | | | **19.5** |
+| p (Amendment 16) | kernel sweep and tests, two sessions | 196.9 + 165.4 = 362.3 | 0.10 (cap 0.31) |
+| total of the rows above | | | **19.6** |
 
 Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 

@@ -7,10 +7,16 @@ import tune_kernel as tk
 from mamba.ssm_triton import _launch_params
 
 
-def test_default_launch_rule_is_unchanged_without_the_variables(monkeypatch):
+def test_default_launch_rule_is_the_amendment_16_choice_without_the_variables(monkeypatch):
+    """Job p chose BD=64, WARPS16=4 (Amendment 16); without the variables the default must equal that override exactly (what the T4 tests ran)."""
     monkeypatch.delenv("MAMBA_KERNEL_BD", raising=False)
     monkeypatch.delenv("MAMBA_KERNEL_WARPS16", raising=False)
-    assert [_launch_params(n) for n in (1, 4, 16, 32, 64, 100, 256)] == [(16, 2, 1), (16, 4, 1), (16, 16, 1), (16, 32, 2), (16, 64, 2), (16, 128, 4), (16, 256, 4)]
+    ns = (1, 4, 16, 32, 64, 100, 256)
+    default = [_launch_params(n) for n in ns]
+    assert default == [(64, 2, 1), (64, 4, 1), (64, 16, 4), (64, 32, 8), (64, 64, 8), (64, 128, 8), (64, 256, 8)]
+    monkeypatch.setenv("MAMBA_KERNEL_BD", "64")
+    monkeypatch.setenv("MAMBA_KERNEL_WARPS16", "4")
+    assert [_launch_params(n) for n in ns] == default
 
 
 def test_override_sets_bd_and_scales_warps_with_the_state_width(monkeypatch):
