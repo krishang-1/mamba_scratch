@@ -72,6 +72,29 @@ class MQARTask:
         return self.n_keys + self.n_values + 1
 
 
+@dataclass(frozen=True)
+class ZoologyMQARTask:
+    """MQAR in the format of Zoology (Arora et al. 2023): every pair is queried, and each query key is followed by its value in the input, as in the
+    context, so the model answers at every query key. Query positions are drawn with a power-law preference for slots near the context, modelled on
+    Zoology's generator (power parameter 0.01); the exact distribution and Zoology's vocabulary (8,192) and fixed 100,000-example training set are not
+    reproduced (unconfirmed / not used). Keys 0..n_keys-1, values n_keys..n_keys+n_values-1, filler the last id."""
+    seq_len: int = 64
+    n_pairs: int = 4
+    n_keys: int = 16
+    n_values: int = 16
+    power_a: float = 0.01
+
+    def __post_init__(self):
+        if self.n_pairs > self.n_keys:
+            raise ValueError("need n_pairs <= n_keys")
+        if self.seq_len < 4 * self.n_pairs:
+            raise ValueError("seq_len too short: the context and the queries need 4 x n_pairs tokens")
+
+    @property
+    def vocab(self) -> int:
+        return self.n_keys + self.n_values + 1
+
+
 def selective_copy_batch(task: SelectiveCopyTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
     rng = rng_for(seed, split, index)
     L, M = task.seq_len, task.n_memorize
@@ -114,6 +137,26 @@ def mqar_batch(task: MQARTask, batch: int, seed: int, split: str, index: int) ->
         slots = np.sort(rng.choice(np.arange(2 * P, L), size=Q, replace=False))   # positions of the query keys
         x[i, slots] = keys[q]
         y[i, slots] = vals[q]                    # at a query key the model must emit its value
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+def zoology_mqar_batch(task: ZoologyMQARTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    rng = rng_for(seed, split, index)
+    L, P = task.seq_len, task.n_pairs
+    slots = (L - 2 * P) // 2                                            # (key, value) slots after the context
+    w = (np.arange(1, slots + 1) / slots) ** (task.power_a - 1)         # power-law density a x^(a-1): near the context is more likely
+    w /= w.sum()
+    filler = task.vocab - 1
+    x = np.full((batch, L), filler, dtype=np.int64)
+    y = np.full((batch, L), IGNORE, dtype=np.int64)
+    for i in range(batch):
+        keys = rng.choice(task.n_keys, size=P, replace=False)
+        vals = task.n_keys + rng.integers(0, task.n_values, size=P)
+        x[i, 0:2 * P:2], x[i, 1:2 * P:2] = keys, vals
+        pos = 2 * P + 2 * np.sort(rng.choice(slots, size=P, replace=False, p=w))   # every pair queried once, in random order
+        order = rng.permutation(P)
+        x[i, pos], x[i, pos + 1] = keys[order], vals[order]
+        y[i, pos] = vals[order]                  # at a query key the model must emit its value (which then follows in the input)
     return torch.from_numpy(x), torch.from_numpy(y)
 
 
