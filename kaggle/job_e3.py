@@ -1,4 +1,4 @@
-"""Jobs L, M, N, O. One script; build_job.py prepends PART = "arm" (job l), "grid" (job m), "mqar" (job n) or "c9" (job o).
+"""Jobs L, M, N, O, Q. One script; build_job.py prepends PART = "arm" (job l), "grid" (job m), "mqar" (job n), "c9" (job o) or "e1x3" (job q).
 
 arm  (job l): the all-fixed arm of C2: Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off, seeds 0, 1, 2 (scripts/run_experiment.py e2a --variant allfixed).
               Seeds 0 and 1 run first, in parallel; if either is numerically failed (scripts/run_health.py: non-finite parameters, loss scale below 1 at any logged point, or no
@@ -10,7 +10,9 @@ mqar (job n): Amendment 13, E4 diagnostic pilot (not a test of C6): MQAR-style t
               (scripts/run_experiment.py e4 --steps 6000). No gate; a numerical failure is reported per run.
 c9   (job o): Amendment 14, the pre-registered test of C9: induction heads trained exactly as option A (e3ih), arms default and nodelta, seeds 3 to 7, each run then evaluated
               at L = 256, 1024, 4096, 16384 as E1 (--len-eval). Gate as option A: the default and nodelta runs of seed 3 first; if either is numerically failed nothing else starts.
-mqar and c9 use the budget rule of Amendment 9: a run does not start if the GPU seconds used + 1.1 x the remaining time of the runs in progress + 1.1 x its own estimate exceed BUDGET_S.
+e1x3 (job q): Amendment 15, exploratory: E1 Mamba at lr 1e-3 (the lr C1's rule picked), seeds 0, 1, 2, 150,000 steps (3 x E1), batch 64, the length evaluation of E1
+              (scripts/run_experiment.py e1 --steps 150000). No gate; a numerical failure is reported per run.
+mqar, c9 and e1x3 use the budget rule of Amendment 9: a run does not start if the GPU seconds used + 1.1 x the remaining time of the runs in progress + 1.1 x its own estimate exceed BUDGET_S.
 arm and grid (as they ran): before a run is started, if the projected total (GPU seconds used + remaining time of runs in progress + estimates of the runs not yet started, scaled by actual / estimated over
 the finished runs, at least 1) exceeds the budget, no more runs are started. Later numerical failures do not stop the job; they are reported per run.
 Results: /kaggle/working/job_e3_<PART>_results.json and /kaggle/working/runs/<run>/ .
@@ -25,18 +27,20 @@ try:
     PART
 except NameError:                                  # the local dry run imports this file without the line build_job.py prepends
     PART = os.environ.get("JOB_E3_PART", "arm")
-assert PART in ("arm", "grid", "mqar", "c9")
+assert PART in ("arm", "grid", "mqar", "c9", "e1x3")
 ARM_APPROVED = True          # set by hand 2026-12-15: the user approved the all-fixed arm up to 1.2 GPU-h (Amendment 7)
 GRID_APPROVED = True         # set by hand 2026-12-15: the user replied "quota ok" (28.06 h remaining) and approved option A up to 3.6 GPU-h after job l ran healthy (Amendment 7)
 MQAR_APPROVED = True         # Amendment 13: approved by the user 2026-12-17 up to 0.6 GPU-h; this flag is committed with the amendment, before the run
 C9_APPROVED = True           # Amendment 14: approved by the user 2026-12-17 up to 1.5 GPU-h; this flag is committed with the amendment, before the run
+E1X3_APPROVED = True         # Amendment 15: approved by the user 2026-12-18 up to 2.4 GPU-h; this flag is committed with the amendment, before the run
 MARGIN = 1.1                 # Amendment 9
-CAPS = {"arm": 1.2 * 3600, "grid": 3.6 * 3600, "mqar": 1958, "c9": 4406}          # mqar, c9: 1.1 x the estimates of Amendments 13d and 14d
+CAPS = {"arm": 1.2 * 3600, "grid": 3.6 * 3600, "mqar": 1958, "c9": 4406, "e1x3": 7634}     # mqar, c9, e1x3: 1.1 x the estimates of Amendments 13d, 14f, 15d
+RUN_TIMEOUT_S = 3 * 3600 if PART == "e1x3" else 45 * 60
 BUDGET_S = float(os.environ.get("JOB_E3_BUDGET_S", CAPS[PART]))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_E3_DRYRUN")                # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_E3_FAKE_FAIL", "").split(",")))
 
-if not DRY and not {"arm": ARM_APPROVED, "grid": GRID_APPROVED, "mqar": MQAR_APPROVED, "c9": C9_APPROVED}[PART]:
+if not DRY and not {"arm": ARM_APPROVED, "grid": GRID_APPROVED, "mqar": MQAR_APPROVED, "c9": C9_APPROVED, "e1x3": E1X3_APPROVED}[PART]:
     raise SystemExit(f"E3 part {PART!r} is not approved: set its flag by hand only after the user has approved it and its cost")
 if not DRY:
     z = zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD)))
@@ -75,6 +79,11 @@ elif PART == "mqar":
     run = lambda m, p, lr: (f"e4_{m}_p{p}_lr{lr:g}_s3", f"e4 --model {m} --pairs {p} --seed 3 --lr {lr} --steps 6000", EST[m])
     FIRST = []
     REST = [run(m, p, lr) for p in (4, 8) for lr in (3e-4, 1e-3, 3e-3) for m in ("transformer", "mamba")]
+elif PART == "e1x3":
+    # Amendment 15d: Job J measured 761 s per 50,000-step E1 Mamba run (15.04 ms per step including the periodic evaluations, 9 s of length evaluation): 3 x 752 + 9 + 15 s start-up
+    run = lambda s: (f"e1_mamba_lr0.001_s{s}", f"e1 --model mamba --lr 1e-3 --seed {s} --steps 150000", 2280)
+    FIRST = []
+    REST = [run(s) for s in (0, 1, 2)]
 else:
     # Amendment 14d: measured in Job M (default 388 s, nodelta 373 s per run, 25,000 steps) + 10 s for the evaluation at four lengths (Job len: 6.6 s per model)
     EST = {"default": 398, "nodelta": 383}
@@ -90,7 +99,7 @@ STATE = {"done_s": 0.0, "running": {}, "finished": {}, "unclaimed": {n: est for 
 def projected(next_est):
     """Call with LOCK held."""
     now = time.time()
-    if PART in ("mqar", "c9"):          # Amendment 9
+    if PART in ("mqar", "c9", "e1x3"):          # Amendment 9
         return STATE["done_s"] + sum(max(0.0, MARGIN * est - (now - t)) for t, est in STATE["running"].values()) + MARGIN * next_est
     in_progress = sum(max(0.0, est - (now - t)) for t, est in STATE["running"].values())
     est_done = sum(STATE["est"][n] for n in STATE["finished"])
@@ -116,7 +125,7 @@ def run_one(g, name, args, est):
         STATE["running"][name] = (t, est)
     try:
         r = subprocess.run(command(name, args, g), shell=True, cwd=REPO, env={**os.environ, "CUDA_VISIBLE_DEVICES": str(g), "PYTHONPATH": REPO},
-                           capture_output=True, text=True, timeout=45 * 60)
+                           capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
         rc, tail = r.returncode, (r.stdout + r.stderr)[-800:]
     except subprocess.TimeoutExpired:
         rc, tail = "timeout", ""

@@ -21,6 +21,8 @@ Inputs may be fp16; state, delta, A_bar and every accumulator are fp32.
 """
 from __future__ import annotations
 
+import os
+
 import torch
 from torch import Tensor
 from torch.autograd.function import once_differentiable
@@ -161,7 +163,11 @@ if HAVE_TRITON:
 
 
 def _launch_params(n: int) -> tuple[int, int, int]:
+    """(channels per program BD, padded state width BN, warps). If MAMBA_KERNEL_BD and MAMBA_KERNEL_WARPS16 are set (the Amendment 16 sweep),
+    they replace the default rule: BD channels per program, and WARPS16 warps at a 16-wide state, scaled with the state width (1 to 8)."""
     bn = max(2, 1 << (n - 1).bit_length())
+    if "MAMBA_KERNEL_BD" in os.environ:
+        return int(os.environ["MAMBA_KERNEL_BD"]), bn, min(8, max(1, int(os.environ["MAMBA_KERNEL_WARPS16"]) * bn // 16))
     bd = 16
     elems = bd * bn
     return bd, bn, (1 if elems <= 256 else 2 if elems <= 1024 else 4)
