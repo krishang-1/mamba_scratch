@@ -693,6 +693,28 @@ Sequence accuracy (token accuracy over the query positions in brackets), 1,024 h
 **Scope and what this does not show.** One task (induction heads, vocabulary 16), one training length (256), one learning rate (1e-3), one model size (d=64, 2 layers), 5 seeds, one GPU type. No-delta has fewer parameters (64,448 against 66,496), so the comparison removes the input-dependent delta and its projection together. It says that selective delta helps length generalisation here; it does not say why, and the exploratory result for selective B and C (section 20) was not tested. The size of the effect is uncertain: the exploratory estimate (+0.641, seeds 0 to 2) lies inside this interval, but this interval is wide.
 **Cost.** 3,898.0 GPU-s = **1.08 GPU-h** (estimate 4,005 s, cap 4,406 s; wall 1,961 s on two T4s). Per run: default 389.9 to 399.6 s, no-delta 373.3 to 395.4 s (estimates 398 and 383, including the length evaluation).
 
+## 24. Amendment 15: E1 Mamba at three times the steps (job q, 2026-12-18; exploratory)
+
+**Status: written before the user had read it. Exploratory: decided after C1's result and unable to change C1's reading** (EXPERIMENTS.md Amendment 15, committed and pushed before the run). E1 Mamba exactly as Job J (L=256, batch 64, lr 1e-3, the rate C1's rule picked, seeds 0 to 2) but **150,000 steps** instead of 50,000, then the same length evaluation. Question fixed in advance: does every seed reach sequence accuracy 0.9 or above at L=4096? Raw runs `results/e1_long_a15_runs/`, job record `results/t4_job_q.json`, table by `scripts/analyze_e1_long.py` (`results/e1_long_a15_analysis.json`, `_tables.md`).
+
+**Health: all 3 runs healthy** (lowest loss scale 1,024; no stop; no headroom flag; parameters finite; largest fp16 tensor at most 0.071 of the limit, the logits). Each run ends at training loss 0.0 and sequence accuracy 1.000 at L=256.
+
+| L | 150,000 steps (seeds 0, 1, 2) | 50,000 steps (Job J) | 150k minus 50k (95% interval) |
+|---|---|---|---|
+| 256 | 1.000, 1.000, 1.000 | 1.000, 1.000, 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| 512 | 1.000, 1.000, 1.000 | 1.000, 1.000, 1.000 | +0.000 +- 0.000: not resolved (interval includes 0) |
+| 1024 | 1.000, 1.000, 0.986 | 0.979, 1.000, 1.000 | +0.002 +- 0.043: not resolved (interval includes 0) |
+| 2048 | 0.839, 1.000, 0.800 | 0.745, 0.973, 0.987 | -0.022 +- 0.365: not resolved (interval includes 0) |
+| 4096 | 0.612, 1.000, 0.419 | 0.473, 0.935, 0.793 | -0.056 +- 0.690: not resolved (interval includes 0) |
+| 8192 | 0.398, 0.994, 0.205 | 0.261, 0.888, 0.513 | -0.021 +- 0.618: not resolved (interval includes 0) |
+| 16384 | 0.280, 0.944, 0.129 | 0.143, 0.878, 0.272 | +0.020 +- 0.362: not resolved (interval includes 0) |
+
+All seeds at sequence accuracy >= 0.9 at L=4096 after 150,000 steps: **no**
+
+**Answer: no.** After 150,000 steps one seed is at 1.000 at L=4096 and two are not (0.612, 0.419). Against the same seeds at 50,000 steps, two seeds rose (0.473 to 0.612, 0.935 to 1.000) and one fell (0.793 to 0.419); no paired difference at any length is resolved. Within this setup, three times the steps does not close the gap to the criterion, and longer training of a model already at 1.000 on its training length moves extrapolation in either direction by seed. **What it does not show:** the other differences from the paper's setup (constant learning rate, batch 8, model details) are untested. In sequences seen, step count was never the gap: the paper's 204,800 steps at batch 8 are 1.6M sequences, Job J's 50,000 at batch 64 are 3.2M and these runs 9.6M; 3 seeds; one GPU type. C1 stays **against**, as written.
+
+**Cost.** 6,840.0 GPU-s = **1.90 GPU-h** (estimate 6,940 s, cap 7,634 s; wall 4,533 s on two T4s, runs 2,240.6 to 2,315.8 s against 2,280 s estimated).
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -701,7 +723,7 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 
 | Claim | Reading | Evidence (one line) | Section |
 |---|---|---|---|
-| C1 Mamba extrapolates in length (E1) | **against**, as written | at L=4096 with the lr the rule picks (1e-3): 0.473 / 0.935 / 0.793 (needs all three at 0.9 or above); paired difference to the transformer +0.671 +- 0.607 (resolved, Mamba higher). The transformer is at chance there. Why Mamba falls short of the paper's extrapolation is not known | 9 |
+| C1 Mamba extrapolates in length (E1) | **against**, as written | at L=4096 with the lr the rule picks (1e-3): 0.473 / 0.935 / 0.793 (needs all three at 0.9 or above); paired difference to the transformer +0.671 +- 0.607 (resolved, Mamba higher). The transformer is at chance there. Why Mamba falls short of the paper's extrapolation is not known | 9. Exploratory, after the reading: at 150,000 steps still 0.612 / 1.000 / 0.419 (section 24) |
 | C2 Selection is necessary for Selective Copying (E2a, E3) | **for**, one task | default Mamba 1.000 in 3 of 3 seeds, all-fixed 0.000 in 3 of 3 (token accuracy 0.636 / 0.600 / 0.620); rule of Amendment 7b written before the all-fixed data. Scope: Selective Copying L=512, lr 1e-3, 40,000 steps, one machine type | 9, 10 |
 | C3 Which of delta, B, C matter (E3) | **not resolved** (task at the ceiling) | on induction heads (L=256, 25,000 steps) every single ablation and the all-fixed model reached 1.000 in all seeds: all paired differences 0.000 with zero-width intervals. This does not mean they do not matter: all-fixed gets 0.000 on Selective Copying (C2) | 12, 10 |
 | C4 The convolution matters little or a lot | **not resolved** | without it 0.930 / 0.487 / 0.916 against 1.000; paired difference -0.222 +- 0.625. The direction (lower in all three seeds) is an observation only | 12 |
@@ -816,7 +838,7 @@ In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the inp
 
 ## 17. Limitations
 
-- **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers, about 66K to 2.8M parameters; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6; batch 64 against 8; warmup plus cosine against a constant learning rate). Which of these gaps explains Mamba's shortfall in C1 is **untested** (a run at 150,000 steps is registered as Amendment 15; exploratory, it cannot change C1).
+- **Scale.** d=64 (E1 to E4) and d=256 (E5) models, 2 to 4 layers, about 66K to 2.8M parameters; step counts far below the papers' (E1: 50,000 against the paper's 204,800, confirmed from the paper, section 6, but at batch 64 against 8, so E1 saw more sequences, 3.2M against 1.6M; warmup plus cosine against a constant learning rate). Which of these gaps explains Mamba's shortfall in C1 is **untested** (three times the steps, Amendment 15, did not bring every seed to 0.9 at L=4096: section 24).
 - **Seeds and statistics.** 3 seeds per cell (5 for C9), so 95% t-intervals are wide (factor 4.30 at df = 2) and only large effects can be resolved; no correction for multiple comparisons outside the single pre-registered C9 test.
 - **Hardware and software.** One machine type (Tesla T4), one Triton (3.6.0), one torch (2.11.0+cu130). The kernel's launch parameters were never tuned (a sweep is registered as Amendment 16). The comparison with the official code used their CPU reference scan, not their GPU kernel.
 - **Numerics.** fp16 with loss scaling only (no bf16 on a T4). Two bugs (B14, B15) were found by failures; other overflow paths may exist (section 16).
@@ -846,6 +868,7 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | e5r (Amendment 12) | 4 pilot runs, 610 steps | 424.2 | 0.12 (cap 0.20) |
 | n (Amendment 13) | MQAR pilot, 12 runs, 6,000 steps | 1,364.8 | 0.38 (cap 0.54) |
 | o (Amendment 14) | C9, 10 runs with length evaluation | 3,898.0 | 1.08 (cap 1.22) |
-| total of the rows above | | | **17.6** |
+| q (Amendment 15) | E1 Mamba at 150,000 steps, 3 runs | 6,840.0 | 1.90 (cap 2.12) |
+| total of the rows above | | | **19.5** |
 
 Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 
