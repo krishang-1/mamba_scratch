@@ -1,10 +1,12 @@
-"""E4 (MQAR-style task) analysis, EXPERIMENTS.md Amendment 6. Reads runs/<run>/summary.json and metrics.jsonl (+ ckpt.pt) of runs named e4_<model>_p<pairs>_lr<lr>_s<seed>.
+"""E4 (MQAR-style task) analysis, EXPERIMENTS.md Amendment 6. Reads runs/<run>/summary.json and metrics.jsonl (+ ckpt.pt) of runs named e4_<model>_p<pairs>_lr<lr>_s<seed>
+(or e4z_..., the Zoology-format E4 of Amendment 17, with EXP = e4z).
 
-    .venv\\Scripts\\python.exe scripts\\analyze_e4.py RUNS_DIR OUT_PREFIX
+    .venv\\Scripts\\python.exe scripts\\analyze_e4.py RUNS_DIR OUT_PREFIX [EXP]
 
 Per pair count: both accuracies (token accuracy over the query positions, and sequence accuracy) per seed for both models, health and fp16 headroom per run, and the
 seed-paired difference Mamba minus transformer with its 95% t-interval (df = n - 1) in the wording of C1's paired part. A cell with a numerically failed seed is
 "not assessable: numerical failure in k of n seeds" (Amendment 4a), with the numbers it would have given. NO composite verdict for C6 is computed (Amendment 6b).
+For e4z only, each pair count also gets C6's rule as written, "Rule as C1, per n_pairs", in the form Amendment 17c fixed before the runs (c6_rule_as_c1).
 """
 import json
 import pathlib
@@ -15,15 +17,15 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import run_health as rh
 from stats import mean_ci, paired_diff_ci, verdict
 
-NAME = re.compile(r"^e4_(mamba|transformer)_p(\d+)_lr([0-9.e+-]+)_s(\d+)$")
 PAIRS = (4, 8, 16, 32)
 
 
-def load(root):
+def load(root, exp="e4"):
     """{(model, pairs): {seed: {"acc": token_acc, "seq": seq_acc, "failed": bool or None}}}"""
+    name = re.compile(rf"^{exp}_(mamba|transformer)_p(\d+)_lr([0-9.e+-]+)_s(\d+)$")
     out = {}
     for d in sorted(pathlib.Path(root).iterdir()):
-        m = NAME.match(d.name)
+        m = name.match(d.name)
         if not m or not (d / "summary.json").exists():
             continue
         s = json.loads((d / "summary.json").read_text())
@@ -63,13 +65,33 @@ def per_pairs(runs, p):
     return res
 
 
-def main(root, prefix):
-    runs = load(root)
+def c6_rule_as_c1(runs, p):
+    """Amendment 17c: C6 "Rule as C1, per n_pairs", with the pair count where C1 has L=4096 and C1's measure (sequence accuracy), in C1's order
+    (scripts/analyze_results.py c1_verdict), after the health gate. Differences are Mamba minus transformer over the paired seeds (95% t-interval)."""
+    r = per_pairs(runs, p)
+    if r["status"] != "all runs healthy":
+        return r["status"]                                                 # a failed run, or fewer than 3 paired seeds: health and completeness come first
+    m_vals = r["mamba"]["seq_acc"]
+    if all(v <= 0.15 for v in list(m_vals.values()) + list(r["transformer"]["seq_acc"].values())):
+        return "not assessable: both models failed (not a finding)"
+    mean, half = r["paired_seq_acc"]["mean"], r["paired_seq_acc"]["half_width_95"]
+    if any(v < 0.9 for v in m_vals.values()) or mean + half < 0:
+        return "against"
+    if all(v >= 0.9 for v in m_vals.values()) and mean - half > 0:
+        return "for"
+    return "not resolved"
+
+
+def main(root, prefix, exp="e4"):
+    runs = load(root, exp)
     res = {"by_pairs": {p: per_pairs(runs, p) for p in PAIRS if any(m_p[1] == p for m_p in runs)}}
+    if exp == "e4z":                                                       # the original E4 keeps its Amendment 6b output (no reading), unchanged
+        for p, r in res["by_pairs"].items():
+            r["c6_rule_as_c1"] = c6_rule_as_c1(runs, p)
     pathlib.Path(prefix + ".json").write_text(json.dumps(res, indent=1, default=str))
     for p, r in res["by_pairs"].items():
-        print(p, r["status"], {k: r.get(k) for k in ("paired_token_acc", "paired_seq_acc")})
+        print(p, r["status"], r.get("c6_rule_as_c1", ""), {k: r.get(k) for k in ("paired_token_acc", "paired_seq_acc")})
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

@@ -8,7 +8,7 @@ Krishang knows PyTorch internals, autograd, CUDA basics and training loops. Expl
 
 ## Where things stand
 
-Phases 0 to 6 are on `main` (pushed; tag `v1.0`). 382 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
+Phases 0 to 6 are on `main` (pushed; tag `v1.0`). 390 CPU tests pass, 155 skipped (154 need a GPU and Triton, 1 needs `mamba_ssm`) on the
 laptop (2026-12-18); GitHub Actions runs the CPU suite and `make_all_tables.py` on every push (tokenizers pinned to 0.23.3). On a Kaggle T4 the kernel tests passed
 (Triton 3.6.0, torch 2.11, one machine; nothing is known about other GPUs or Triton versions), with the old launch setting (job B) and with the tuned one (job p).
 The kernel default is BD 64 channels per program, 4 warps at n=16 (Amendment 16: 21% / 11% faster scan at the E1 / E5 shapes, scan alone). **Every result before
