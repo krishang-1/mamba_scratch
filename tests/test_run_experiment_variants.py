@@ -64,3 +64,16 @@ def test_len_eval_adds_the_e1_length_evaluation_to_e3ih_only(tmp_path):
     assert set(s["acc_by_length"]) == set(lens) == {"64", "128"} and all(v["n_seq"] >= 1000 for v in lens.values())
     assert s["acc_by_length"]["128"] == lens["128"]["seq_acc"] and s["steps"] == 2 and s["lr"] == 1e-3
     assert run(tmp_path / "x", "e2a", "--model", "mamba", "--len-eval").returncode != 0
+
+
+def test_e4z_is_e4_in_the_zoology_format_with_pairs_4_and_16_only(tmp_path):
+    """Amendment 17: same settings as e4 (Amendment 6a), only the task changes; the run name follows e4's pattern with the prefix e4z."""
+    assert {k: v for k, v in rx.EXPERIMENTS["e4z"].items() if k != "make"} == {k: v for k, v in rx.EXPERIMENTS["e4"].items() if k != "make"}
+    assert rx.EXPERIMENTS["e4z"]["make"].__name__ == "zoology_mqar_batch"
+    assert run(tmp_path, "e4z", "--model", "transformer", "--pairs", "8").returncode != 0
+    r = run(tmp_path, "e4z", "--model", "mamba", "--pairs", "16")
+    assert r.returncode == 0, r.stderr[-500:]
+    assert [p.name for p in tmp_path.iterdir()] == ["e4z_mamba_p16_lr0.001_s0"]
+    c = json.loads((tmp_path / "e4z_mamba_p16_lr0.001_s0" / "config.json").read_text())
+    s = json.loads((tmp_path / "e4z_mamba_p16_lr0.001_s0" / "summary.json").read_text())
+    assert c["model"]["vocab_size"] == 65 and s["pairs"] == 16 and s["exp"] == "e4z" and s["eval_sequences"] == 1024
