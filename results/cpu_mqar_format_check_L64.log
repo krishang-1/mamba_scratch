@@ -1,0 +1,4 @@
+{'format': 'ours', 'seed': 0, 'steps': 3000, 'token_acc': 1.0, 'seq_acc': 1.0, 'loss': 1.0948859996418037e-07, 'learned': True, 'seconds': 248.7, 'params': 68992}
+{'format': 'ours', 'seed': 1, 'steps': 3000, 'token_acc': 1.0, 'seq_acc': 1.0, 'loss': 1.7462296553194534e-08, 'learned': True, 'seconds': 232.6, 'params': 68992}
+{'format': 'zoology', 'seed': 0, 'steps': 3000, 'token_acc': 1.0, 'seq_acc': 1.0, 'loss': 1.4610121723546143e-08, 'learned': True, 'seconds': 360.3, 'params': 68992}
+{'format': 'zoology', 'seed': 1, 'steps': 3000, 'token_acc': 1.0, 'seq_acc': 1.0, 'loss': 1.8451826899745782e-08, 'learned': True, 'seconds': 229.3, 'params': 68992}

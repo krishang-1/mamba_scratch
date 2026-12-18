@@ -1,0 +1,2 @@
+{'format': 'ours', 'seed': 0, 'steps': 3000, 'seq_len': 256, 'token_acc': 0.3564453125, 'seq_acc': 0.083984375, 'loss': 1.2663938775658607, 'learned': False, 'seconds': 897.9, 'params': 68992}
+{'format': 'zoology', 'seed': 0, 'steps': 3000, 'seq_len': 256, 'token_acc': 1.0, 'seq_acc': 1.0, 'loss': 1.0448274301300131e-08, 'learned': True, 'seconds': 921.2, 'params': 68992}
