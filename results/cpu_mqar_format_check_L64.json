@@ -1,0 +1,59 @@
+{
+ "settings": "Both formats at L=64, 4 pairs, 16 keys, 16 values (ours: 2 queries per sequence; Zoology: every pair queried, the value following each query key).\nTransformer d=64, 2 layers, 2 heads, d_ff matched to Mamba d=64 as in E4 (match_to_mamba), AdamW lr 1e-3, weight decay 0.1, warmup 100, cosine to 10%, batch 64,\nfp32 on the CPU. \"Learned\" (fixed before the runs): token accuracy over the query positions >= 0.9 on 1,024 held-out sequences. Tiny and short: says nothing\nabout L=256 or about Mamba; only whether the format itself is learnable by this transformer at this size.",
+ "runs": [
+  {
+   "format": "ours",
+   "seed": 0,
+   "steps": 3000,
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "loss": 1.0948859996418037e-07,
+   "learned": true,
+   "seconds": 248.7,
+   "params": 68992
+  },
+  {
+   "format": "ours",
+   "seed": 1,
+   "steps": 3000,
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "loss": 1.7462296553194534e-08,
+   "learned": true,
+   "seconds": 232.6,
+   "params": 68992
+  },
+  {
+   "format": "zoology",
+   "seed": 0,
+   "steps": 3000,
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "loss": 1.4610121723546143e-08,
+   "learned": true,
+   "seconds": 360.3,
+   "params": 68992
+  },
+  {
+   "format": "zoology",
+   "seed": 1,
+   "steps": 3000,
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "loss": 1.8451826899745782e-08,
+   "learned": true,
+   "seconds": 229.3,
+   "params": 68992
+  }
+ ],
+ "learned_by_format": {
+  "ours": [
+   true,
+   true
+  ],
+  "zoology": [
+   true,
+   true
+  ]
+ }
+}
