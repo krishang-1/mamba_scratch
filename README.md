@@ -18,7 +18,7 @@ Criteria were fixed in EXPERIMENTS.md before the runs; every change is a dated a
 
 | Claim | Reading | In one line |
 |---|---|---|
-| C1 Mamba extrapolates in length (induction heads) | **against** | at L=4096, 2 of 3 seeds below 0.9 (0.473 / 0.935 / 0.793); still far above the transformer (+0.671 +- 0.607) |
+| C1 Mamba extrapolates in length (induction heads) | **against** | at L=4096, 2 of 3 seeds below 0.9 (0.473 / 0.935 / 0.793); still far above the transformer (+0.671 +- 0.607); at 3x the steps still not (0.612 / 1.000 / 0.419; exploratory, REPORT section 24) |
 | C2 Selection is necessary (Selective Copying) | **for**, one task | default 1.000 in 3 of 3 seeds, delta/B/C all fixed 0.000 in 3 of 3 |
 | C3 Which of delta, B, C matter | not resolved | induction heads at L=256 is at the ceiling for every variant |
 | C4 The convolution | not resolved | 0.930 / 0.487 / 0.916 against 1.000; interval includes 0 |

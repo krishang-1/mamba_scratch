@@ -164,13 +164,12 @@ if HAVE_TRITON:
 
 def _launch_params(n: int) -> tuple[int, int, int]:
     """(channels per program BD, padded state width BN, warps). If MAMBA_KERNEL_BD and MAMBA_KERNEL_WARPS16 are set (the Amendment 16 sweep),
-    they replace the default rule: BD channels per program, and WARPS16 warps at a 16-wide state, scaled with the state width (1 to 8)."""
+    they replace the default (64, 4): BD channels per program, and WARPS16 warps at a 16-wide state, scaled with the state width (1 to 8)."""
     bn = max(2, 1 << (n - 1).bit_length())
-    if "MAMBA_KERNEL_BD" in os.environ:
-        return int(os.environ["MAMBA_KERNEL_BD"]), bn, min(8, max(1, int(os.environ["MAMBA_KERNEL_WARPS16"]) * bn // 16))
-    bd = 16
-    elems = bd * bn
-    return bd, bn, (1 if elems <= 256 else 2 if elems <= 1024 else 4)
+    # Default BD=64, WARPS16=4: the Amendment 16 sweep on one T4 (job p, forward + backward, n=16): best geometric mean of the time ratios at the E1
+    # and E5 shapes (21% and 11% faster than the old rule), and the full kernel test file passed with it (n from 1 to 256 use this same scaling). Before: BD=16 and 1 to 4 warps by BD x BN. Untuned for other GPUs.
+    bd, w16 = (int(os.environ["MAMBA_KERNEL_BD"]), int(os.environ["MAMBA_KERNEL_WARPS16"])) if "MAMBA_KERNEL_BD" in os.environ else (64, 4)
+    return bd, bn, min(8, max(1, w16 * bn // 16))
 
 
 def _check(x: Tensor):
