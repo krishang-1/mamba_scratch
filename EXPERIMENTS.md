@@ -339,3 +339,32 @@ Token accuracy over the query positions is reported beside it, with its own pair
 **d. Cost (estimate) and cap.** Job K measured, at the same tensor shapes (the Zoology format changes only which tokens and targets are drawn; its step cost is assumed equal, **not measured**): Mamba 595 s and transformer 476 s per 30,000-step run in its first launches. 6 x 595 + 6 x 476 = **6,426 s = 1.79 GPU-h (estimate)**. Job K's last launch, with two runs in parallel, measured more: Mamba 588 to 655 s (median about 636), transformer 543 to 583 s (median about 558), which gives 7,164 s = 1.99 GPU-h. **Cap: 7,200 s = 2.0 GPU-h, the user's approval** (1.1 x 1.79 = 1.97, rounded up by the user to 2.0). A simulation of the budget rule (estimates 595 / 476 s, margin 1.1) finishes all 12 runs if the runs take Job K's median times; if they take Job K's slowest times, the last run (transformer, 4 pairs, seed 2) does not start, and 4 pairs is then "not assessable: only 2 paired seeds ran". Wall time about 1.0 h on two T4s. One Kaggle session; launched only when Kaggle's remaining GPU quota exceeds 2 x the wall-time estimate.
 
 **e. Checks before the run.** `tests/test_analyze_e4.py` (7 new tests of 17c's rule: each branch, its order, the inclusive 0.15 floor, health first, e4z runs only, no reading added to the original E4) and `tests/test_run_experiment_variants.py` (e4z equals e4 but for the task; pairs 4 and 16 only; vocabulary 65); 13 of 13 planted bugs caught (scratch copy). Job r dry-run in the fake mode (normal, gate failure, a later failure, budget stop) and in the CPU mode (12 tiny real runs, then `analyze_e4.py ... e4z`).
+
+### Amendment 18 (2026-12-19, before the runs it covers; operational, **no change to any criterion**; approved by the user 2026-12-19 up to 0.5 GPU-h): a budget rule that bounds the overshoot, and the completion of Amendment 17
+
+**When and why (stated first).** Decided **after job r's results were seen** (REPORT section 26). Job r spent 7,320.1 GPU-s against a 7,200 s cap. Two causes. First, its runs took 1.25 to 1.51 x their estimates, which came from Job K. Second, Amendment 9's rule counted only the remaining time of the runs in progress ("GPU seconds used + 1.1 x the remaining time of runs in progress"), and `job_e3.py` counted as used only the runs already finished. So the time a run in progress had already spent was in no term. The budget rule stopped the queue before 4 pairs, seed 2, which left 4 pairs "not assessable: only 2 paired seeds ran" (17d). The user then asked for the two missing runs. **This completion was decided after seeing seeds 0 and 1 at 4 pairs** (Mamba 0.999 / 0.995, transformer 1.000 / 1.000). The reading at 4 pairs is therefore not blind to them. Since both Mamba seeds are already above 0.9, the label depends on seed 2 and the paired interval.
+
+**a. The rule (`scripts/budget_rule.py`, for jobs from s on).** A run starts only if
+
+  used + sum over runs in progress of max(1.5 x estimate, elapsed) + 1.5 x its own estimate <= cap.
+
+- `used` is the GPU seconds of finished runs.
+- A run in progress counts with its whole worst-case time, 1.5 x its estimate, or the time it has already taken if that is more.
+- Estimates are the latest measured run times at that shape: for E4-shaped runs, job r.
+
+If no run takes more than 1.5 x its estimate, the total cannot exceed the cap. At every start, the left side bounds the final total of everything started so far, and a finished run only replaces its bound by its actual time. Earlier jobs ran under their own rules, as recorded. `tests/test_budget_rule.py` simulates the lanes:
+- with job r's estimates and measured times, Amendment 9's rule goes over the cap and this rule does not;
+- with every run at 1.0 to 1.5 x its estimate and caps from 1,000 to 7,200 s, this rule never goes over;
+- the plan of b fits in series but not in parallel.
+
+7 of 7 planted bugs in the rule were caught (scratch copy).
+
+**b. Job s: the two runs job r skipped.** `e4z_mamba_p4_lr0.001_s2`, then `e4z_transformer_p4_lr0.001_s2`.
+- **Settings and code as job r** (`kaggle/job_e3.py`, `PART = "zmqar2"`). A CPU dry run's configs differ from job r's seed-1 configs only in seed, name and the dry-run settings.
+- **Kernel launch setting recorded** in the job's results: the environment overrides and `_launch_params(16)`. The default (BD 64, 4 warps at n=16) is the setting job r used.
+- **No gate.** Health per run by Amendment 4a, with the headroom log.
+- **Cost (estimate):** Mamba 746 s and transformer 656 s, the larger of job r's two times at 4 pairs. That is 1,402 s = 0.39 GPU-h. **Cap 1,800 s = 0.5 GPU-h, the user's approval.**
+- **In series on one GPU.** In parallel, 1.5 x (746 + 656) = 2,103 s > 1,800 s, so the transformer could not start. In series, Mamba starts (1,119 s <= 1,800). The transformer then starts only if Mamba took at most 816 s. If it did not start, 4 pairs stays "not assessable: only 2 paired seeds ran".
+- **Wall time:** about 25 minutes. Launched only when Kaggle's remaining quota exceeds 2 x that, and no other session of this project is running.
+
+**c. Reading.** The two runs join `results/e4z_a17_runs/`, and `results/e4z_a17_analysis.json` is regenerated by `scripts/analyze_e4.py ... e4z`. **C6's rule at 4 pairs is applied exactly as 17c fixes it**, now with 3 paired seeds (95% t-interval, df = 2). 16 pairs is unchanged. There is still no composite C6 verdict (17c).
