@@ -7,7 +7,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Abstract, summary | Abstract, 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
 | II. Verification | 13 |
-| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test, 24 E1 at 3x the steps (exploratory), 25 kernel tuning, 26 E4 in the Zoology format |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
@@ -307,7 +307,7 @@ Not verified: the official GPU kernel against ours (the comparison used their CP
 
 ## 14. Amendments to the run plan
 
-EXPERIMENTS.md fixes the run table and the pass/fail criteria before any run; every later change is a dated amendment. "Written" says whether the text was written before or after the results it affects were known. Amendments 6b, 6c and 9 are operational only (caps, budget rules, relaunches): they change no criterion.
+EXPERIMENTS.md fixes the run table and the pass/fail criteria before any run; every later change is a dated amendment. "Written" says whether the text was written before or after the results it affects were known. Amendments 6b, 6c, 9 and 18 are operational only (caps, budget rules, relaunches): they change no criterion. Amendment 16 tunes the kernel and has no criterion.
 
 | # | Date | Subject | Written |
 |---|---|---|---|
@@ -327,6 +327,10 @@ EXPERIMENTS.md fixes the run table and the pass/fail criteria before any run; ev
 | 12 | 2026-12-17 | symmetric E5 learning-rate refinement (Mamba 5e-3, 2e-2; transformer 2e-3, 5e-3); rerun of a model only if its pick changes; both C7 readings reported | **after** the full E5 and its C7 reading; before the refinement runs |
 | 13 | 2026-12-17 | E4 diagnostic pilot: a setup in which the transformer learns MQAR (4 and 8 pairs, 3 learning rates, seed 3, 6,000 steps); not a test of C6 | **after** the E4 results; before the pilot |
 | 14 | 2026-12-17 | C9, pre-registered test of the delta hypothesis: default against no-delta at L=4096, fresh seeds 3 to 7; all-fixed arm dropped on cost | **after** the exploratory length evaluation (section 20); before any run it covers |
+| 15 | 2026-12-18 | E1 Mamba at 3x the steps (150,000), seeds 0 to 2; exploratory, cannot change C1 (section 24) | **after** C1's reading; before the runs |
+| 16 | 2026-12-18 | kernel launch parameters tuned on one T4 (channels per program, warps); new default BD 64, 4 warps (section 25) | before the sweep; no criterion involved |
+| 17 | 2026-12-18 | E4 redone in the Zoology query format at 4 and 16 pairs, both models, seeds 0 to 2; C6's rule unchanged, read per pair count (section 26) | **after** E4 failed and after a one-seed CPU check of the format (transformer only); before the runs |
+| 18 | 2026-12-19 | budget rule bounding the overshoot (runs in progress count 1.5x their estimate or their elapsed time); completion of Amendment 17 at 4 pairs, seed 2 (section 26) | **after** job r's results (including seeds 0 and 1 at 4 pairs); before the completion runs |
 
 ## 6. Task formats and training recipes against the papers (checked 2026-12-11)
 
@@ -891,25 +895,25 @@ In Job J, in a run that stayed healthy, the gated product `y * silu(z)` (the inp
 
 ## 18. Compute used
 
-GPU seconds are sums of the scripts' own timers over runs, so two runs in parallel count twice (as in the Amendments); Kaggle's quota counts session wall-clock. Kaggle's remaining quota could not be read by the CLI in the last session (the last reading, before Jobs K and L, was 28.06 h remaining for the week).
+GPU seconds are sums of the scripts' own timers over runs, so two runs in parallel count twice (as in the Amendments). Kaggle's quota counts **session wall-clock**, not GPU seconds: job r used 3,696.3 s of script wall-clock on two T4s and the quota, read before (0.00 h used) and after (1.03 h = 3,708 s used), was charged 1.03 h: so a two-GPU session is charged once, by wall-clock. The last column is each job's own wall-clock timer (`total_seconds` in its `results/t4_job_*.json`), a slight undercount of the quota charge (start-up is outside it). Kaggle's remaining quota after job r: 28.97 h of the week's 30 h (2026-12-19).
 
-| Job | What | GPU seconds | GPU-h |
-|---|---|---|---|
-| A to E | environment, kernel tests and benchmark, planted kernel bugs, throughput | 28.2 min in total over 7 jobs (PROJECT_LOG) | 0.47 |
-| I | E1 and E2a, 18 runs | 13,320 | 3.70 |
-| J | 9 Mamba runs repeated | 8,114 | 2.25 |
-| E5 pilot (e5p, e5q) | 10 runs, 610 steps | 893 + 407.3 | 0.36 |
-| K | E4, 24 runs over three launches | 1,191.8 + 952.0 + 12,020.0 = 14,163.8 | 3.93 (cap 3.9: 0.9% over) |
-| L | E3 all-fixed arm, 3 runs | 3,274.1 | 0.91 (cap 1.2) |
-| M | E3 option A, 30 runs | 11,102.9 | 3.08 (cap 3.6) |
-| E5 full run, 6 runs | Mamba 1e-2, transformer 3e-3, 3 seeds | 4,593.5 | 1.28 (cap 1.50) |
-| length evaluation of Job M | 30 checkpoints, eval only | 198.5 | 0.055 (cap 0.20) |
-| e5r (Amendment 12) | 4 pilot runs, 610 steps | 424.2 | 0.12 (cap 0.20) |
-| n (Amendment 13) | MQAR pilot, 12 runs, 6,000 steps | 1,364.8 | 0.38 (cap 0.54) |
-| o (Amendment 14) | C9, 10 runs with length evaluation | 3,898.0 | 1.08 (cap 1.22) |
-| q (Amendment 15) | E1 Mamba at 150,000 steps, 3 runs | 6,840.0 | 1.90 (cap 2.12) |
-| p (Amendment 16) | kernel sweep and tests, two sessions | 196.9 + 165.4 = 362.3 | 0.10 (cap 0.31) |
-| r (Amendment 17) | E4 in the Zoology format, 10 of 12 runs | 7,320.1 | 2.03 (cap 2.0: 1.7% over) |
-| total of the rows above | | | **21.6** |
+| Job | What | GPU seconds | GPU-h | script wall-clock (s) |
+|---|---|---|---|---|
+| A to E | environment, kernel tests and benchmark, planted kernel bugs, throughput | 28.2 min in total over 7 jobs (PROJECT_LOG) | 0.47 | 1,487.0 (6 of the 7 jobs; one GPU each) |
+| I | E1 and E2a, 18 runs | 13,320 | 3.70 | 6,731.9 |
+| J | 9 Mamba runs repeated | 8,114 | 2.25 | 4,645.6 |
+| E5 pilot (e5p, e5q) | 10 runs, 610 steps | 893 + 407.3 | 0.36 | not kept + 425.4 |
+| K | E4, 24 runs over three launches | 1,191.8 + 952.0 + 12,020.0 = 14,163.8 | 3.93 (cap 3.9: 0.9% over) | 605.2 + 483.0 + 6,020.4 = 7,108.6 |
+| L | E3 all-fixed arm, 3 runs | 3,274.1 | 0.91 (cap 1.2) | 2,196.8 |
+| M | E3 option A, 30 runs | 11,102.9 | 3.08 (cap 3.6) | 5,614.8 |
+| E5 full run, 6 runs | Mamba 1e-2, transformer 3e-3, 3 seeds | 4,593.5 | 1.28 (cap 1.50) | 2,435.8 |
+| length evaluation of Job M | 30 checkpoints, eval only | 198.5 | 0.055 (cap 0.20) | 211.8 |
+| e5r (Amendment 12) | 4 pilot runs, 610 steps | 424.2 | 0.12 (cap 0.20) | 425.9 |
+| n (Amendment 13) | MQAR pilot, 12 runs, 6,000 steps | 1,364.8 | 0.38 (cap 0.54) | 738.7 |
+| o (Amendment 14) | C9, 10 runs with length evaluation | 3,898.0 | 1.08 (cap 1.22) | 1,961.0 |
+| q (Amendment 15) | E1 Mamba at 150,000 steps, 3 runs | 6,840.0 | 1.90 (cap 2.12) | 4,532.9 |
+| p (Amendment 16) | kernel sweep and tests, two sessions | 196.9 + 165.4 = 362.3 | 0.10 (cap 0.31) | 362.3 (one GPU per session) |
+| r (Amendment 17) | E4 in the Zoology format, 10 of 12 runs | 7,320.1 | 2.03 (cap 2.0: 1.7% over) | 3,696.3 |
+| total of the rows above | | | **21.6** | **42,574.8 = 11.8 h** (e5p not kept) |
 
 Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 
