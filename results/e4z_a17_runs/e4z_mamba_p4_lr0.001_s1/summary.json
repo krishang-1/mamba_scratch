@@ -1,0 +1,19 @@
+{
+ "loss": 0.00477479714936635,
+ "token_acc": 0.998779296875,
+ "seq_acc": 0.9951171875,
+ "n_target_tokens": 4096,
+ "run": "e4z_mamba_p4_lr0.001_s1",
+ "exp": "e4z",
+ "model": "mamba",
+ "variant": "default",
+ "lr": 0.001,
+ "seed": 1,
+ "pairs": 4,
+ "batch": 64,
+ "steps": 30000,
+ "params": 69632,
+ "eval_sequences": 1024,
+ "train_seconds": 743.3,
+ "script_seconds": 743.3
+}

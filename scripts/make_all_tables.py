@@ -4,7 +4,7 @@
     .venv\\Scripts\\python.exe scripts\\make_all_tables.py --write    (rewrite the committed tables from the raw runs)
 
 Covered (each generator is the script that made the committed file, run on the committed raw runs): e1_e2a_analysis.json, e1_e2a_tables.md, e1_e2a_rerun_analysis.json, e1_e2a_rerun_tables.md,
-e3_optionA_analysis.json, e4_analysis.json, e5_analysis.json, e5_pilot_pick.json, e5_pilot_a12_pick.json, len_eval_analysis.json, len_eval_tables.md, mqar_pilot_a13_analysis.json, mqar_pilot_a13_tables.md, c9_analysis.json, c9_tables.md, e1_long_a15_analysis.json, e1_long_a15_tables.md. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
+e3_optionA_analysis.json, e4_analysis.json, e5_analysis.json, e5_pilot_pick.json, e5_pilot_a12_pick.json, len_eval_analysis.json, len_eval_tables.md, mqar_pilot_a13_analysis.json, mqar_pilot_a13_tables.md, c9_analysis.json, c9_tables.md, e1_long_a15_analysis.json, e1_long_a15_tables.md, e4z_a17_analysis.json. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
 not committed (the regenerated value is null). NOT covered: e1_e2a_health.json (its failure flags for Job I need checkpoints that are not committed), the plots, and the raw t4_*.json job outputs
 (they are data, not tables derived from other files).
 """
@@ -47,13 +47,15 @@ def regenerate(out_dir, results=RESULTS):
     run(s / "analyze_e1_long.py", results / "e1_long_a15_runs", results / "e1_e2a_rerun_runs", out / "e1_long_a15")
     (out / "e1_long_a15.json").replace(out / "e1_long_a15_analysis.json")
     (out / "e1_long_a15.md").replace(out / "e1_long_a15_tables.md")
+    run(s / "analyze_e4.py", results / "e4z_a17_runs", out / "e4z_a17", "e4z")
+    (out / "e4z_a17.json").replace(out / "e4z_a17_analysis.json")
     run(s / "analyze_len.py", results / "t4_job_len.json", out / "len_eval")
     (out / "len_eval.json").replace(out / "len_eval_analysis.json")
     (out / "len_eval.md").replace(out / "len_eval_tables.md")
     return NAMES
 
 
-NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md"]
+NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md", "e4z_a17_analysis.json"]
 
 
 def _mask(x):
