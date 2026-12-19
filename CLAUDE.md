@@ -19,7 +19,7 @@ Results by claim (REPORT section 15 is the table; criteria in `EXPERIMENTS.md`):
   Amendment 15 (exploratory, cannot change C1): 3x the steps gave 0.612 / 1.000 / 0.419, so length generalisation varies strongly by seed. Why Mamba falls short of the paper is untested beyond step count.
 - C2 (selection needed for Selective Copying): **for**, one task (default 1.000, all-fixed 0.000, 3 of 3 seeds each).
 - C3 to C5 (ablations): **not resolved**; the induction-heads grid is at the ceiling (every variant 1.000). C5's literal "no difference" is uninformative.
-- C6 (E4, MQAR): **no reading**. Our MQAR-style format: neither model learned it (23 of 24 runs). Amendment 17 redoes E4 in the Zoology query format at 4 and 16 pairs (job r, 12 runs); see `PROJECT_LOG.md` for its status.
+- C6 (E4, MQAR): **no reading**. Our MQAR-style format: neither model learned it (23 of 24 runs). Zoology format (Amendments 17, 18; jobs r, s; 12 runs): both learn 4 pairs (not resolved, -0.005 +- 0.011), neither learns 16 (not assessable).
 - C7 (E5, parity): resolved difference, Mamba lower by 0.062 +- 0.018 nats; parity not claimed; learning rates from one-seed pilots.
 - C8: measured once at d=256, 4 layers. C9 (selective delta helps length generalisation, pre-registered, 5 seeds): **for**, one task.
 Numerics: Job I lost 6 of 9 Mamba runs in fp16. Bug B14 (fp16 `y * silu(z)` overflow; fixed by keeping it and `out_proj` in fp32, `MambaMixer._gated_out`,
