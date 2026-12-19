@@ -1,0 +1,30 @@
+{
+ "source": "results/e3_allfixed_runs",
+ "seeds": {
+  "0": {
+   "run": "e2a_mamba_allfixed_lr0.001_s0",
+   "seq_acc": 0.0,
+   "token_acc": 0.63580322265625
+  },
+  "1": {
+   "run": "e2a_mamba_allfixed_lr0.001_s1",
+   "seq_acc": 0.0,
+   "token_acc": 0.5999755859375
+  },
+  "2": {
+   "run": "e2a_mamba_allfixed_lr0.001_s2",
+   "seq_acc": 0.0,
+   "token_acc": 0.61956787109375
+  }
+ },
+ "token_acc_rounded": [
+  0.636,
+  0.6,
+  0.62
+ ],
+ "seq_acc_rounded": [
+  0.0,
+  0.0,
+  0.0
+ ]
+}

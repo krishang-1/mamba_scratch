@@ -23,12 +23,12 @@ Criteria were fixed in EXPERIMENTS.md before the runs; every change is a dated a
 | C3 Which of delta, B, C matter | not resolved | induction heads at L=256 is at the ceiling for every variant |
 | C4 The convolution | not resolved | 0.930 / 0.487 / 0.916 against 1.000; interval includes 0 |
 | C5 Exact ZOH changes nothing | uninformative | both at the ceiling |
-| C6 MQAR capacity | **no reading; future work** | neither model learned the MQAR-style task in E4 or in a learning-rate pilot |
+| C6 MQAR capacity | **no reading** | our original MQAR-style format was not learnable by either model; in the Zoology query format both learn 4 pairs (Mamba 0.999 / 0.995 / 0.990, transformer 1.000; difference -0.005 +- 0.011, not resolved) and neither learns 16 (0.000) |
 | C7 Parity at small scale (TinyStories) | resolved difference, Mamba lower; parity not claimed | -0.062 +- 0.018 nats; one dataset, one size, pilot-picked learning rates |
 | C8 Per-token cost | measured once | d=256, 4 layers (REPORT.md section 5) |
 | C9 Selective delta helps length generalisation (pre-registered) | **for**, one task | +0.474 +- 0.414 at L=4096, fresh seeds 3 to 7; lower end +0.060 |
 
-What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed; C6.
+What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed; a reading of C6.
 
 ## Status
 
@@ -42,12 +42,14 @@ What is not shown: anything at scale, on other GPUs or Triton versions, or with 
 | 4b | E1 and E2a, 18 runs on Kaggle T4s (REPORT.md section 7; Job I) | 6 of 9 Mamba runs failed numerically (fp16), no transformer run did; those Mamba results are superseded by 4c |
 | 4c | Bug B14 (fp16 overflow of the gated product in the Mamba mixer): diagnosis, fix, tests, speed cost (12% to 18% slower Mamba training steps); the 9 Mamba runs repeated with the fix (REPORT.md section 9; Job J) | fix done and tested; **0 of 9 repeated runs failed numerically** (one machine type, one Triton version) |
 | 4d | E3 (ablations): all-fixed arm on Selective Copying (Job L, REPORT.md section 10) and the ablation grid on induction heads (Job M, REPORT.md section 12) | all-fixed arm: C2 "for" on one task; grid: **at the ceiling, C3 to C5 not resolved** |
-| 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) and a learning-rate pilot (Amendment 13, section 22) | all runs healthy; **neither model learned the task, so no C6 reading. E4 is closed as future work** (the pilot ran only 6,000 steps; Zoology-format queries were not tested) |
+| 4e | E4 (MQAR-style associative recall, 24 runs; Job K, REPORT.md section 11) and a learning-rate pilot (Amendment 13, section 22) | all runs healthy; **neither model learned the task, so no C6 reading** |
 | 4f | E5 (language-model parity at small scale, TinyStories; REPORT.md section 19) | all 6 runs healthy; **C7: resolved difference, Mamba lower; parity not claimed** (one dataset, one size, pilot-picked learning rates) |
 | 4g | Exploratory length evaluation of the E3 induction-heads checkpoints (REPORT.md section 20), then the pre-registered test C9 (Amendment 14, section 23) | **C9 "for"** on one task: selective delta helps length generalisation (fresh seeds 3 to 7) |
+| 4h | E1 Mamba at 3x the steps (Amendment 15, section 24, exploratory) and kernel launch tuning on the T4 (Amendment 16, section 25) | 3x the steps: still not every seed at 0.9 at L=4096 (C1 unchanged); kernel default BD 64, 4 warps (scan 21% / 11% faster at the E1 / E5 shapes, scan alone) |
+| 4i | E4 redone in the Zoology query format at 4 and 16 pairs (Amendments 17 and 18, section 26; jobs r and s, 12 runs) | all runs healthy; both models learn 4 pairs (**C6 at 4 pairs: not resolved**), neither learns 16 (not assessable): **still no C6 reading** |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 
-Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 14: REPORT.md sections 21 to 23.
+Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 18: REPORT.md sections 21 to 26 (the amendments table is REPORT.md section 14).
 
 ## E1 and E2a results (3 seeds per cell, fp16, one Kaggle T4 session each; Mamba from the repeat with the B14 fix, transformer from Job I)
 
@@ -77,7 +79,9 @@ is an observation, not a finding. C5 (exact ZOH against the official delta*B): t
 ceiling where even the all-fixed model cannot be told from the default. Amendment 7 named the ceiling as a risk. A task or step count below the ceiling would be needed; not run.
 
 **E4, MQAR-style recall (4, 8, 16, 32 pairs, L=256, 30,000 steps, lr 1e-3 for both models, 3 seeds; Amendment 6).** Neither model learned the task in 23 of the 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000, its sibling seeds did not).
-All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. A diagnostic pilot (Amendment 13, REPORT.md section 22; not a test of C6) tried 3 learning rates (3e-4 to 3e-3) at 4 and 8 pairs, seed 3, 6,000 steps: no run of either model left the plateau (best transformer sequence accuracy 0.052 at 4 pairs), so no E4 redo was drafted. Seeds, longer schedules, model size and the task format remain untested. **E4 is closed here as future work**: the pilot ran only 6,000 steps, and the Zoology format (a query at every pair) was not tested on a GPU. On the CPU (transformer only, 4 pairs, 3,000 steps, one seed at L=256) the Zoology format was learned at L=256 (query accuracy 1.000) and ours was not (0.356); both were learned at L=64 (REPORT.md section 17). The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
+All paired differences Mamba minus transformer are "not resolved", and **there is no reading of C6**: a task neither model solves cannot rank them. A diagnostic pilot (Amendment 13, REPORT.md section 22; not a test of C6) tried 3 learning rates (3e-4 to 3e-3) at 4 and 8 pairs, seed 3, 6,000 steps: no run of either model left the plateau (best transformer sequence accuracy 0.052 at 4 pairs), so no redo in our format was drafted. On the CPU (transformer only, 4 pairs, 3,000 steps, one seed at L=256) the Zoology format was learned at L=256 (query accuracy 1.000) and ours was not (0.356); both were learned at L=64 (REPORT.md section 17). The run total passed its 3.9 GPU-h cap by 0.9% (REPORT.md section 11).
+
+**E4 in the Zoology query format (Amendments 17 and 18, REPORT.md section 26).** Same models and settings, every pair queried, 4 and 16 pairs, 3 seeds, all 12 runs healthy. **At 4 pairs both models learn the task**: Mamba 0.999 / 0.995 / 0.990, transformer 1.000 in every seed; C6's rule gives **"not resolved"** (difference -0.005 +- 0.011). **At 16 pairs neither learns it** (0.000 in every run): "not assessable". So the original format, not the models, kept E4 off the task at 4 pairs, and C6 (Mamba's accuracy falls faster with pairs) still has no reading. Which of the three format differences matters, and whether 16 pairs is learnable with more steps or width, is untested. The completion runs (seed 2 at 4 pairs) were decided after seeds 0 and 1 were seen.
 
 ## E5 result and the exploratory length evaluation (REPORT.md sections 19 and 20)
 

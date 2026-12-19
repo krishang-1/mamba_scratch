@@ -67,3 +67,14 @@ def test_line_endings_are_ignored_but_other_json_keys_are_not(regenerated, tmp_p
 def test_every_committed_analysis_or_tables_file_is_covered():
     committed = {p.name for p in mt.RESULTS.iterdir() if p.is_file() and (p.name.endswith("_analysis.json") or p.name.endswith("_tables.md") or p.name.endswith("_pick.json"))}
     assert committed == set(mt.NAMES)                        # a new committed table without a generator in make_all_tables.py fails here
+
+
+def test_every_number_in_the_readme_is_in_a_regenerated_table(regenerated):
+    import check_readme_numbers as cr
+    readme = (mt.ROOT / "README.md").read_text(encoding="utf-8")
+    assert cr.missing(readme, cr.table_values(regenerated, mt.NAMES)) == []
+    # the check itself: a number and a percentage that are in no table are reported, a listed non-result is not
+    assert [s for _, s, _ in cr.missing("value 0.12345 and 87.6% and 95%", cr.table_values(regenerated, mt.NAMES))] == ["0.12345", "87.6%"]
+    # a percentage stored as a fraction (C1's 0.473) is found, at the README's precision only
+    assert cr.missing("47.3% and 0.47", cr.table_values(regenerated, mt.NAMES)) == []
+    assert [s for _, s, _ in cr.missing("0.4731", cr.table_values(regenerated, mt.NAMES))] == ["0.4731"]
