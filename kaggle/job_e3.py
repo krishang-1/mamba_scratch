@@ -1,4 +1,4 @@
-"""Jobs L, M, N, O, Q, R. One script; build_job.py prepends PART = "arm" (job l), "grid" (job m), "mqar" (job n), "c9" (job o), "e1x3" (job q) or "zmqar" (job r).
+"""Jobs L, M, N, O, Q, R, S. One script; build_job.py prepends PART = "arm" (job l), "grid" (job m), "mqar" (job n), "c9" (job o), "e1x3" (job q), "zmqar" (job r) or "zmqar2" (job s).
 
 arm  (job l): the all-fixed arm of C2: Selective Copying L=512, 40,000 steps, Mamba with selective delta, B and C all off, seeds 0, 1, 2 (scripts/run_experiment.py e2a --variant allfixed).
               Seeds 0 and 1 run first, in parallel; if either is numerically failed (scripts/run_health.py: non-finite parameters, loss scale below 1 at any logged point, or no
@@ -14,6 +14,8 @@ e1x3 (job q): Amendment 15, exploratory: E1 Mamba at lr 1e-3 (the lr C1's rule p
               (scripts/run_experiment.py e1 --steps 150000). No gate; a numerical failure is reported per run.
 zmqar (job r): Amendment 17, E4 in the Zoology query format (scripts/run_experiment.py e4z): 4 and 16 pairs, Mamba and transformer, seeds 0, 1, 2, 30,000 steps, the rest as
               Amendment 6a. Gate: Mamba 16 pairs and Mamba 4 pairs, seed 0, first; if either is numerically failed nothing else starts. Cap 7,200 s (the user's 2.0 GPU-h).
+zmqar2 (job s): Amendment 18, completion of Amendment 17: the two runs job r's budget rule skipped (4 pairs, seed 2, Mamba then transformer), settings and code as job r,
+              in series on one GPU, no gate, cap 1,800 s (the user's 0.5 GPU-h); the budget rule of Amendment 18 (scripts/budget_rule.py); the kernel launch setting is recorded.
 mqar, c9, e1x3 and zmqar use the budget rule of Amendment 9: a run does not start if the GPU seconds used + 1.1 x the remaining time of the runs in progress + 1.1 x its own estimate exceed BUDGET_S.
 arm and grid (as they ran): before a run is started, if the projected total (GPU seconds used + remaining time of runs in progress + estimates of the runs not yet started, scaled by actual / estimated over
 the finished runs, at least 1) exceeds the budget, no more runs are started. Later numerical failures do not stop the job; they are reported per run.
@@ -29,21 +31,22 @@ try:
     PART
 except NameError:                                  # the local dry run imports this file without the line build_job.py prepends
     PART = os.environ.get("JOB_E3_PART", "arm")
-assert PART in ("arm", "grid", "mqar", "c9", "e1x3", "zmqar")
+assert PART in ("arm", "grid", "mqar", "c9", "e1x3", "zmqar", "zmqar2")
 ARM_APPROVED = True          # set by hand 2026-12-15: the user approved the all-fixed arm up to 1.2 GPU-h (Amendment 7)
 GRID_APPROVED = True         # set by hand 2026-12-15: the user replied "quota ok" (28.06 h remaining) and approved option A up to 3.6 GPU-h after job l ran healthy (Amendment 7)
 MQAR_APPROVED = True         # Amendment 13: approved by the user 2026-12-17 up to 0.6 GPU-h; this flag is committed with the amendment, before the run
 C9_APPROVED = True           # Amendment 14: approved by the user 2026-12-17 up to 1.5 GPU-h; this flag is committed with the amendment, before the run
 E1X3_APPROVED = True         # Amendment 15: approved by the user 2026-12-18 up to 2.4 GPU-h; this flag is committed with the amendment, before the run
 ZMQAR_APPROVED = True        # Amendment 17: approved by the user 2026-12-18 up to 2.0 GPU-h; this flag is committed with the amendment, before the run
+ZMQAR2_APPROVED = True       # Amendment 18: approved by the user 2026-12-19 up to 0.5 GPU-h; this flag is committed with the amendment, before the run
 MARGIN = 1.1                 # Amendment 9
-CAPS = {"arm": 1.2 * 3600, "grid": 3.6 * 3600, "mqar": 1958, "c9": 4406, "e1x3": 7634, "zmqar": 7200}     # mqar, c9, e1x3: 1.1 x the estimates of Amendments 13d, 14f, 15d
+CAPS = {"arm": 1.2 * 3600, "grid": 3.6 * 3600, "mqar": 1958, "c9": 4406, "e1x3": 7634, "zmqar": 7200, "zmqar2": 1800}     # mqar, c9, e1x3: 1.1 x the estimates of Amendments 13d, 14f, 15d
 RUN_TIMEOUT_S = 3 * 3600 if PART == "e1x3" else 45 * 60
 BUDGET_S = float(os.environ.get("JOB_E3_BUDGET_S", CAPS[PART]))      # the env overrides are for the local dry run of this logic only
 DRY = os.environ.get("JOB_E3_DRYRUN")                # "fake": no training, fake summaries; "cpu": tiny real runs on the CPU
 FAKE_FAIL = set(filter(None, os.environ.get("JOB_E3_FAKE_FAIL", "").split(",")))
 
-if not DRY and not {"arm": ARM_APPROVED, "grid": GRID_APPROVED, "mqar": MQAR_APPROVED, "c9": C9_APPROVED, "e1x3": E1X3_APPROVED, "zmqar": ZMQAR_APPROVED}[PART]:
+if not DRY and not {"arm": ARM_APPROVED, "grid": GRID_APPROVED, "mqar": MQAR_APPROVED, "c9": C9_APPROVED, "e1x3": E1X3_APPROVED, "zmqar": ZMQAR_APPROVED, "zmqar2": ZMQAR2_APPROVED}[PART]:
     raise SystemExit(f"E3 part {PART!r} is not approved: set its flag by hand only after the user has approved it and its cost")
 if not DRY:
     z = zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD)))
@@ -93,6 +96,12 @@ elif PART == "zmqar":
     run = lambda m, p, s: (f"e4z_{m}_p{p}_lr0.001_s{s}", f"e4z --model {m} --pairs {p} --seed {s}", EST[m])
     FIRST = [run("mamba", 16, 0), run("mamba", 4, 0)]
     REST = [run(m, p, s) for s in (0, 1, 2) for p in (16, 4) for m in ("mamba", "transformer") if (m, p, s) not in (("mamba", 16, 0), ("mamba", 4, 0))]
+elif PART == "zmqar2":
+    # Amendment 18: estimates are the latest measured times at this shape, job r at 4 pairs (Mamba 745.9 and 746.3 s, transformer 647.5 and 656.1 s): the larger of each
+    EST = {"mamba": 746, "transformer": 656}
+    run = lambda m: (f"e4z_{m}_p4_lr0.001_s2", f"e4z --model {m} --pairs 4 --seed 2", EST[m])
+    FIRST = []
+    REST = [run("mamba"), run("transformer")]
 else:
     # Amendment 14d: measured in Job M (default 388 s, nodelta 373 s per run, 25,000 steps) + 10 s for the evaluation at four lengths (Job len: 6.6 s per model)
     EST = {"default": 398, "nodelta": 383}
@@ -108,6 +117,9 @@ STATE = {"done_s": 0.0, "running": {}, "finished": {}, "unclaimed": {n: est for 
 def projected(next_est):
     """Call with LOCK held."""
     now = time.time()
+    if PART == "zmqar2":                                 # Amendment 18
+        import budget_rule
+        return budget_rule.projected(STATE["done_s"], STATE["running"].values(), next_est, now)
     if PART in ("mqar", "c9", "e1x3", "zmqar"):          # Amendment 9
         return STATE["done_s"] + sum(max(0.0, MARGIN * est - (now - t)) for t, est in STATE["running"].values()) + MARGIN * next_est
     in_progress = sum(max(0.0, est - (now - t)) for t, est in STATE["running"].values())
@@ -189,14 +201,17 @@ def lanes(gpus, queue, budget_rule=True):
 
 
 if __name__ == "__main__":
-    gpus = [0, 1] if R.get("environment", {}).get("gpu_count", 0) >= 2 else [0]
+    gpus = [0, 1] if R.get("environment", {}).get("gpu_count", 0) >= 2 and PART != "zmqar2" else [0]     # zmqar2 in series: both runs fit the cap only one after the other (Amendment 18b)
+    if PART == "zmqar2":                                 # the kernel launch setting these runs use (Amendment 18b); d_state is 16 in every E4 run
+        import mamba.ssm_triton as st
+        R["kernel_launch"] = {"env": {k: os.environ.get(k) for k in ("MAMBA_KERNEL_BD", "MAMBA_KERNEL_WARPS16")}, "bd_bn_warps_at_n16": list(st._launch_params(16))}
     first_log = lanes(gpus, list(FIRST), budget_rule=False)       # the first two run in parallel whatever the projection says (they are what the gate looks at)
     gate = {n: health_of(n) for n, _, _ in FIRST}
     R["part"] = PART
     R["gate"] = gate
     R["lanes"] = {"first": first_log}
     if any(v["failed"] for v in gate.values()):
-        R["stopped"] = f"numerical failure in the first two runs (gate of Amendment {17 if PART == 'zmqar' else 7}): no further run started: " + ", ".join(n for n, v in gate.items() if v["failed"])
+        R["stopped"] = f"numerical failure in the first two runs (gate of Amendment {17 if PART in ('zmqar', 'zmqar2') else 7}): no further run started: " + ", ".join(n for n, v in gate.items() if v["failed"])
         print(R["stopped"], flush=True)
         R["lanes"]["rest"] = []
     else:
