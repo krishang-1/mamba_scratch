@@ -35,7 +35,7 @@ Costs are GPU seconds by script timers (sum over runs); Kaggle's own quota count
 | `m` | E3 option A, induction-heads ablation grid, 30 runs (`PART = "grid"`) | 7 | 16200 | 11,102.9 s |
 | `e5` | full E5: Mamba (lr 1e-2) and transformer (lr 3e-3), 3 seeds each, two lanes | 9, 10 | 7200 | not in this table: see the report of the run |
 | `len` | exploratory length evaluation of job `m`'s checkpoints (needs job `m`'s output as a kernel source, set by `build_job.py`) | 9, 11 | 2700 | not in this table: see the report of the run |
-| `r` | E4 in the Zoology query format, 4 and 16 pairs, both models, 3 seeds (`PART = "zmqar"`) | 17 | 7200 | not in this table: see the report of the run |
+| `r` | E4 in the Zoology query format, 4 and 16 pairs, both models, 3 seeds (`PART = "zmqar"`) | 17 | 7200 | 7,320.1 s (10 of 12 runs; REPORT section 26) |
 
 Analysis after download (all read `runs\kaggle_JOB`; see each script's docstring): `scripts\analyze_rerun.py` (E1, E2a), `scripts\analyze_e3.py` (option A), `scripts\analyze_e4.py` (E4), `scripts\pick_e5_lr.py` (E5 pilot rule),
 `scripts\run_health.py` (health rule). `scripts\make_all_tables.py` checks that every committed table matches a regeneration from the committed raw runs.

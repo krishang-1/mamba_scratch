@@ -1,0 +1,108 @@
+{
+ "by_pairs": {
+  "4": {
+   "mamba": {
+    "seeds": [
+     0,
+     1
+    ],
+    "token_acc": {
+     "0": 0.999755859375,
+     "1": 0.998779296875
+    },
+    "seq_acc": {
+     "0": 0.9990234375,
+     "1": 0.9951171875
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "transformer": {
+    "seeds": [
+     0,
+     1
+    ],
+    "token_acc": {
+     "0": 1.0,
+     "1": 1.0
+    },
+    "seq_acc": {
+     "0": 1.0,
+     "1": 1.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "n_paired_seeds": 2,
+   "paired_token_acc": {
+    "mean": -0.000732421875,
+    "half_width_95": 0.0062041015625,
+    "n": 2,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_seq_acc": {
+    "mean": -0.0029296875,
+    "half_width_95": 0.02481640625,
+    "n": 2,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "status": "not assessable: only 2 paired seeds ran",
+   "c6_rule_as_c1": "not assessable: only 2 paired seeds ran"
+  },
+  "16": {
+   "mamba": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.277587890625,
+     "1": 0.280029296875,
+     "2": 0.27203369140625
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "transformer": {
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "token_acc": {
+     "0": 0.2763671875,
+     "1": 0.2900390625,
+     "2": 0.28680419921875
+    },
+    "seq_acc": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "failed_seeds": [],
+    "headroom_flagged_seeds": []
+   },
+   "n_paired_seeds": 3,
+   "paired_token_acc": {
+    "mean": -0.007853190104166666,
+    "half_width_95": 0.02039849245878196,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "paired_seq_acc": {
+    "mean": 0.0,
+    "half_width_95": 0.0,
+    "n": 3,
+    "reading": "not resolved (interval includes 0)"
+   },
+   "status": "all runs healthy",
+   "c6_rule_as_c1": "not assessable: both models failed (not a finding)"
+  }
+ }
+}

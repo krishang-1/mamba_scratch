@@ -734,6 +734,25 @@ Candidates (at least 5% faster at both shapes, ordered by the geometric mean of 
 
 **Cost.** 196.9 + 165.4 = 362.3 s = **0.10 GPU-h** (estimate 1,000 s, cap 1,100 s), one GPU per session.
 
+## 26. Amendment 17: E4 in the Zoology query format, 4 and 16 pairs (job r, 2026-12-19)
+
+**Status: written before the user had read it; local branch, not pushed.** Rule, runs and cap committed and pushed before the run (EXPERIMENTS.md Amendment 17, main a5e1e3b). The format change was decided after E4 failed (section 11) and after a one-seed, transformer-only CPU check; C6's rule stays as written; the original E4 runs (section 11) stay in the record beside these. Task `ZoologyMQARTask` (L=256, every pair queried, 32 keys and 32 values), Mamba and the matched transformer, lr 1e-3, 30,000 steps, the rest as Amendment 6a; kernel at its new default (BD 64, 4 warps). Raw runs `results/e4z_a17_runs/`, job record `results/t4_job_r.json`, analysis `results/e4z_a17_analysis.json` (`scripts/analyze_e4.py results/e4z_a17_runs results/e4z_a17 e4z`, which writes `e4z_a17.json`, renamed as for E4; regenerated exactly by `make_all_tables.py`).
+
+**Runs: 10 of 12.** The budget rule (Amendment 9) stopped the queue before Mamba at 4 pairs, seed 2 (projected 7,260 s against the 7,200 s cap), and so the transformer at 4 pairs, seed 2 also did not run. The runs took longer than estimated: Mamba 740.6 to 792.7 s against 595 s, transformer 644.7 to 715.4 s against 476 s (script timers), also longer than Job K's slowest runs (655 / 583 s). The cause is not measured (the transformer, which does not use the kernel, was slower by a similar fraction). Amendment 17d named this case in advance: 4 pairs is then "not assessable: only 2 paired seeds ran".
+
+**Health: all 10 runs healthy** (Amendment 4a, from the job's own record, since checkpoints were not downloaded): parameters finite, no stop by `train()`, no headroom flag; lowest loss scale per run 512 (Mamba 16 pairs, seeds 0 and 2; transformer 16 pairs, seed 2) to 65,536; largest fp16 tensor at most 0.0011 of the limit. The gate (the first two Mamba runs) passed.
+
+| pairs | Mamba seq acc (seeds 0, 1, 2) | transformer seq acc (seeds 0, 1, 2) | Mamba token acc | transformer token acc | paired seq acc difference (95% interval) | C6 rule (17c) |
+|---|---|---|---|---|---|---|
+| 4 | 0.999, 0.995, not run | 1.000, 1.000, not run | 1.000, 0.999 | 1.000, 1.000 | -0.003 +- 0.025 (n=2) | **not assessable: only 2 paired seeds ran** |
+| 16 | 0.000, 0.000, 0.000 | 0.000, 0.000, 0.000 | 0.278, 0.280, 0.272 | 0.276, 0.290, 0.287 | +0.000 +- 0.000 | **not assessable: both models failed (not a finding)** |
+
+**Reading.** No C6 label at either pair count. At 4 pairs both models learned the Zoology format in both seeds that ran (sequence accuracy 0.995 to 1.000); in our earlier format at 4 pairs neither did in 5 of 6 runs (section 11). So this is the first evidence that **our Mamba learns MQAR at 4 pairs in this format** (2 seeds, L=256, one setup), and that the format, not the models, kept E4 off the task at 4 pairs. At 16 pairs neither model learned it in any seed (sequence accuracy 0.000, query token accuracy 0.27 to 0.29, the two models within 0.02). Nothing here says whether Mamba's accuracy falls with the number of pairs faster than the transformer's: at 4 pairs both are near 1, at 16 both fail. No composite verdict is computed (17c).
+
+**What it does not show.** Which of the three format differences (every pair queried, value after each query key, power-law query positions) makes the task learnable is not tested. 16 pairs might be learned with more steps, a wider model or another learning rate; none was tried. Two seeds at 4 pairs; one GPU type; not a reproduction of Zoology (vocabulary 65, infinite training stream).
+
+**Cost.** 7,320.1 GPU-s = **2.03 GPU-h**, 120 s (1.7%) over the 7,200 s cap approved by the user: the budget rule only stops new runs, and the runs already started took longer than 1.1 x their estimates (as in Job K, 0.9% over). Wall time 3,696.3 s on two T4s.
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -747,7 +766,7 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 | C3 Which of delta, B, C matter (E3) | **not resolved** (task at the ceiling) | on induction heads (L=256, 25,000 steps) every single ablation and the all-fixed model reached 1.000 in all seeds: all paired differences 0.000 with zero-width intervals. This does not mean they do not matter: all-fixed gets 0.000 on Selective Copying (C2) | 12, 10 |
 | C4 The convolution matters little or a lot | **not resolved** | without it 0.930 / 0.487 / 0.916 against 1.000; paired difference -0.222 +- 0.625. The direction (lower in all three seeds) is an observation only | 12 |
 | C5 Exact ZOH changes nothing measurable | literal reading "no difference"; **uninformative** | interval includes 0 and has zero width because both forms are at 1.000; a task that cannot separate the all-fixed model from the default cannot show two discretisations differ | 12 |
-| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading; closed as future work** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved. A diagnostic pilot (Amendment 13: 3 learning rates, 4 and 8 pairs, seed 3, 6,000 steps) found no setup in which the transformer learns (best 0.052 at 4 pairs) | 11, 22 |
+| C6 Mamba's MQAR accuracy falls faster with pairs (E4) | **no reading; closed as future work** | 24 runs healthy; neither model learned the task in 23 of 24 runs (sequence accuracy 0.000 to 0.057; one transformer run at 4 pairs reached 1.000); all four paired differences not resolved. A diagnostic pilot (Amendment 13: 3 learning rates, 4 and 8 pairs, seed 3, 6,000 steps) found no setup in which the transformer learns (best 0.052 at 4 pairs). Amendment 17 (Zoology format, 10 of 12 runs, healthy): 4 pairs not assessable (2 paired seeds ran; both models 0.995 to 1.000), 16 pairs not assessable (both models 0.000) | 11, 22, 26 |
 | C7 Parity at small scale (E5) | **resolved difference, Mamba lower; parity not claimed** | 3 healthy paired seeds, each model at its own pilot-picked lr (Mamba 1e-2, transformer 3e-3): validation loss difference Mamba minus transformer -0.0623 +- 0.0177 nats, interval -0.080 to -0.045, not within +-0.05. The models were tuned unequally well (one-seed 610-step pilots). Conditions: one dataset, one size, pilot-picked rates. A finer symmetric grid (Amendment 12) changed neither pick, so this is the only reading | 19, 21 |
 | C8 Per-token cost (E6) | measured once at d=256, 4 layers; not repeated at larger widths | | 5 |
 | C9 Selective delta helps length generalisation on induction heads (Amendment 14) | **for**, one task | pre-registered, fresh seeds 3 to 7, all runs healthy: at L=4096 default minus no-delta +0.474 +- 0.414 (+0.060 to +0.889; default higher in 5 of 5 seeds). Secondary lengths 1024 and 16384 not resolved. Scope: induction heads trained at L=256, lr 1e-3, d=64 | 20, 23 |
@@ -890,6 +909,7 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | o (Amendment 14) | C9, 10 runs with length evaluation | 3,898.0 | 1.08 (cap 1.22) |
 | q (Amendment 15) | E1 Mamba at 150,000 steps, 3 runs | 6,840.0 | 1.90 (cap 2.12) |
 | p (Amendment 16) | kernel sweep and tests, two sessions | 196.9 + 165.4 = 362.3 | 0.10 (cap 0.31) |
-| total of the rows above | | | **19.6** |
+| r (Amendment 17) | E4 in the Zoology format, 10 of 12 runs | 7,320.1 | 2.03 (cap 2.0: 1.7% over) |
+| total of the rows above | | | **21.6** |
 
 Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 
