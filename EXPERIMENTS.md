@@ -390,3 +390,25 @@ If no run takes more than 1.5 x its estimate, the total cannot exceed the cap. A
 - Time lost to a cut session counts as used. A run whose budget check fails is not started and is reported as "not run (budget rule)".
 
 **e. Where and how.** Colab free tier, one T4, `scripts/run_a19.py` in the background. Checkpoints every 5,000 steps (`train()`; under 15 minutes apart at job r's speed), on Google Drive if it is mounted, otherwise on the runtime's disk. After a cut session, a run resumes from its last checkpoint if the checkpoint survived; otherwise it restarts. Results are the runs' summary.json, metrics.jsonl and config.json, and the job's own record (environment, r, budget log, health per run). They go to `results/e4z_a19_runs/` on a local branch only, with the table from `scripts/analyze_a19.py` (written and tested before the run).
+
+### Amendment 20 (2026-12-25, before the runs it covers; **exploratory, CPU only, tiny scale, transformer only; no GPU time; not a test of any claim**): which MQAR format difference makes the task learnable
+
+**When and why (stated first).** Decided after the CPU format check (`results/cpu_mqar_format_check_L256.json`; Amendment 17's "why"). At L=256 and 4 pairs the transformer learned the Zoology format (query token accuracy 1.000) and not ours (0.356): one seed, tiny scale. Asked for by the user as "the two differences"; **the code has three** (CLAUDE.md lists them as future work), so all three are ablated:
+1. every pair queried, against half of them;
+2. the value follows each query key in the input;
+3. query positions on Zoology's (key, value) slot grid with power-law weights, against uniform over every position after the context.
+
+**a. Runs.** `MQARVariantTask` / `mqar_variant_batch` (`mamba/data.py`), with one switch per difference. All switches off is `MQARTask` with 2 queries, and all on is `ZoologyMQARTask`, both draw for draw (`tests/test_mqar_variant.py`). In a mixed cell, positions are on the slot grid whenever the value follows the key or the weights are a power law; they are uniform over every position only when both of those switches are off. So the third switch also moves the queries onto the grid when the second is off; this is stated, not removed.
+- **Cells:** 2 x 2 x 2 = 8, each trained exactly as the format check (`scripts/mqar_ablation.py`): L=256, 4 pairs, 16 keys, 16 values, transformer d=64, 2 layers, 2 heads, d_ff matched, AdamW lr 1e-3, weight decay 0.1, warmup 100, cosine to 10%, batch 64, fp32 on the laptop CPU, 3,000 steps, final evaluation on 1,024 held-out sequences.
+- **Seeds:** {0, 1}, so 16 runs. Seed 0's two corners repeat the format check's runs; they should give its numbers, if CPU results are reproducible at 4 torch threads (each process uses 4, as the format check did).
+
+**b. Reading (fixed now; `scripts/analyze_mqar_ablation.py`).** Learned = query token accuracy >= 0.9 (the format check's rule).
+- **Gap first:** a seed counts only if its corners show the gap (ours not learned, Zoology learned). A seed that does not is named and left out.
+- **Sufficient:** switching F alone to the Zoology level, from our format, gives a learned run in every counted seed.
+- **Necessary:** switching F alone back to our level, from the Zoology format, gives a run that is not learned in every counted seed.
+- **Main effect** of F: the mean over seeds and over the 4 pairs of cells that differ only in F, of the token accuracy at the Zoology level minus that at ours. Descriptive only; no interval with 2 seeds.
+- Seq accuracy is reported beside it.
+
+**c. What it cannot say.** Two seeds, one size, one step count, one learning rate, transformer only. "Not sufficient" at 3,000 steps can be "slower" rather than "never". Nothing about Mamba, about 16 pairs, about E4's 30,000-step runs, or about C6.
+
+**d. Cost.** CPU only, no GPU. The format check took 898 and 921 s per run at L=256, so 16 runs at 2 in parallel should take about 2 h of laptop time (an estimate; two processes may slow each other). Results go to `results/cpu_mqar_ablation_runs/` and `results/cpu_mqar_ablation_analysis.json` / `_tables.md`, on a local branch until the user has read them.
