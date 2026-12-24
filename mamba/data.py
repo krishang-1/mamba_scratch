@@ -95,6 +95,61 @@ class ZoologyMQARTask:
         return self.n_keys + self.n_values + 1
 
 
+@dataclass(frozen=True)
+class MQARVariantTask:
+    """The three differences between MQARTask (with n_queries = n_pairs / 2) and ZoologyMQARTask as switches (Amendment 20), for a factorial ablation:
+    all_queried (every pair queried, else half of them), echo_value (the value follows each query key in the input), power_law (query positions on
+    Zoology's (key, value) slot grid with its power-law weights; else uniform). All False is MQARTask's generator and all True ZoologyMQARTask's, draw
+    for draw (tests/test_mqar_variant.py). Mixed cells: if echo_value or power_law, positions are on the slot grid (power-law or uniform weights);
+    only with both False are they uniform over every position after the context, as in MQARTask."""
+    seq_len: int = 256
+    n_pairs: int = 4
+    n_keys: int = 16
+    n_values: int = 16
+    all_queried: bool = False
+    echo_value: bool = False
+    power_law: bool = False
+    power_a: float = 0.01
+
+    def __post_init__(self):
+        if self.n_pairs > self.n_keys or self.n_pairs < 2:
+            raise ValueError("need 2 <= n_pairs <= n_keys")
+        if self.seq_len < 4 * self.n_pairs:
+            raise ValueError("seq_len too short: the context and the queries need 4 x n_pairs tokens")
+
+    @property
+    def vocab(self) -> int:
+        return self.n_keys + self.n_values + 1
+
+
+def mqar_variant_batch(task: MQARVariantTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
+    rng = rng_for(seed, split, index)
+    L, P = task.seq_len, task.n_pairs
+    Q = P if task.all_queried else P // 2
+    grid = task.echo_value or task.power_law
+    slots = (L - 2 * P) // 2
+    w = (np.arange(1, slots + 1) / slots) ** (task.power_a - 1) if task.power_law else np.ones(slots)
+    w /= w.sum()
+    filler = task.vocab - 1
+    x = np.full((batch, L), filler, dtype=np.int64)
+    y = np.full((batch, L), IGNORE, dtype=np.int64)
+    for i in range(batch):
+        keys = rng.choice(task.n_keys, size=P, replace=False)
+        vals = task.n_keys + rng.integers(0, task.n_values, size=P)
+        x[i, 0:2 * P:2], x[i, 1:2 * P:2] = keys, vals
+        if grid:                                                        # draws in zoology_mqar_batch's order: positions, then which pairs
+            pos = 2 * P + 2 * np.sort(rng.choice(slots, size=Q, replace=False, p=w))
+            q = rng.permutation(P) if task.all_queried else rng.choice(P, size=Q, replace=False)
+        else:                                                           # draws in mqar_batch's order: which pairs, then positions
+            q = rng.choice(P, size=Q, replace=False)
+            pos = np.sort(rng.choice(np.arange(2 * P, L), size=Q, replace=False))
+        x[i, pos] = keys[q]
+        if task.echo_value:
+            x[i, pos + 1] = vals[q]
+        y[i, pos] = vals[q]
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
 def selective_copy_batch(task: SelectiveCopyTask, batch: int, seed: int, split: str, index: int) -> tuple[Tensor, Tensor]:
     rng = rng_for(seed, split, index)
     L, M = task.seq_len, task.n_memorize
