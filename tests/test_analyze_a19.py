@@ -1,0 +1,116 @@
+"""scripts/analyze_a19.py (the rule of Amendment 19b) and scripts/run_a19.py (the driver) in its fake mode."""
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import analyze_a19 as a
+
+
+def make(root, cells, scale=None):
+    """cells: {(model, lr): (seq_acc, token_acc)}; scale: {(model, lr): min loss scale}. Returns the decision."""
+    root = pathlib.Path(root)
+    root.mkdir(exist_ok=True)
+    for (m, lr), (seq, tok) in cells.items():
+        d = root / f"e4z_{m}_p16_lr{lr:g}_s0"
+        d.mkdir()
+        (d / "metrics.jsonl").write_text(json.dumps({"step": 100, "loss": 1.0, "grad_norm": 1.0, "loss_scale": (scale or {}).get((m, lr), 65536.0)}) + "\n")
+        (d / "summary.json").write_text(json.dumps({"seq_acc": seq, "token_acc": tok, "steps": 90000}))
+    return a.decide(a.load(root))
+
+
+def tr(s1, s2, s3, tok=(0.5, 0.5, 0.5)):
+    return {("transformer", lr): (s, t) for lr, s, t in zip((3e-4, 1e-3, 3e-3), (s1, s2, s3), tok)}
+
+
+def test_no_learnable_rate_stops(tmp_path):
+    r = make(tmp_path / "r", tr(0.0, 0.89, 0.5))
+    assert r["decision"].startswith("report and stop") and r["transformer_learnable_lr"] is None and r["mamba_reading"] is None
+
+
+def test_threshold_is_inclusive(tmp_path):
+    r = make(tmp_path / "r", tr(0.0, 0.9, 0.5))
+    assert r["transformer_learnable_lr"] == 1e-3 and r["mamba_reading"] == "not run"
+
+
+def test_best_rate_by_sequence_then_token_accuracy_then_the_lower_rate(tmp_path):
+    assert make(tmp_path / "a", tr(0.95, 0.99, 0.97))["transformer_learnable_lr"] == 1e-3
+    assert make(tmp_path / "b", tr(0.99, 0.99, 0.95, tok=(0.8, 0.9, 1.0)))["transformer_learnable_lr"] == 1e-3
+    assert make(tmp_path / "c", tr(1.0, 1.0, 1.0))["transformer_learnable_lr"] == 3e-4
+
+
+def test_a_numerically_failed_run_never_counts(tmp_path):
+    r = make(tmp_path / "r", tr(0.1, 0.99, 0.2), scale={("transformer", 1e-3): 0.5})
+    assert r["transformer_learnable_lr"] is None and r["failed_runs"] == ["e4z_transformer_p16_lr0.001_s0"]
+
+
+def test_health_from_the_job_record_overrides_the_scale_rule(tmp_path):
+    make(tmp_path / "r", tr(0.1, 0.99, 0.2))
+    runs = a.load(tmp_path / "r", {"e4z_transformer_p16_lr0.001_s0": {"failed": True, "reasons": ["non-finite parameters"]}})
+    assert a.best_lr(runs) is None
+
+
+def test_mamba_readings(tmp_path):
+    base = tr(0.1, 0.95, 0.2)
+    assert make(tmp_path / "a", {**base, ("mamba", 1e-3): (0.9, 0.99)})["mamba_reading"].startswith("Mamba >= 0.9")         # inclusive
+    assert make(tmp_path / "b", {**base, ("mamba", 1e-3): (0.3, 0.6)})["mamba_reading"].startswith("Mamba < 0.9")
+    assert make(tmp_path / "c", {**base, ("mamba", 1e-3): (0.99, 0.99)}, scale={("mamba", 1e-3): 0.1})["mamba_reading"].startswith("numerically failed")
+    assert make(tmp_path / "d", {**base, ("mamba", 3e-3): (0.99, 0.99)})["mamba_reading"] == "not run"      # a Mamba run at another rate is not the one
+
+
+def test_other_runs_are_ignored(tmp_path):
+    root = tmp_path / "r"
+    make(root, tr(0.1, 0.2, 0.3))
+    for other in ("e4z_transformer_p4_lr0.001_s0", "e4z_transformer_p16_lr0.001_s1", "timing"):
+        d = root / other
+        d.mkdir()
+        (d / "summary.json").write_text(json.dumps({"seq_acc": 1.0, "token_acc": 1.0, "steps": 1}))
+        (d / "metrics.jsonl").write_text(json.dumps({"step": 1, "loss": 1.0, "grad_norm": 1.0, "loss_scale": 65536.0}) + "\n")
+    assert a.best_lr(a.load(root)) is None and len(a.load(root)) == 3
+
+
+def driver(tmp_path, acc, cap, seconds, extra_env=None):
+    env = {**os.environ, "A19_FAKE_ACC": json.dumps(acc), "A19_FAKE_SECONDS": str(seconds), **(extra_env or {})}
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_a19.py"), str(tmp_path / "runs"), str(tmp_path / "rec.json"), "--cap-s", str(cap), "--dry", "fake"],
+                       capture_output=True, text=True, env=env, cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return json.loads((tmp_path / "rec.json").read_text())
+
+
+def test_driver_runs_mamba_only_when_the_transformer_learns(tmp_path):
+    rec = driver(tmp_path / "a", {"e4z_transformer_p16_lr0.003_s0": 0.95}, cap=1e9, seconds=10)
+    assert [r["run"] for r in rec["runs"]] == ["e4z_transformer_p16_lr0.0003_s0", "e4z_transformer_p16_lr0.001_s0", "e4z_transformer_p16_lr0.003_s0",
+                                               "e4z_mamba_p16_lr0.003_s0"]
+    assert rec["timing"]["r"] == 1.0 and rec["estimates_s"] == {"transformer": 2146.2, "mamba": 2378.1}
+    assert rec["used_s"] == 50.0 and rec["finished"]                     # timing + 4 runs, 10 s each
+    rec = driver(tmp_path / "b", {}, cap=1e9, seconds=10)
+    assert len(rec["runs"]) == 3 and rec["decision"]["decision"].startswith("report and stop")
+
+
+def test_driver_budget_rule_counts_used_time(tmp_path):
+    """cap 8,000 s, the timing run and each run 2,146 s: the second run projects 4,292 + 1.5 x 2,146.2 = 7,511 <= 8,000 and starts; the third
+    projects 6,438 + 3,219 = 9,657 > 8,000 and is skipped (the timing run counts as used)."""
+    tmp_path.mkdir(exist_ok=True)
+    rec = driver(tmp_path, {}, cap=8000, seconds=2146)
+    assert [r["run"] for r in rec["runs"]] == ["e4z_transformer_p16_lr0.0003_s0", "e4z_transformer_p16_lr0.001_s0"]
+    assert rec["skipped"][0]["run"] == "e4z_transformer_p16_lr0.003_s0" and rec["skipped"][0]["projected_s"] > 8000
+
+
+def test_driver_restart_continues_and_counts_the_cut_run(tmp_path):
+    (tmp_path).mkdir(exist_ok=True)
+    rec = {"runs": [{"run": "e4z_transformer_p16_lr0.0003_s0", "health": {"failed": False, "reasons": []}}], "used_s": 100.0, "skipped": [],
+           "timing": {"r": 1.0}, "estimates_s": {"transformer": 2146.2, "mamba": 2378.1}, "in_progress": {"run": "e4z_transformer_p16_lr0.001_s0", "elapsed_s": 500.0}}
+    (tmp_path / "rec.json").write_text(json.dumps(rec))
+    out = driver(tmp_path, {}, cap=1e9, seconds=10)
+    assert [r["run"] for r in out["runs"]] == ["e4z_transformer_p16_lr0.0003_s0", "e4z_transformer_p16_lr0.001_s0", "e4z_transformer_p16_lr0.003_s0"]
+    assert out["used_s"] == 100.0 + 500.0 + 20.0 and out["lost"][0]["run"] == "e4z_transformer_p16_lr0.001_s0"
+
+
+def test_driver_speed_ratio_is_measured_and_never_below_1(tmp_path):
+    slow = driver(tmp_path / "a", {}, cap=1e9, seconds=1, extra_env={"A19_FAKE_SPEED": "1.5"})
+    assert slow["timing"]["r"] == 1.5 and slow["estimates_s"] == {"transformer": 3219.3, "mamba": 3567.2}
+    fast = driver(tmp_path / "b", {}, cap=1e9, seconds=1, extra_env={"A19_FAKE_SPEED": "0.5"})
+    assert fast["timing"]["r"] == 1.0 and fast["estimates_s"]["transformer"] == 2146.2
