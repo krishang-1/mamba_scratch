@@ -75,3 +75,11 @@ def test_main_writes_both_files_and_lists_reruns(tmp_path):
     assert json.loads((tmp_path / "out.json").read_text())["tests"]["failure"] == 1
     out = a.main(str(j), str(tmp_path / "no_bench.json"), str(tmp_path / "nb"))    # benchmark missing: tables still written
     assert out["bench"] == [] and (tmp_path / "nb.md").exists()
+
+
+def test_bug_stopped_at_the_unchanged_codes_failure_is_undetermined():
+    muts = [{"name": "a", "result": "caught", "first_failure": "w/tests/test_ssd_kernel.py:71: AssertionError: A: inf"},
+            {"name": "b", "result": "caught", "first_failure": "w/tests/test_ssd_kernel.py:64: AssertionError: y 1.74e-01"}]
+    r = a.analyze(job([case("t1"), case("t2", "failure", "AssertionError: A: inf\nassert inf < 0.0001")], muts, baseline=False), None)
+    assert r["mutants"]["undetermined"] == ["a"] and r["mutants"]["caught_by_passing_tests"] == 1
+    assert a.analyze(job([case("t1")], muts), None)["mutants"]["undetermined"] == []      # nothing failed: nothing undetermined

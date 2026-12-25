@@ -19,12 +19,27 @@ def tests_summary(t):
             "not_passed": [{"test": c["test"], "outcome": c["outcome"], "message": c["message"]} for c in bad]}
 
 
+def baseline_messages(job):
+    """First line of each failure message of the unchanged code's run, e.g. "AssertionError: A: inf"."""
+    out = []
+    for c in job["tests"]["cases"]:
+        if c["outcome"] in ("failure", "error") and c["message"]:
+            first = c["message"].splitlines()[0].strip()
+            out.append(first)
+    return out
+
+
 def mutants_summary(job):
+    """Caught bugs whose first failure (pytest -x) is the same assertion as a failure of the unchanged code are 'undetermined': the run stopped at a
+    test that fails anyway, so whether a later test would catch the bug is unknown. The match is on the failure's message line."""
     ms = job.get("mutants", [])
+    base = baseline_messages(job)
+    undetermined = [m["name"] for m in ms if m["result"] == "caught" and base and any(m.get("first_failure", "").endswith(b) for b in base)]
     out = {"baseline_passed": job.get("baseline_passed"), "total": job.get("mutant_summary", {}).get("total", len(ms)),
            "caught": sum(m["result"].startswith("caught") for m in ms), "survived": [m["name"] for m in ms if m["result"] == "SURVIVED"],
            "not_run": [m["name"] for m in ms if m["result"].startswith("not run")], "bad_pattern": [m["name"] for m in ms if m["result"] == "bad pattern"],
-           "timeouts": [m["name"] for m in ms if m["result"] == "caught (timeout)"]}
+           "timeouts": [m["name"] for m in ms if m["result"] == "caught (timeout)"], "undetermined": undetermined}
+    out["caught_by_passing_tests"] = out["caught"] - len(undetermined)
     out["meaningful"] = bool(out["baseline_passed"]) and not out["bad_pattern"]
     return out
 
@@ -70,7 +85,10 @@ def markdown(a):
         lines.append(f"**Count not meaningful:** the unchanged code {'did not pass every test' if not m['baseline_passed'] else 'passed'}"
                      f"{'; patterns that did not match: ' + ', '.join(m['bad_pattern']) if m['bad_pattern'] else ''}.")
     lines.append(f"Caught {m['caught']} of {m['total']}; survived {len(m['survived'])}; not run {len(m['not_run'])}; caught by timeout {len(m['timeouts'])}.")
-    for k in ("survived", "not_run", "timeouts"):
+    if m["undetermined"]:
+        lines.append(f"Of the caught, {len(m['undetermined'])} stopped at the same failure as the unchanged code (undetermined); "
+                     f"**caught by a test the unchanged code passes: {m['caught_by_passing_tests']} of {m['total']}**.")
+    for k in ("survived", "not_run", "timeouts", "undetermined"):
         if m[k]:
             lines.append(f"- {k.replace('_', ' ')}: " + "; ".join(m[k]))
     meta = a["bench_meta"]
