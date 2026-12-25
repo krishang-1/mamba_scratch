@@ -40,12 +40,20 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "abl1": ("job_abl.py", "mamba-scratch-job-abl1", 12 * 3600),
         "ssd": ("job_ssd.py", "mamba-scratch-job-ssd", 5400),          # SSD kernel tests, planted bugs, benchmark; the user's 1.5 GPU-h (2026-12-25)
         "ssd2": ("job_ssd.py", "mamba-scratch-job-ssd2", 1800),        # PART "rerun" of named tests (SELECT is set in PREFIX before a rerun)
-        "ssdb": ("job_ssd.py", "mamba-scratch-job-ssdb", 1200)}        # PART "bench": a repeat of the benchmark only (block 5, 2026-12-25)
-CPU_ONLY = {"abl0", "abl1"}                                         # pushed without --accelerator; enable_gpu false
+        "ssdb": ("job_ssd.py", "mamba-scratch-job-ssdb", 1200),        # PART "bench": a repeat of the benchmark only (block 5, 2026-12-25)
+        "suite": ("job_suite.py", "mamba-scratch-job-suite", 3600),     # CPU only: fresh clone of main, full CPU suite (2026-12-25 night, block 5)
+        "abl2": ("job_abl.py", "mamba-scratch-job-abl2", 12 * 3600),  # Amendment 25: seed 2, CPU only
+        "abl3": ("job_abl.py", "mamba-scratch-job-abl3", 12 * 3600),  # Amendment 25: seed 3, CPU only
+        "abl4": ("job_abl.py", "mamba-scratch-job-abl4", 12 * 3600),  # Amendment 25: seed 4, CPU only
+        "abl5": ("job_abl.py", "mamba-scratch-job-abl5", 12 * 3600),  # Amendment 25: seed 5, CPU only
+        "abl6": ("job_abl.py", "mamba-scratch-job-abl6", 12 * 3600),  # Amendment 25: seed 6, CPU only
+        "abl7": ("job_abl.py", "mamba-scratch-job-abl7", 12 * 3600)}  # Amendment 25: seed 7, CPU only
+CPU_ONLY = {"abl0", "abl1", "suite"} | {f"abl{k}" for k in range(2, 8)}
+INTERNET = {"suite"}                                                 # the suite job clones the public repository                                         # pushed without --accelerator; enable_gpu false
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
 EXTRA = {"b14b": {"b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165_slim.pt"}}   # int16 copy of the batch: a Kaggle push rejects large scripts
-PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "n": 'PART = "mqar"\n', "o": 'PART = "c9"\n', "q": 'PART = "e1x3"\n', "r": 'PART = "zmqar"\n', "s": 'PART = "zmqar2"\n', "abl0": "SEEDS = [0]\n", "abl1": "SEEDS = [1]\n", "ssd2": 'PART = "rerun"\nSELECT = []\n', "ssdb": 'PART = "bench"\nSELECT = []\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
+PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "n": 'PART = "mqar"\n', "o": 'PART = "c9"\n', "q": 'PART = "e1x3"\n', "r": 'PART = "zmqar"\n', "s": 'PART = "zmqar2"\n', "abl0": "SEEDS = [0]\n", "abl1": "SEEDS = [1]\n", **{f"abl{k}": f"SEEDS = [{k}]\n" for k in range(2, 8)}, "ssd2": 'PART = "rerun"\nSELECT = []\n', "ssdb": 'PART = "bench"\nSELECT = []\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
           "e5r": 'RUNS_DEFAULT = "mamba:5e-3,mamba:2e-2,transformer:2e-3,transformer:5e-3"\nCAP_S = 720\n'}      # Amendment 12: each model its own two points; cap 0.2 GPU-h       # job_e3.py runs one of two parts, chosen by the line prepended here
 KERNEL_SOURCES = {"len": ["krishangraju/mamba-scratch-job-m"]}        # the checkpoints of Job M are that kernel's output; a kernel source mounts it under /kaggle/input/
 DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"], "e5p": ["krishangraju/tinystories-bpe4096-100m"], "e5q": ["krishangraju/tinystories-bpe4096-100m"],
@@ -71,7 +79,7 @@ def build(job: str) -> pathlib.Path:
     (out / "script.py").write_text(f'PAYLOAD = "{base64.b64encode(buf.getvalue()).decode()}"\n{code}')
     (out / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{USER}/{slug}", "title": slug, "code_file": "script.py", "language": "python",
-        "kernel_type": "script", "is_private": True, "enable_gpu": job not in CPU_ONLY, "enable_internet": False,
+        "kernel_type": "script", "is_private": True, "enable_gpu": job not in CPU_ONLY, "enable_internet": job in INTERNET,
         "dataset_sources": DATASETS.get(job, []), "competition_sources": [], "kernel_sources": KERNEL_SOURCES.get(job, [])}, indent=1))
     return out
 
