@@ -70,7 +70,7 @@ MUTANTS = [                       # rewritten 2026-12-25 for the tiled kernels (
  ("torch: dC of p block 0 only", "dBp.sum((2, 3)), dCp.sum((2, 3))", "dBp.sum((2, 3)), dCp[:, :, :, 0].sum(2)"),
  ("torch: dA without dt", "(dt * dU).sum((0, 1))", "dU.sum((0, 1))"),
  ("B and C padding load 1", "mask=(ts < L)[:, None] & (ns < N)[None, :], other=0.0)\n\n    @triton.jit\n    def _dtv", "mask=(ts < L)[:, None] & (ns < N)[None, :], other=1.0)\n\n    @triton.jit\n    def _dtv"),
- ("tile wider than the chunk", "return min(TILE, Q), _width(n), BW", "return TILE, _width(n), BW"),
+ ("tile wider than the chunk", "return min(TQ, Q), _width(n), BW", "return TQ, _width(n), BW"),
 ]
 
 

@@ -20,6 +20,8 @@ a broadcast-multiply-sum (_mm with DOT=False), for the fp64 tests at small shape
 """
 from __future__ import annotations
 
+import os
+
 import torch
 import torch.nn.functional as F
 from torch import Tensor
@@ -246,12 +248,22 @@ def _width(k: int) -> int:
 
 
 TILE = 32       # rows of a chunk and columns of p per program (B20: whole-chunk tiles needed up to 113 KB of shared memory; the T4 has 64 KB)
+WARPS = 4       # per program, every SSD kernel
 
 
-def _tiles(Q: int, n: int, p: int, dtype) -> tuple[int, int, int, int, bool]:
-    """BQ (time steps per block, divides Q), BN (padded n), BW (p columns per block), NJ (p blocks), DOT (tl.dot for fp32)."""
-    BW = min(TILE, _width(p))
-    return min(TILE, Q), _width(n), BW, -(-p // BW), dtype == torch.float32
+def _settings() -> tuple[int, int, int]:
+    """(row tile cap, p tile cap, warps): (TILE, TILE, WARPS), or MAMBA_SSD_TILE_Q, MAMBA_SSD_TILE_P and MAMBA_SSD_WARPS if all three are set
+    (the tile sweep; read at every call, as MAMBA_KERNEL_BD is for the Mamba-1 kernel). Powers of two; the row tile must divide the chunk."""
+    if "MAMBA_SSD_TILE_Q" in os.environ:
+        return int(os.environ["MAMBA_SSD_TILE_Q"]), int(os.environ["MAMBA_SSD_TILE_P"]), int(os.environ["MAMBA_SSD_WARPS"])
+    return TILE, TILE, WARPS
+
+
+def _tiles(Q: int, n: int, p: int, dtype) -> tuple[int, int, int, int, bool, int]:
+    """BQ (time steps per block, divides Q), BN (padded n), BW (p columns per block), NJ (p blocks), DOT (tl.dot for fp32), W (warps)."""
+    TQ, TP, W = _settings()
+    BW = min(TP, _width(p))
+    return min(TQ, Q), _width(n), BW, -(-p // BW), dtype == torch.float32, W
 
 
 def _check(x: Tensor, chunk: int, n: int, p: int):
@@ -282,16 +294,16 @@ class _SSDKernel(torch.autograd.Function):
         if b * nc * Q * h * max(p, n, 1) >= 2**31 or b * (nc + 1) * h * n * p >= 2**31:
             raise ValueError('SSD scan "kernel" uses int32 offsets: the inputs or the chunk states are too large')
         S = (F.pad(dt, (0, 0, 0, nc * Q - l)) * A).reshape(b, nc, Q, h).cumsum(2).permute(0, 3, 1, 2).contiguous()    # (b, h, nc, Q)
-        BQ, BN, BW, NJ, DOT = _tiles(Q, n, p, dtype)
+        BQ, BN, BW, NJ, DOT, W = _tiles(Q, n, p, dtype)
         BLK = min(1024, _width(n * p))
         with torch.cuda.device(x.device):
             Z = torch.empty(b, nc, h, n, p, device=x.device, dtype=dtype)
-            _chunk_state_fwd[(b * h, nc, NJ)](x, dt, B, S, Z, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, DOT=DOT, num_warps=4)
+            _chunk_state_fwd[(b * h, nc, NJ)](x, dt, B, S, Z, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, DOT=DOT, num_warps=W)
             Hin = torch.empty(b, nc + 1, h, n, p, device=x.device, dtype=dtype)
             h0c = None if h0 is None else h0.to(dtype).contiguous()
             _state_pass_fwd[(b * h, triton.cdiv(n * p, BLK))](Z, S, h0c if h0c is not None else Z, Hin, h, n * p, nc, Q=Q, HAS_H0=h0 is not None, BLK=BLK)
             y = torch.empty_like(x)
-            _chunk_out_fwd[(b * h, nc, (Q // BQ) * NJ)](x, dt, B, C, S, D, Hin, y, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, NJ=NJ, DOT=DOT, num_warps=4)
+            _chunk_out_fwd[(b * h, nc, (Q // BQ) * NJ)](x, dt, B, C, S, D, Hin, y, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, NJ=NJ, DOT=DOT, num_warps=W)
         ctx.save_for_backward(x, dt, A, B, C, D, S, Hin)
         ctx.cfg = (chunk, h0 is not None)
         return y, Hin[:, -1].clone()
@@ -303,7 +315,7 @@ class _SSDKernel(torch.autograd.Function):
         Q, has_h0 = ctx.cfg
         b, l, h, p = x.shape
         n, nc, dtype = B.shape[-1], S.shape[2], x.dtype
-        BQ, BN, BW, NJ, DOT = _tiles(Q, n, p, dtype)
+        BQ, BN, BW, NJ, DOT, W = _tiles(Q, n, p, dtype)
         NI = Q // BQ
         BLK = min(1024, _width(n * p))
         NBLK = triton.cdiv(n * p, BLK)
@@ -312,14 +324,14 @@ class _SSDKernel(torch.autograd.Function):
         f = dict(device=x.device, dtype=dtype)
         with torch.cuda.device(x.device):
             R = torch.empty(b, nc, h, n, p, **f)
-            _chunk_dH_bwd[(b * h, nc, NJ)](C, S, gy, R, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, DOT=DOT, num_warps=4)
+            _chunk_dH_bwd[(b * h, nc, NJ)](C, S, gy, R, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, DOT=DOT, num_warps=W)
             gZ, dTp, dh0 = torch.empty(b, nc, h, n, p, **f), torch.empty(b * h, NBLK, nc, **f), torch.empty(b, h, n, p, **f)
             _state_pass_bwd[(b * h, NBLK)](R, S, Hin, gH, gZ, dTp, dh0, h, n * p, nc, NBLK, Q=Q, BLK=BLK)
             dCp, dSr = torch.empty(b, l, h, NJ, n, **f), torch.empty(b, h, nc, NJ, Q, **f)
-            _chunk_bwd_rows[(b * h, nc, NI * NJ)](x, dt, B, C, S, gy, Hin, dCp, dSr, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, NJ=NJ, DOT=DOT, num_warps=4)
+            _chunk_bwd_rows[(b * h, nc, NI * NJ)](x, dt, B, C, S, gy, Hin, dCp, dSr, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, NJ=NJ, DOT=DOT, num_warps=W)
             dxt, dBp, dSc, qp = torch.empty(b, l, h, p, **f), torch.empty(b, l, h, NJ, n, **f), torch.empty(b, h, nc, NJ, Q, **f), torch.empty(b, h, nc, NJ, Q, **f)
             _chunk_bwd_cols[(b * h, nc, NI * NJ)](x, dt, B, C, S, gy, gZ, dxt, dBp, dSc, qp, l, h, n, p, nc, Q=Q, BQ=BQ, BN=BN, BW=BW, NJ=NJ, NI=NI, DOT=DOT,
-                                                  num_warps=4)
+                                                  num_warps=W)
         dS = dSr.sum(3) + dSc.sum(3)                                         # the p blocks' parts (linear in p)
         dS[..., -1] += dTp.sum(1).reshape(b, h, nc) + qp.sum((3, 4))         # dT_c from the state pass and from Z_c, at S_{Q-1} = T_c
         dU = dS.flip(-1).cumsum(-1).flip(-1).permute(0, 2, 3, 1).reshape(b, nc * Q, h)[:, :l]      # reverse cumsum inside each chunk, U = dt A
