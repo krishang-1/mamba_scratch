@@ -7,7 +7,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Abstract, summary | Abstract, 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
 | II. Verification | 13 |
-| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test, 24 E1 at 3x the steps (exploratory), 25 kernel tuning, 26 E4 in the Zoology format |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test, 24 E1 at 3x the steps (exploratory), 25 kernel tuning, 26 E4 in the Zoology format, 27 MQAR 16-pair pilot (exploratory), 28 MQAR format ablation (exploratory, CPU) |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
@@ -331,6 +331,9 @@ EXPERIMENTS.md fixes the run table and the pass/fail criteria before any run; ev
 | 16 | 2026-12-18 | kernel launch parameters tuned on one T4 (channels per program, warps); new default BD 64, 4 warps (section 25) | before the sweep; no criterion involved |
 | 17 | 2026-12-18 | E4 redone in the Zoology query format at 4 and 16 pairs, both models, seeds 0 to 2; C6's rule unchanged, read per pair count (section 26) | **after** E4 failed and after a one-seed CPU check of the format (transformer only); before the runs |
 | 18 | 2026-12-19 | budget rule bounding the overshoot (runs in progress count 1.5x their estimate or their elapsed time); completion of Amendment 17 at 4 pairs, seed 2 (section 26) | **after** job r's results (including seeds 0 and 1 at 4 pairs); before the completion runs |
+| 19 | 2026-12-24 | MQAR at 16 pairs, Zoology format: transformer at 3 learning rates and 3x the steps, seed 0; one Mamba run if one rate is learnable; an exploratory pilot, not a test of C6 (section 27) | **after** job r's 16-pair failure; before the runs |
+| 20 | 2026-12-25 | factorial CPU ablation of the three MQAR format differences, transformer only, 2 seeds; exploratory (section 28) | **after** a one-seed CPU format check; before the runs |
+| 21 | 2026-12-25 | Amendments 19 and 20 moved to Kaggle (19: two GPUs, wall-clock cap; 20: two CPU-only sessions); runs and rules unchanged | before any run of either; operational |
 
 ## 6. Task formats and training recipes against the papers (checked 2026-12-11)
 
@@ -760,6 +763,54 @@ Candidates (at least 5% faster at both shapes, ordered by the geometric mean of 
 
 **Cost.** 7,320.1 GPU-s = **2.03 GPU-h**, 120 s (1.7%) over the 7,200 s cap approved by the user: the budget rule only stops new runs, and the runs already started took longer than 1.1 x their estimates (as in Job K, 0.9% over). Wall time 3,696.3 s on two T4s. Job s: 1,212.0 GPU-s = **0.34 GPU-h** (estimate 1,402 s, cap 1,800 s; Mamba 669.5 s, transformer 542.5 s, both under their estimates from job r), wall 1,220.5 s; Kaggle charged 0.34 h.
 
+## 27. Amendment 19: MQAR at 16 pairs, is the failure one of optimisation? (job a19, 2026-12-25; exploratory pilot, not a test of C6)
+
+**Status: written 2026-12-25 after the user read the results.** Rule, runs and cap committed and pushed before the run (EXPERIMENTS.md Amendment 19; where and how changed by Amendment 21a before the run: Kaggle, two lanes, wall-clock cap 8,700 s). The pilot was decided **after** job r's 16-pair failure was seen (section 26). Its runs are never used in a reading of C6, which stays "not assessable" at 16 pairs.
+
+**Runs.** Job r's task and training (Zoology format, L=256, every pair queried), 16 pairs, seed 0, **90,000 steps (3 x job r)**; the transformer at learning rates 3e-4, 1e-3 and 3e-3, then (rule 19b) one Mamba run at the transformer's best learnable rate. Driver `scripts/run_a19.py` (main 3d5a643), one Kaggle session on 2 x T4, Triton 3.6.0 (the driver's record shows `triton: None`: bug B21, an import-path slip in the driver, fixed since; each run's config records `scan: kernel` with no launch override, so the default BD 64, 4 warps). A 2,000-step timing run gave r = 1.0 (44.4 s against job r's 48.7 s at step 2,000), so the estimates of Amendment 19d held. Raw runs `results/e4z_a19_runs/`, job record `results/e4z_a19_runs/a19_record.json`, table `results/e4z_a19_tables.md` and `results/e4z_a19_analysis.json` (`scripts/analyze_a19.py`, written and tested before the run; regenerated exactly by `make_all_tables.py`).
+
+**Health: all 4 runs healthy** (Amendment 4a): parameters finite, no stop by `train()`, lowest loss scale 256 to 2,048.
+
+| model | lr | steps | sequence accuracy | query token accuracy | lowest loss scale |
+|---|---|---|---|---|---|
+| transformer | 3e-4 | 90,000 | 0.000 | 0.351 | 256 |
+| transformer | 1e-3 | 90,000 | 0.000 | 0.278 | 1,024 |
+| transformer | 3e-3 | 90,000 | **1.000** | 1.000 | 2,048 |
+| Mamba | 3e-3 | 90,000 | **0.985** | 0.999 | 1,024 |
+
+**Reading (fixed in 19b).** The transformer learns 16 pairs at 3e-3, so the rule ran one Mamba run at that rate; it reached 0.985. By the plain reading written in advance: **job r's Mamba failure at 16 pairs was not a capacity limit of this model at these settings (one seed).** At 1e-3, job r's rate, the transformer still fails at 3x the steps (0.000): more steps alone did not help it. Whether 3e-3 also needs the extra steps is not tested (no 30,000-step run at 3e-3).
+
+**What it does not show.** One seed (seed 0, the seed the rate was chosen on), so it is not a measurement of how reliably either model learns 16 pairs. The Mamba run changed the steps (3x) and the rate (1e-3 to 3e-3) together, so it cannot say which mattered for Mamba. Nothing about C6, about other pair counts, or about our original format. A test at fresh seeds would need its own amendment.
+
+**Cost.** Script timers: 2,017.6, 2,022.4 and 1,905.4 s for the three transformer runs, 2,194.2 s for Mamba, 54.7 s for the timing run: 8,194.3 GPU-s = **2.28 GPU-h**, in 6,181.3 s of wall-clock on two T4s (cap 8,700 s). Kaggle charges session wall-clock (section 18): the session took 6,182.0 s, about **1.72 h** of quota. A U-Net session of the same account ran at the same time, so the charge could not be read from the quota alone.
+
+## 28. Amendment 20: which MQAR format difference makes the task learnable (jobs abl0 and abl1, Kaggle CPU, 2026-12-25; exploratory, tiny scale, CPU, transformer only)
+
+**Status: written 2026-12-25 after the user read the results.** Rule, cells and analysis committed and pushed before the runs (EXPERIMENTS.md Amendment 20; Amendment 21b moved the runs to two CPU-only Kaggle sessions, one per seed, one run at a time, 4 threads per run). Decided after a one-seed CPU check in which the transformer learned the Zoology format at 4 pairs and not ours (Amendment 17's "why"). Not a test of any claim; no GPU time.
+
+**Runs.** The three format differences, crossed: (1) every pair queried, against half; (2) the value follows each query key; (3) power-law query positions on Zoology's slot grid, against uniform over every position after the context. 2 x 2 x 2 = 8 cells, seeds 0 and 1: 16 runs. Transformer d=64, 2 layers, 2 heads, L=256, 4 pairs, 16 keys and 16 values, AdamW lr 1e-3, 3,000 steps, fp32 on CPU (torch 2.11.0+cpu; each run sets 4 threads, the job's environment record was taken before that and shows the default 2). Main 3d5a643, clean. Raw runs `results/cpu_mqar_ablation_runs/`, tables `results/cpu_mqar_ablation_tables.md` and `results/cpu_mqar_ablation_analysis.json` (`scripts/analyze_mqar_ablation.py`, written before the runs; regenerated exactly by `make_all_tables.py`). Learned = query token accuracy >= 0.9.
+
+| every pair queried | value after query key | power-law positions | token accuracy seed 0 (seq acc) | seed 1 (seq acc) |
+|---|---|---|---|---|
+| no | no | no (our format) | 0.356 (0.084) | 0.349 (0.086) |
+| no | no | yes | 1.000 (1.000) | 1.000 (1.000) |
+| no | yes | no | 0.341 (0.087) | 0.332 (0.066) |
+| no | yes | yes | 1.000 (1.000) | 1.000 (1.000) |
+| yes | no | no | 0.345 (0.001) | 0.335 (0.002) |
+| yes | no | yes | 1.000 (1.000) | 1.000 (1.000) |
+| yes | yes | no | 0.553 (0.054) | 0.565 (0.066) |
+| yes | yes | yes (Zoology) | 1.000 (1.000) | 1.000 (1.000) |
+
+**Reading (rule 20b).** Both seeds show the gap (ours not learned, Zoology learned), so both count. **Power-law positions: sufficient and necessary in both seeds**: switched on alone from our format, 1.000 in both; switched off alone from the Zoology format, 0.553 and 0.565. Every pair queried and the value after the query key: **neither sufficient nor necessary**. Main effects on token accuracy (descriptive, no interval with 2 seeds): power-law positions +0.603, every pair queried +0.052, value after the key +0.051. Every cell with power-law positions learned; no cell without them did.
+
+**How to read the third switch.** In the cells without the value echo, switching to power-law positions also moves the queries onto Zoology's slot grid (stated in Amendment 20a). In the cells with the echo, the queries are on the grid either way, and only the weights change; there, uniform weights give 0.341 / 0.332 and 0.553 / 0.565, power-law weights 1.000. So at least in those cells the power-law weighting, not the grid, is what the switch changes. Why power-law positions help (for example, queries close to their key are easier and seed the learning) is not tested.
+
+**Reproducibility.** The two cells of seed 0 that were run on the laptop the night before (`results/cpu_mqar_ablation_laptop_runs/`) give the same final token and sequence accuracy as their Kaggle runs. They are a check only and not used in the reading (Amendment 21b).
+
+**What it does not show.** Two seeds, one size, 3,000 steps, one learning rate, the transformer only. "Not learned in 3,000 steps" can be "slower" rather than "never". Nothing about Mamba, about 16 pairs, about E4's 30,000-step runs, or about C6.
+
+**Cost.** CPU only: per run 751.4 to 813.8 s; sessions 6,162.7 s (seed 0) and 6,397.5 s (seed 1). CPU-only Kaggle sessions do not draw on the GPU quota (the quota rose by 0.09 h in 5.3 minutes with these two and one GPU session running: one session at 1x).
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -777,6 +828,8 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 | C7 Parity at small scale (E5) | **resolved difference, Mamba lower; parity not claimed** | 3 healthy paired seeds, each model at its own pilot-picked lr (Mamba 1e-2, transformer 3e-3): validation loss difference Mamba minus transformer -0.0623 +- 0.0177 nats, interval -0.080 to -0.045, not within +-0.05. The models were tuned unequally well (one-seed 610-step pilots). Conditions: one dataset, one size, pilot-picked rates. A finer symmetric grid (Amendment 12) changed neither pick, so this is the only reading | 19, 21 |
 | C8 Per-token cost (E6) | measured once at d=256, 4 layers; not repeated at larger widths | | 5 |
 | C9 Selective delta helps length generalisation on induction heads (Amendment 14) | **for**, one task | pre-registered, fresh seeds 3 to 7, all runs healthy: at L=4096 default minus no-delta +0.474 +- 0.414 (+0.060 to +0.889; default higher in 5 of 5 seeds). Secondary lengths 1024 and 16384 not resolved. Scope: induction heads trained at L=256, lr 1e-3, d=64 | 20, 23 |
+
+**Dated note, 2026-12-25 (no reading changes).** Two exploratory follow-ups to C6, neither a test of it: in the Zoology format at 16 pairs, the transformer learned the task at lr 3e-3 and 90,000 steps and one Mamba run at those settings reached 0.985 (seed 0 only; section 27); on CPU at 4 pairs, power-law query positions alone decided whether the transformer learned the format (section 28). C6 stays "no reading" at 16 pairs until a test at fresh seeds is run under its own amendment.
 
 Not run: E2b (Selective Copying at L=4096, deferred by Amendment 3), E6 at larger widths, E3 variants other than the ones above on Selective Copying.
 
@@ -918,6 +971,9 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | p (Amendment 16) | kernel sweep and tests, two sessions | 196.9 + 165.4 = 362.3 | 0.10 (cap 0.31) | 362.3 (one GPU per session) |
 | r (Amendment 17) | E4 in the Zoology format, 10 of 12 runs | 7,320.1 | 2.03 (cap 2.0: 1.7% over) | 3,696.3 |
 | s (Amendment 18) | the 2 runs job r skipped, in series on one GPU | 1,212.0 | 0.34 (cap 0.5) | 1,220.5 |
-| total of the rows above | | | **22.0** | **43,795.3 = 12.2 h** (e5p not kept) |
+| a19 (Amendments 19, 21a) | MQAR 16-pair pilot, 3 transformer runs and 1 Mamba run, 90,000 steps, plus a 2,000-step timing run (section 27) | 8,194.3 | 2.28 (cap 8,700 s wall-clock) | 6,181.3 (Kaggle charge: session 6,182.0 s) |
+| total of the rows above | | | **24.3** | **49,976.6 = 13.9 h** (e5p not kept) |
+
+Also run on 2026-12-25, without GPU: jobs abl0 and abl1 (Amendments 20, 21b; section 28), CPU-only Kaggle sessions of 6,162.7 s and 6,397.5 s, not charged to the GPU quota.
 
 Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 

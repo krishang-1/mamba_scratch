@@ -155,3 +155,42 @@ def test_wall_cap_restart_counts_the_saved_wall_clock(tmp_path):
     (tmp_path / "rec.json").write_text(json.dumps(rec))
     out = driver(tmp_path, {}, cap=8700, seconds=10, args=KAGGLE)    # 6,000 + 3,219 > 8,700: nothing starts
     assert out["runs"] == [] and len(out["skipped"]) == 3 and out["used_s"] == 5900.0 and out["lost"][0]["elapsed_s"] == 2900.0
+
+
+def test_driver_started_as_a_script_can_import_the_kernel_module(tmp_path):
+    """B21: on Kaggle the driver ran as `python scripts/run_a19.py` without PYTHONPATH, so `mamba` was not importable and the
+    record said triton None. Same start here: a fresh process, another working directory, no PYTHONPATH."""
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    code = ("import runpy, sys; sys.argv = ['run_a19.py']; g = runpy.run_path(r'%s', run_name='not_main'); "
+            "import importlib.util; print(importlib.util.find_spec('mamba') is not None)") % (ROOT / "scripts" / "run_a19.py")
+    r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert r.stdout.strip().splitlines()[-1] == "True"
+
+
+def test_environment_records_triton_and_the_launch_setting(monkeypatch):
+    import types
+    import run_a19
+    monkeypatch.setitem(sys.modules, "triton", types.SimpleNamespace(__version__="9.9.9"))
+    monkeypatch.setitem(sys.modules, "mamba.ssm_triton", types.SimpleNamespace(_launch_params=lambda n: (64, 16, 4)))
+    monkeypatch.setenv("MAMBA_KERNEL_BD", "32")
+    env = run_a19.environment()
+    assert env["triton"] == "9.9.9" and env["kernel_launch_n16"] == (64, 16, 4)
+    assert env["kernel_env"] == {"MAMBA_KERNEL_BD": "32", "MAMBA_KERNEL_WARPS16": os.environ.get("MAMBA_KERNEL_WARPS16")}
+
+
+def test_environment_with_triton_but_no_kernel_module_raises(monkeypatch):
+    """The silent path of B21: Triton present, the kernel module not importable. This must not record triton None."""
+    import types
+    import pytest
+    import run_a19
+    monkeypatch.setitem(sys.modules, "triton", types.SimpleNamespace(__version__="9.9.9"))
+    monkeypatch.setitem(sys.modules, "mamba.ssm_triton", None)   # makes `from mamba.ssm_triton import ...` raise ImportError
+    with pytest.raises(ImportError):
+        run_a19.environment()
+
+
+def test_environment_without_triton_records_none(monkeypatch):
+    import run_a19
+    monkeypatch.setitem(sys.modules, "triton", None)
+    assert run_a19.environment()["triton"] is None

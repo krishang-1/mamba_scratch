@@ -25,6 +25,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))   # the job starts this file as a script: without the root, `mamba` is not importable here (B21)
 import analyze_a19
 import budget_rule
 import run_health as rh
@@ -36,6 +37,20 @@ LRS = (3e-4, 1e-3, 3e-3)
 
 def name(model, lr):
     return f"e4z_{model}_p16_lr{lr:g}_s0"
+
+
+def environment():
+    """Versions for the run record. Triton missing gives triton None; Triton present but the kernel module unimportable raises (B21 recorded None)."""
+    import torch
+    env = {"torch": torch.__version__, "cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+           "gpu_count": torch.cuda.device_count()}
+    try:
+        import triton
+    except ImportError:
+        return {**env, "triton": None}
+    from mamba.ssm_triton import _launch_params
+    return {**env, "triton": triton.__version__, "kernel_launch_n16": _launch_params(16),
+            "kernel_env": {k: os.environ.get(k) for k in ("MAMBA_KERNEL_BD", "MAMBA_KERNEL_WARPS16")}}
 
 
 class Job:
@@ -186,17 +201,7 @@ class Job:
         [t.join() for t in ths]
 
     def main(self):
-        import torch
-        env = {"torch": torch.__version__, "cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-               "gpu_count": torch.cuda.device_count()}
-        try:
-            import triton
-            from mamba.ssm_triton import _launch_params
-            env.update(triton=triton.__version__, kernel_launch_n16=_launch_params(16),
-                       kernel_env={k: os.environ.get(k) for k in ("MAMBA_KERNEL_BD", "MAMBA_KERNEL_WARPS16")})
-        except ImportError:
-            env["triton"] = None
-        self.rec.setdefault("environment", env)
+        self.rec.setdefault("environment", environment())
         self.timing()
         self.transformer_runs()
         runs = analyze_a19.load(self.out, {r["run"]: r["health"] for r in self.rec["runs"]})

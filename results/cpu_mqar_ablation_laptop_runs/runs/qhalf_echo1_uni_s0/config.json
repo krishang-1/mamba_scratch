@@ -1,0 +1,46 @@
+{
+  "run": {
+    "name": "qhalf_echo1_uni_s0",
+    "seed": 0,
+    "out_dir": "results\\cpu_mqar_ablation_runs\\runs",
+    "use_wandb": false,
+    "wandb_project": "mamba_scratch"
+  },
+  "train": {
+    "steps": 3000,
+    "batch_size": 64,
+    "lr": 0.001,
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "weight_decay": 0.1,
+    "warmup_steps": 100,
+    "min_lr_frac": 0.1,
+    "grad_clip": 1.0,
+    "amp": false,
+    "log_every": 100,
+    "eval_every": 3000,
+    "eval_batches": 16,
+    "ckpt_every": 1000000000,
+    "seed": 0,
+    "headroom_every": 500
+  },
+  "model": {
+    "d_model": 64,
+    "n_layer": 2,
+    "n_head": 2,
+    "vocab_size": 33,
+    "d_ff": 88,
+    "rope_base": 10000.0,
+    "norm_eps": 1e-05
+  },
+  "env": {
+    "git_commit": "6757e694a7c4e3472567fc4743bfe25809ed510b",
+    "git_dirty": false,
+    "torch": "2.15.0+cpu",
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "gpus": []
+  }
+}
