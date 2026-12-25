@@ -64,9 +64,13 @@ def run_together(jobs, dry):
             samples.append({"t": round(time.time() - t0, 1), "gpus": gpu_sample(), "load1": os.getloadavg()[0] if hasattr(os, "getloadavg") else None})
     t0 = time.time()
     threading.Thread(target=watch, daemon=True).start()
-    ps = [subprocess.Popen(command(m, p, s, n, o, dry), cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
-                           env={**os.environ, "PYTHONPATH": str(ROOT), "CUDA_VISIBLE_DEVICES": str(g)}) for m, p, s, n, o, g in jobs]
-    rcs = [(p.wait(), p.stderr.read()[-800:]) for p in ps]
+    logs, ps = [], []
+    for m, p, s, n, o, g in jobs:                                    # stderr to a file: a full pipe would block a child (and this loop)
+        pathlib.Path(o).mkdir(parents=True, exist_ok=True)
+        logs.append(pathlib.Path(o) / f"{name(m, p, s)}.stderr.log")
+        ps.append(subprocess.Popen(command(m, p, s, n, o, dry), cwd=ROOT, stdout=subprocess.DEVNULL, stderr=open(logs[-1], "w"),
+                                   env={**os.environ, "PYTHONPATH": str(ROOT), "CUDA_VISIBLE_DEVICES": str(g)}))
+    rcs = [(p.wait(), f.read_text()[-800:]) for p, f in zip(ps, logs)]
     done.set()
     return rcs, samples, round(time.time() - t0, 1)
 
