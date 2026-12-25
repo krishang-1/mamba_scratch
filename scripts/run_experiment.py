@@ -7,7 +7,8 @@ e2a: selective copying L=512 vocab 16 with 16 tokens, batch 64, 40,000 steps, lr
 e3ih: induction heads at L=256 (Amendment 7 option A); with --len-eval also the length evaluation of e1 (Amendment 14).
 e4:  MQAR-style task (Amendment 6): L=256, 32 keys, 32 values, --pairs in {4, 8, 16, 32}, queries = pairs / 2, batch 64, 30,000 steps, lr 1e-3, wd 0.1;
      no length evaluation (the run summary is the final evaluation on 1,024 sequences).
-e4z: E4 in the Zoology query format (Amendment 17): as e4, but ZoologyMQARTask (every pair queried, the value follows each query key), --pairs in {4, 16}.
+e4z: E4 in the Zoology query format (Amendment 17): as e4, but ZoologyMQARTask (every pair queried, the value follows each query key), --pairs in {4, 16};
+     --pairs 64 (Amendment 22) uses 64 keys and 64 values.
 Common: betas (0.9, 0.95), warmup 100 then cosine to 10%, clip 1.0, fp16 AMP; Mamba d=64 2 layers scan=kernel; transformer d=64, 2 layers, 2 heads, d_ff matched within 3%.
 The model init seed and the data seed are both --seed, so both models of one seed see the same training and evaluation sequences.
 """
@@ -77,9 +78,10 @@ def main():
             sys.exit("e4 needs --pairs in 4 8 16 32")
         task = MQARTask(seq_len=256, n_pairs=a.pairs, n_queries=a.pairs // 2, n_keys=32, n_values=32)
     if a.exp == "e4z":
-        if a.pairs not in (4, 16):
-            sys.exit("e4z needs --pairs in 4 16 (Amendment 17)")
-        task = ZoologyMQARTask(seq_len=256, n_pairs=a.pairs, n_keys=32, n_values=32)          # vocabulary 65, as e4
+        if a.pairs not in (4, 16, 64):
+            sys.exit("e4z needs --pairs in 4 16 (Amendment 17) or 64 (Amendment 22)")
+        nk = 64 if a.pairs == 64 else 32                     # 64 pairs need 64 distinct keys (Amendment 22a); L=256 is then exactly 4 x 64
+        task = ZoologyMQARTask(seq_len=256, n_pairs=a.pairs, n_keys=nk, n_values=nk)          # vocabulary 65 as e4; 129 at 64 pairs
     if a.variant != "default" and a.model != "mamba":
         sys.exit("--variant applies to the Mamba model only")
     if a.exp == "e3ih" and a.model != "mamba":
