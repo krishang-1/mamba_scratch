@@ -1,0 +1,19 @@
+{
+ "loss": 1.7872665897011757,
+ "token_acc": 0.27728271484375,
+ "seq_acc": 0.0,
+ "n_target_tokens": 16384,
+ "run": "e4z_transformer_p16_lr0.003_s1",
+ "exp": "e4z",
+ "model": "transformer",
+ "variant": "default",
+ "lr": 0.003,
+ "seed": 1,
+ "pairs": 16,
+ "batch": 64,
+ "steps": 90000,
+ "params": 71040,
+ "eval_sequences": 1024,
+ "train_seconds": 1958.5,
+ "script_seconds": 1958.5
+}

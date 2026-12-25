@@ -7,7 +7,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Abstract, summary | Abstract, 0 |
 | I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4, 29 Mamba-2 SSD Triton kernel |
 | II. Verification | 13 |
-| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test, 24 E1 at 3x the steps (exploratory), 25 kernel tuning, 26 E4 in the Zoology format, 27 MQAR 16-pair pilot (exploratory), 28 MQAR format ablation (exploratory, CPU) |
+| III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test, 24 E1 at 3x the steps (exploratory), 25 kernel tuning, 26 E4 in the Zoology format, 27 MQAR 16-pair pilot (exploratory), 28 MQAR format ablation (exploratory, CPU), 30 C6 at 16 pairs, fresh seeds (Amendment 22) |
 | IV. Results by claim | 15 |
 | V. Numerical failures: bugs B14 and B15 | 16 (story), 8 (diagnosis, fix, follow-ups) |
 | VI. Limitations and compute | 17, 18 |
@@ -334,6 +334,7 @@ EXPERIMENTS.md fixes the run table and the pass/fail criteria before any run; ev
 | 19 | 2026-12-24 | MQAR at 16 pairs, Zoology format: transformer at 3 learning rates and 3x the steps, seed 0; one Mamba run if one rate is learnable; an exploratory pilot, not a test of C6 (section 27) | **after** job r's 16-pair failure; before the runs |
 | 20 | 2026-12-25 | factorial CPU ablation of the three MQAR format differences, transformer only, 2 seeds; exploratory (section 28) | **after** a one-seed CPU format check; before the runs |
 | 21 | 2026-12-25 | Amendments 19 and 20 moved to Kaggle (19: two GPUs, wall-clock cap; 20: two CPU-only sessions); runs and rules unchanged | before any run of either; operational |
+| 22 | 2026-12-25 | C6 at 16 pairs in the Zoology format, lr 3e-3 (A19's pick), 90,000 steps, fresh seeds 1 to 3; 64 pairs only if it fits (section 30) | **after** A19 and A20; before the runs |
 
 ## 6. Task formats and training recipes against the papers (checked 2026-12-11)
 
@@ -895,6 +896,28 @@ Run 3 is a repeat with the same kernel code (job ssdb). Run 4 is the full job ag
 
 **What it does not show.** One GPU model, one Triton version, three benchmark runs on one machine, no tuning of the tiles. fp32 and fp64 only, no fp16 path. $p, n \le 128$. No model is trained with SSD, and nothing about Mamba-2's accuracy follows. Speed is measured at the shapes above only.
 
+## 30. Amendment 22: C6 at 16 pairs in the Zoology format, lr 3e-3, 90,000 steps, fresh seeds 1 to 3 (job a22, 2026-12-25)
+
+**Status: written 2026-12-25 after the user read the results.** Rule, runs, cap and analysis committed and pushed before the run (EXPERIMENTS.md Amendment 22, main 23000cb; the job ran from that commit). The learning rate 3e-3 was picked by the A19 pilot on the transformer (seed 0) and is used for both models; it was not tuned for Mamba. Seed 0 is not used.
+
+**Runs.** Job r's task and training (Amendment 17a: Zoology format, L=256, every pair queried), 16 pairs, lr 3e-3, 90,000 steps, seeds 1, 2, 3, both models; Mamba on GPU 0 and the transformer of the same seed on GPU 1, started together. Driver `scripts/run_a22.py`, tables `scripts/analyze_a22.py`, both tested before the run.
+
+**Health: all 6 runs healthy** (Amendment 4a, from the job's record): parameters finite, no stop by `train()`, lowest loss scale 128 to 32,768.
+
+| seed | Mamba sequence accuracy (token) | transformer sequence accuracy (token) |
+|---|---|---|
+| 1 | **0.997** (1.000) | 0.000 (0.277) |
+| 2 | 0.000 (0.274) | **1.000** (1.000) |
+| 3 | **0.974** (0.998) | 0.000 (0.279) |
+
+**Reading by the rule fixed in advance (17c, applied mechanically): "against"**, because a Mamba seed is below 0.9 (rule 3). The paired difference, Mamba minus transformer, is +0.324 +- 2.848 (95% t, df = 2): **not resolved**, the interval includes 0 (token accuracy +0.239 +- 2.075, not resolved). As Amendments 17c and 22c state, the label is C1's rule applied per pair count; it does not map onto C6's sentence (accuracy falling with pairs faster for Mamba), and **no overall C6 verdict is computed**. The 64-pair arm did not run, so there is no trend across pair counts to describe.
+
+**What the runs show, in words.** Every run is bimodal: it either learned (sequence accuracy above 0.97) or stayed on the plateau (token accuracy 0.274 to 0.279, sequence accuracy 0.000). Mamba learned in 2 of 3 seeds, late: first periodic eval at 0.5 or above at steps 42,500 and 62,500 (0.9 or above at 47,500 and 70,000). The transformer learned in 1 of 3, early (10,000). With three seeds, which seed a run has decides more than which model it is; the paired interval is wide for that reason. The pattern of exactly one model learning per seed is not a sign of interference: the two runs of a seed are separate processes on separate GPUs with separate folders, and in A19 at the same settings both learned at seed 0 (section 27); at the observed success rates, exactly one learning in each of three seeds has a probability of about 1 in 8. Whether run-to-run nondeterminism, and not only the seed, contributes is not measured here.
+
+**What it does not show.** How reliably either model learns 16 pairs (3 seeds; success rates are not estimated); anything at 64 pairs; whether more steps would let the stuck runs learn (Mamba learned late, after 40,000 steps); other learning rates for Mamba.
+
+**Cost.** Script timers: Mamba 2,209.0, 2,187.9, 2,182.8 s; transformer 1,963.8, 1,934.5, 1,915.6 s: 12,393.6 GPU-s = 3.44 GPU-h, in 6,588.0 s of driver wall-clock on two T4s (cap 9,000 s). Kaggle charges session wall-clock: 6,588.6 s, about 1.83 h. The 64-pair arm was stopped by the budget rule before its probe (projected 9,969.3 s against the cap).
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -914,6 +937,8 @@ Criteria as fixed in EXPERIMENTS.md ("What would count for and against each clai
 | C9 Selective delta helps length generalisation on induction heads (Amendment 14) | **for**, one task | pre-registered, fresh seeds 3 to 7, all runs healthy: at L=4096 default minus no-delta +0.474 +- 0.414 (+0.060 to +0.889; default higher in 5 of 5 seeds). Secondary lengths 1024 and 16384 not resolved. Scope: induction heads trained at L=256, lr 1e-3, d=64 | 20, 23 |
 
 **Dated note, 2026-12-25 (no reading changes).** Two exploratory follow-ups to C6, neither a test of it: in the Zoology format at 16 pairs, the transformer learned the task at lr 3e-3 and 90,000 steps and one Mamba run at those settings reached 0.985 (seed 0 only; section 27); on CPU at 4 pairs, power-law query positions alone decided whether the transformer learned the format (section 28). C6 stays "no reading" at 16 pairs until a test at fresh seeds is run under its own amendment.
+
+**Dated note, 2026-12-25, after Amendment 22 (section 30).** At 16 pairs, fresh seeds 1 to 3, lr 3e-3, 90,000 steps: rule 17c's label is **"against"** (one Mamba seed below 0.9); the paired difference +0.324 +- 2.848 is **not resolved**. Every run was bimodal (learned above 0.97, or stuck near 0.277 token accuracy); Mamba learned in 2 of 3 seeds (from steps 42,500 and 62,500), the transformer in 1 of 3 (from 10,000). The seed effect dominates. **No overall C6 verdict**; the C6 row above is unchanged.
 
 Not run: E2b (Selective Copying at L=4096, deferred by Amendment 3), E6 at larger widths, E3 variants other than the ones above on Selective Copying.
 
@@ -1056,7 +1081,8 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | r (Amendment 17) | E4 in the Zoology format, 10 of 12 runs | 7,320.1 | 2.03 (cap 2.0: 1.7% over) | 3,696.3 |
 | s (Amendment 18) | the 2 runs job r skipped, in series on one GPU | 1,212.0 | 0.34 (cap 0.5) | 1,220.5 |
 | a19 (Amendments 19, 21a) | MQAR 16-pair pilot, 3 transformer runs and 1 Mamba run, 90,000 steps, plus a 2,000-step timing run (section 27) | 8,194.3 | 2.28 (cap 8,700 s wall-clock) | 6,181.3 (Kaggle charge: session 6,182.0 s) |
-| total of the rows above | | | **24.3** | **49,976.6 = 13.9 h** (e5p not kept) |
+| a22 (Amendment 22) | C6 at 16 pairs, 3 Mamba and 3 transformer runs, 90,000 steps, in pairs on two GPUs (section 30) | 12,393.6 | 3.44 (cap 9,000 s wall-clock) | 6,588.0 (Kaggle charge: session 6,588.6 s) |
+| total of the rows above | | | **27.7** | **56,564.6 = 15.7 h** (e5p not kept) |
 
 Also on 2026-12-25, not in the totals (their two GPUs ran different work at once, so GPU seconds were not summed): jobs ssd and ssdb, the SSD kernel's four runs (section 29), script wall-clock 197.7 + 235.9 + 42.2 + 246.1 = 721.9 s, Kaggle charge at most about 0.26 h (0.14 h for runs 1 and 2 from quota readings; runs 3 and 4 from session length). Also run on 2026-12-25, without GPU: jobs abl0 and abl1 (Amendments 20, 21b; section 28), CPU-only Kaggle sessions of 6,162.7 s and 6,397.5 s, not charged to the GPU quota.
 
