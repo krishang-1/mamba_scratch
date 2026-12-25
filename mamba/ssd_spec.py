@@ -150,6 +150,14 @@ def _decay(Si, Sk, i0, k0):
     return torch.exp(torch.where(t[:, None] >= s[None, :], Si[:, None] - Sk[None, :], torch.tensor(float("-inf"), dtype=Si.dtype)))
 
 
+def _below(i0, k0, bq):
+    """t > s strictly, between the row block at i0 and the column block at k0. The diagonal term exp(S_t - S_t) = 1 does not depend on S, so it
+    is left out of dS: summed in as +v in B3r and -v in B3c, separately rounded, it left 1.2e-10 in dA where dA is exactly 0 (B22)."""
+    t = torch.arange(bq) + i0
+    s = torch.arange(bq) + k0
+    return t[:, None] > s[None, :]
+
+
 def tiled_forward(x, dt, A, B, C, D, h0=None, chunk=64, bq=32, bp=32):
     """F1 per (b h, c, p block), F2 as before, F3 per (b h, c, row block, p block). Returns y, final state, H_in (b, nc+1, h, n, p)."""
     b, l, h, p = x.shape
@@ -230,7 +238,7 @@ def tiled_backward(gy, gH, x, dt, A, B, C, D, Hin, chunk=64, bq=32, bp=32):
                             M = _decay(Si, Sc[k * bq:(k + 1) * bq], i * bq, k * bq)
                             Pm = M * (Gi @ xtk.T)
                             dC += Pm @ Bk
-                            dS += (Pm * (Ci @ Bk.T)).sum(1)
+                            dS += torch.where(_below(i * bq, k * bq, bq), Pm * (Ci @ Bk.T), 0.0).sum(1)
                         GH = Gi @ Hc.T
                         dC += torch.exp(Si)[:, None] * GH
                         dS += torch.exp(Si) * (GH * Ci).sum(1)
@@ -250,7 +258,7 @@ def tiled_backward(gy, gH, x, dt, A, B, C, D, Hin, chunk=64, bq=32, bp=32):
                             dx_ += (M * CB).T @ Gi
                             Pm = M * (Gi @ xtk.T)
                             dB += Pm.T @ Ci
-                            dS -= (Pm * CB).sum(0)
+                            dS -= torch.where(_below(i * bq, k * bq, bq), Pm * CB, 0.0).sum(0)
                         BgZ = Bk @ gz
                         dx_ += w[:, None] * BgZ
                         dB += w[:, None] * (xtk @ gz.T)

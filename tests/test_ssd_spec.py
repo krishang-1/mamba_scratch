@@ -84,3 +84,18 @@ def test_tiled_kernels_equal_autograd(shape, with_h0, final_grad):
             assert (a == 0).all(), name
         else:
             assert rel(a, r) < 1e-10, f"{name}: {rel(a, r):.2e}"
+
+
+@pytest.mark.parametrize("p,chunk,bq", [(1, 16, 16), (1, 64, 32), (40, 64, 32), (3, 128, 32)])
+def test_tiled_backward_gives_exactly_zero_dA_where_A_has_no_effect(p, chunk, bq):
+    """B22 (2026-12-25). At l = 1 without h0, y and the final state do not depend on A (the only decay is exp(S_0 - S_0) = 1), so dA is exactly 0
+    for every input; the fp64 reference gives 0. The kernel's fp32 arithmetic must give exactly 0 too: the diagonal term may not enter dS as +v and
+    -v in separately rounded partials (the old code left 1.2e-10 on the T4 and in this mirror). fp32, the kernel's dtype; 20 draws per shape."""
+    F32 = torch.float32
+    for seed in range(20):
+        torch.manual_seed(seed)
+        x, dt, A, B, C, D = [t.to(F32) for t in inputs(1, 1, 2, p, 3)]
+        gy, gH = torch.randn(1, 1, 2, p), torch.randn(1, 2, 3, p)
+        y, H, Hin = ssd_spec.tiled_forward(x, dt, A, B, C, D, None, chunk=chunk, bq=bq)
+        dA = ssd_spec.tiled_backward(gy, gH, x, dt, A, B, C, D, Hin, chunk=chunk, bq=bq)[2]
+        assert (dA == 0).all(), (seed, dA.tolist())

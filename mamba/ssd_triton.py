@@ -69,6 +69,13 @@ if HAVE_TRITON:
         return tl.exp(tl.where(t[:, None] >= s[None, :], Si[:, None] - Sk[None, :], float("-inf")))
 
     @triton.jit
+    def _below(i0, k0, BQ: tl.constexpr):
+        """t > s strictly, between the row block at i0 and the column block at k0. The diagonal term exp(S_t - S_t) = 1 does not depend on S,
+        so it is left out of dS (B22: as +v in B3r and -v in B3c, rounded apart, it left 1.2e-10 in dA where dA is exactly 0)."""
+        t, s = i0 + tl.arange(0, BQ), k0 + tl.arange(0, BQ)
+        return t[:, None] > s[None, :]
+
+    @triton.jit
     def _np_tile(ptr, base, j0, N, P, BN: tl.constexpr, BW: tl.constexpr):
         """Columns j0 .. j0+BW of an (n, p) state slice at ptr + base, padded with zeros."""
         ns, ps = tl.arange(0, BN), j0 + tl.arange(0, BW)
@@ -184,7 +191,7 @@ if HAVE_TRITON:
             xtk = _dtv(dt_ptr, pb, h, rk, L, H, BQ)[:, None] * _rows(x_ptr, pb, h, rk, j * BW, L, H, P, BQ, BW)
             Pm = _decay(Si, tl.load(sbase + k * BQ + tl.arange(0, BQ)), i * BQ, k * BQ, BQ) * _mm(Gi, tl.trans(xtk), DOT)
             dC += _mm(Pm, Bk, DOT)
-            dS += tl.sum(Pm * _mm(Ci, tl.trans(Bk), DOT), axis=1)
+            dS += tl.sum(tl.where(_below(i * BQ, k * BQ, BQ), Pm * _mm(Ci, tl.trans(Bk), DOT), 0.0), axis=1)
         GH = _mm(Gi, tl.trans(_np_tile(Hin_ptr, ((pb * (NC + 1) + c) * H + h) * N * P, j * BW, N, P, BN, BW)), DOT)     # (BQ, BN)
         eS = tl.exp(Si)
         dC += eS[:, None] * GH
@@ -218,7 +225,7 @@ if HAVE_TRITON:
             dxt += _mm(tl.trans(M * CB), Gi, DOT)
             Pm = M * _mm(Gi, tl.trans(xtk), DOT)
             dB += _mm(tl.trans(Pm), Ci, DOT)
-            dS -= tl.sum(Pm * CB, axis=0)
+            dS -= tl.sum(tl.where(_below(i * BQ, k * BQ, BQ), Pm * CB, 0.0), axis=0)
         gZ = _np_tile(gZ_ptr, ((pb * NC + c) * H + h) * N * P, j * BW, N, P, BN, BW)
         w = tl.exp(tl.load(sbase + Q - 1) - Sk)
         BgZ = _mm(Bk, gZ, DOT)                                               # (BQ, BW)
