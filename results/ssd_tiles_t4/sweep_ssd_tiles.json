@@ -1,0 +1,335 @@
+{
+ "settings": {
+  "32_32_4": {
+   "setting": [
+    32,
+    32,
+    4
+   ],
+   "seconds": 34.7,
+   "ran": true,
+   "tail": ""
+  },
+  "16_16_2": {
+   "setting": [
+    16,
+    16,
+    2
+   ],
+   "seconds": 14.2,
+   "ran": true,
+   "tail": ""
+  },
+  "16_16_4": {
+   "setting": [
+    16,
+    16,
+    4
+   ],
+   "seconds": 12.3,
+   "ran": true,
+   "tail": ""
+  },
+  "16_16_8": {
+   "setting": [
+    16,
+    16,
+    8
+   ],
+   "seconds": 11.1,
+   "ran": true,
+   "tail": ""
+  },
+  "16_32_2": {
+   "setting": [
+    16,
+    32,
+    2
+   ],
+   "seconds": 16.5,
+   "ran": true,
+   "tail": ""
+  },
+  "16_32_4": {
+   "setting": [
+    16,
+    32,
+    4
+   ],
+   "seconds": 13.2,
+   "ran": true,
+   "tail": ""
+  },
+  "16_32_8": {
+   "setting": [
+    16,
+    32,
+    8
+   ],
+   "seconds": 11.9,
+   "ran": true,
+   "tail": ""
+  },
+  "16_64_2": {
+   "setting": [
+    16,
+    64,
+    2
+   ],
+   "seconds": 20.5,
+   "ran": true,
+   "tail": ""
+  },
+  "16_64_4": {
+   "setting": [
+    16,
+    64,
+    4
+   ],
+   "seconds": 15.9,
+   "ran": true,
+   "tail": ""
+  },
+  "16_64_8": {
+   "setting": [
+    16,
+    64,
+    8
+   ],
+   "seconds": 12.8,
+   "ran": true,
+   "tail": ""
+  },
+  "32_16_2": {
+   "setting": [
+    32,
+    16,
+    2
+   ],
+   "seconds": 22.2,
+   "ran": true,
+   "tail": ""
+  },
+  "32_16_4": {
+   "setting": [
+    32,
+    16,
+    4
+   ],
+   "seconds": 16.3,
+   "ran": true,
+   "tail": ""
+  },
+  "32_16_8": {
+   "setting": [
+    32,
+    16,
+    8
+   ],
+   "seconds": 13.3,
+   "ran": true,
+   "tail": ""
+  },
+  "32_32_2": {
+   "setting": [
+    32,
+    32,
+    2
+   ],
+   "seconds": 27.2,
+   "ran": true,
+   "tail": ""
+  },
+  "32_32_8": {
+   "setting": [
+    32,
+    32,
+    8
+   ],
+   "seconds": 14.7,
+   "ran": true,
+   "tail": ""
+  },
+  "32_64_2": {
+   "setting": [
+    32,
+    64,
+    2
+   ],
+   "seconds": 40.6,
+   "ran": true,
+   "tail": ""
+  },
+  "32_64_4": {
+   "setting": [
+    32,
+    64,
+    4
+   ],
+   "seconds": 23.8,
+   "ran": true,
+   "tail": ""
+  },
+  "32_64_8": {
+   "setting": [
+    32,
+    64,
+    8
+   ],
+   "seconds": 17.6,
+   "ran": true,
+   "tail": ""
+  },
+  "64_16_2": {
+   "setting": [
+    64,
+    16,
+    2
+   ],
+   "seconds": 73.2,
+   "ran": true,
+   "tail": ""
+  },
+  "64_16_4": {
+   "setting": [
+    64,
+    16,
+    4
+   ],
+   "seconds": 36.1,
+   "ran": true,
+   "tail": ""
+  },
+  "64_16_8": {
+   "setting": [
+    64,
+    16,
+    8
+   ],
+   "seconds": 20.5,
+   "ran": true,
+   "tail": ""
+  },
+  "64_32_2": {
+   "setting": [
+    64,
+    32,
+    2
+   ],
+   "seconds": 96.5,
+   "ran": true,
+   "tail": ""
+  },
+  "64_32_4": {
+   "setting": [
+    64,
+    32,
+    4
+   ],
+   "seconds": 42.4,
+   "ran": true,
+   "tail": ""
+  },
+  "64_32_8": {
+   "setting": [
+    64,
+    32,
+    8
+   ],
+   "seconds": 24.6,
+   "ran": true,
+   "tail": ""
+  },
+  "64_64_2": {
+   "setting": [
+    64,
+    64,
+    2
+   ],
+   "seconds": 85.9,
+   "ran": false,
+   "tail": " in launch_metadata\n    self._init_handles()\n    ~~~~~~~~~~~~~~~~~~^^\n  File \"/usr/local/lib/python3.13/dist-packages/triton/compiler/compiler.py\", line 456, in _init_handles\n    raise_(OutOfResources(self.metadata.shared, max_shared, \"shared memory\"))\n    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/triton/compiler/compiler.py\", line 448, in raise_\n    raise err\ntriton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 65792, Hardware limit: 65536. Reducing block sizes or `num_stages` may help.\n"
+  },
+  "64_64_4": {
+   "setting": [
+    64,
+    64,
+    4
+   ],
+   "seconds": 45.4,
+   "ran": false,
+   "tail": " in launch_metadata\n    self._init_handles()\n    ~~~~~~~~~~~~~~~~~~^^\n  File \"/usr/local/lib/python3.13/dist-packages/triton/compiler/compiler.py\", line 456, in _init_handles\n    raise_(OutOfResources(self.metadata.shared, max_shared, \"shared memory\"))\n    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/triton/compiler/compiler.py\", line 448, in raise_\n    raise err\ntriton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 81920, Hardware limit: 65536. Reducing block sizes or `num_stages` may help.\n"
+  },
+  "64_64_8": {
+   "setting": [
+    64,
+    64,
+    8
+   ],
+   "seconds": 22.9,
+   "ran": false,
+   "tail": " in launch_metadata\n    self._init_handles()\n    ~~~~~~~~~~~~~~~~~~^^\n  File \"/usr/local/lib/python3.13/dist-packages/triton/compiler/compiler.py\", line 456, in _init_handles\n    raise_(OutOfResources(self.metadata.shared, max_shared, \"shared memory\"))\n    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/triton/compiler/compiler.py\", line 448, in raise_\n    raise err\ntriton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 81920, Hardware limit: 65536. Reducing block sizes or `num_stages` may help.\n"
+  },
+  "32_32_4_last": {
+   "setting": [
+    32,
+    32,
+    4
+   ],
+   "seconds": 5.0,
+   "ran": true,
+   "tail": ""
+  }
+ },
+ "order": [
+  "32_32_4",
+  "16_16_2",
+  "16_16_4",
+  "16_16_8",
+  "16_32_2",
+  "16_32_4",
+  "16_32_8",
+  "16_64_2",
+  "16_64_4",
+  "16_64_8",
+  "32_16_2",
+  "32_16_4",
+  "32_16_8",
+  "32_32_2",
+  "32_32_8",
+  "32_64_2",
+  "32_64_4",
+  "32_64_8",
+  "64_16_2",
+  "64_16_4",
+  "64_16_8",
+  "64_32_2",
+  "64_32_4",
+  "64_32_8",
+  "64_64_2",
+  "64_64_4",
+  "64_64_8",
+  "32_32_4_last"
+ ],
+ "budget_stop": null,
+ "tests": [],
+ "elapsed_s": 791.2,
+ "reference_ms": {
+  "fwd n16 l256": 0.3861429999858501,
+  "fwd+bwd n16 l256": 1.624616500009779,
+  "fwd n16 l1024": 0.5760884999972404,
+  "fwd+bwd n16 l1024": 2.833048500008317,
+  "fwd n16 l4096": 1.469143500003156,
+  "fwd+bwd n16 l4096": 7.33583299999907,
+  "fwd n64 l256": 0.726084500001889,
+  "fwd+bwd n64 l256": 1.508993500010547,
+  "fwd n64 l1024": 1.9293739999852733,
+  "fwd+bwd n64 l1024": 3.9756195000109074,
+  "fwd n64 l4096": 6.843027999934748,
+  "fwd+bwd n64 l4096": 14.509852499998033
+ },
+ "default_runs": 2,
+ "candidates": [],
+ "pick": null,
+ "why": "no setting faster than the default in every cell"
+}
