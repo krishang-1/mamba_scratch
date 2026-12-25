@@ -40,7 +40,8 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "abl1": ("job_abl.py", "mamba-scratch-job-abl1", 12 * 3600),
         "ssd": ("job_ssd.py", "mamba-scratch-job-ssd", 5400),          # SSD kernel tests, planted bugs, benchmark; the user's 1.5 GPU-h (2026-12-25)
         "ssd2": ("job_ssd.py", "mamba-scratch-job-ssd2", 1800),        # PART "rerun" of named tests (SELECT is set in PREFIX before a rerun)
-        "ssdb": ("job_ssd.py", "mamba-scratch-job-ssdb", 1200)}        # PART "bench": a repeat of the benchmark only (block 5, 2026-12-25)
+        "ssdb": ("job_ssd.py", "mamba-scratch-job-ssdb", 1200),        # PART "bench": a repeat of the benchmark only (block 5, 2026-12-25)
+        "ssdt": ("job_ssdt.py", "mamba-scratch-job-ssdt", 2520)}       # Amendment 24: SSD tile sweep, cap 0.7 GPU-h
 CPU_ONLY = {"abl0", "abl1"}                                         # pushed without --accelerator; enable_gpu false
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
