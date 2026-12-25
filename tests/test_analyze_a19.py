@@ -72,9 +72,10 @@ def test_other_runs_are_ignored(tmp_path):
     assert a.best_lr(a.load(root)) is None and len(a.load(root)) == 3
 
 
-def driver(tmp_path, acc, cap, seconds, extra_env=None):
+def driver(tmp_path, acc, cap, seconds, extra_env=None, args=()):
     env = {**os.environ, "A19_FAKE_ACC": json.dumps(acc), "A19_FAKE_SECONDS": str(seconds), **(extra_env or {})}
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_a19.py"), str(tmp_path / "runs"), str(tmp_path / "rec.json"), "--cap-s", str(cap), "--dry", "fake"],
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_a19.py"), str(tmp_path / "runs"), str(tmp_path / "rec.json"), "--cap-s", str(cap), "--dry", "fake",
+                        *args],
                        capture_output=True, text=True, env=env, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
     return json.loads((tmp_path / "rec.json").read_text())
@@ -114,3 +115,43 @@ def test_driver_speed_ratio_is_measured_and_never_below_1(tmp_path):
     assert slow["timing"]["r"] == 1.5 and slow["estimates_s"] == {"transformer": 3219.3, "mamba": 3567.2}
     fast = driver(tmp_path / "b", {}, cap=1e9, seconds=1, extra_env={"A19_FAKE_SPEED": "0.5"})
     assert fast["timing"]["r"] == 1.0 and fast["estimates_s"]["transformer"] == 2146.2
+
+
+KAGGLE = ("--lanes", "2", "--cap-kind", "wall")                 # Amendment 21a
+
+
+def test_two_lanes_place_the_rates_and_mamba_as_amendment_21a(tmp_path):
+    rec = driver(tmp_path, {"e4z_transformer_p16_lr0.001_s0": 0.95}, cap=1e9, seconds=10, args=KAGGLE)
+    lanes = {r["run"]: r["lane"] for r in rec["runs"]}
+    assert lanes == {"e4z_transformer_p16_lr0.0003_s0": 0, "e4z_transformer_p16_lr0.001_s0": 1, "e4z_transformer_p16_lr0.003_s0": 0,
+                     "e4z_mamba_p16_lr0.001_s0": 0}
+    assert rec["used_s"] == 50.0                                      # GPU seconds: timing + 4 runs
+    assert rec["wall_s"] == 40.0                                      # wall-clock: timing, two runs at once, the third, then Mamba
+    assert rec["cap_kind"] == "wall" and rec["lanes"] == 2 and rec["finished"]
+    for run, g in lanes.items():                                      # each run saw only its own GPU
+        assert json.loads((tmp_path / "runs" / run / "summary.json").read_text())["cuda_visible"] == str(g)
+
+
+def test_wall_cap_counts_wall_clock_not_gpu_seconds(tmp_path):
+    """Each run 2,146 s, cap 8,700 s. Two lanes: the third transformer run projects 2,146 + 2,146 + 3,219 = 7,511 <= 8,700 and starts (in GPU seconds it
+    would be 6,438 + 3,219 = 9,657 and be skipped); Mamba then projects 2,146 + 4,292 + 1.5 x 2,378.1 = 10,005 > 8,700 and is skipped."""
+    rec = driver(tmp_path / "a", {"e4z_transformer_p16_lr0.001_s0": 0.95}, cap=8700, seconds=2146, args=KAGGLE)
+    assert sorted(r["run"] for r in rec["runs"]) == ["e4z_transformer_p16_lr0.0003_s0", "e4z_transformer_p16_lr0.001_s0", "e4z_transformer_p16_lr0.003_s0"]
+    assert [s["run"] for s in rec["skipped"]] == ["e4z_mamba_p16_lr0.001_s0"] and abs(rec["skipped"][0]["projected_s"] - 10005.2) < 0.2
+    gpu = driver(tmp_path / "b", {"e4z_transformer_p16_lr0.001_s0": 0.95}, cap=8700, seconds=2146, args=("--lanes", "2"))
+    assert [s["run"] for s in gpu["skipped"]][0] == "e4z_transformer_p16_lr0.003_s0"
+
+
+def test_wall_cap_lets_mamba_run_at_job_r_speed(tmp_path):
+    """Runs at 1,000 s: the Mamba run projects 1,000 + 2,000 + 3,567 = 6,567 <= 8,700 and runs."""
+    rec = driver(tmp_path, {"e4z_transformer_p16_lr0.003_s0": 0.95}, cap=8700, seconds=1000, args=KAGGLE)
+    assert rec["runs"][-1]["run"] == "e4z_mamba_p16_lr0.003_s0" and rec["wall_s"] == 4000.0 and rec["skipped"] == []
+
+
+def test_wall_cap_restart_counts_the_saved_wall_clock(tmp_path):
+    tmp_path.mkdir(exist_ok=True)
+    rec = {"runs": [], "used_s": 3000.0, "skipped": [], "wall_s": 6000.0, "timing": {"r": 1.0, "seconds": 50.0},
+           "estimates_s": {"transformer": 2146.2, "mamba": 2378.1}, "in_progress": {"e4z_transformer_p16_lr0.0003_s0": 2900.0}}
+    (tmp_path / "rec.json").write_text(json.dumps(rec))
+    out = driver(tmp_path, {}, cap=8700, seconds=10, args=KAGGLE)    # 6,000 + 3,219 > 8,700: nothing starts
+    assert out["runs"] == [] and len(out["skipped"]) == 3 and out["used_s"] == 5900.0 and out["lost"][0]["elapsed_s"] == 2900.0
