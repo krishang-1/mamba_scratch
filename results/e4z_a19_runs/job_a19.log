@@ -1,0 +1,8 @@
+commit 3d5a6439b803f25b84d5304af83d30b6dc25455c dirty False
+['/usr/bin/python3', '/kaggle/working/repo/scripts/run_a19.py', '/kaggle/working/e4z_a19_runs', '/kaggle/working/a19_record.json', '--cap-s', '8699.978796005249', '--cap-kind', 'wall', '--lanes', '2']
+e4z_transformer_p16_lr0.001_s0 0 2017.6 s
+e4z_transformer_p16_lr0.0003_s0 0 2022.4 s
+e4z_transformer_p16_lr0.003_s0 0 1905.4 s
+e4z_mamba_p16_lr0.003_s0 0 2194.2 s
+DONE used_s 8194.3 wall_s 6181.3 transformer learnable at lr 0.003: one Mamba run at that rate, then report and stop
+returncode 0 session_seconds 6182.0
