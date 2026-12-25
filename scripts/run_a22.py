@@ -57,6 +57,22 @@ def environment():
             "kernel_env": {k: os.environ.get(k) for k in ("MAMBA_KERNEL_BD", "MAMBA_KERNEL_WARPS16")}}
 
 
+def health(d):
+    """Amendment 4a for one run folder: the metrics trace and, if the checkpoint is there, whether every parameter is finite."""
+    d = pathlib.Path(d)
+    if not (d / "summary.json").exists() or not (d / "metrics.jsonl").exists():
+        return {"failed": True, "reasons": ["no summary.json: crashed or timed out"]}
+    h = rh.trace_health([json.loads(line) for line in (d / "metrics.jsonl").open()])
+    finite = None
+    if (d / "ckpt.pt").exists():
+        import torch
+        ck = torch.load(d / "ckpt.pt", map_location="cpu", weights_only=False)
+        finite = all(torch.isfinite(v).all().item() for v in ck["model"].values())
+    return {"failed": rh.numerically_failed(finite, h["min_loss_scale"]) or h["stopped_at_step"] is not None, "reasons": rh.reasons(h),
+            "min_loss_scale": h["min_loss_scale"], "params_all_finite": finite, "stopped_at_step": h["stopped_at_step"],
+            "headroom_flag": h["headroom_flag"], "max_fp16_fraction": h["max_fp16_fraction"], "max_fp16_tensor": h["max_fp16_tensor"]}
+
+
 class Job:
     def __init__(self, out, record, cap, dry):
         self.out, self.record_path, self.dry = pathlib.Path(out), pathlib.Path(record), dry
@@ -136,18 +152,7 @@ class Job:
         return res
 
     def health(self, run):
-        d = self.out / run
-        if not (d / "summary.json").exists() or not (d / "metrics.jsonl").exists():
-            return {"failed": True, "reasons": ["no summary.json: crashed or timed out"]}
-        h = rh.trace_health([json.loads(line) for line in (d / "metrics.jsonl").open()])
-        finite = None
-        if (d / "ckpt.pt").exists():
-            import torch
-            ck = torch.load(d / "ckpt.pt", map_location="cpu", weights_only=False)
-            finite = all(torch.isfinite(v).all().item() for v in ck["model"].values())
-        return {"failed": rh.numerically_failed(finite, h["min_loss_scale"]) or h["stopped_at_step"] is not None, "reasons": rh.reasons(h),
-                "min_loss_scale": h["min_loss_scale"], "params_all_finite": finite, "stopped_at_step": h["stopped_at_step"],
-                "headroom_flag": h["headroom_flag"], "max_fp16_fraction": h["max_fp16_fraction"], "max_fp16_tensor": h["max_fp16_tensor"]}
+        return health(self.out / run)
 
     def fits(self, est):
         """The budget check; returns (ok, projected wall-clock)."""
