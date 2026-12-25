@@ -40,6 +40,8 @@ Costs are GPU seconds by script timers (sum over runs); Kaggle's own quota count
 | `a19` | Amendment 19 pilot: MQAR 16 pairs, Zoology format, transformer at three rates, then one Mamba run only if one rate learns; two lanes, wall-clock cap 8,700 s (`scripts/run_a19.py`) | 19, 21a | 9000 | 6,182 s of session (about 1.72 h of quota); 8,194.3 GPU-s |
 | `a22` | Amendment 22: C6 in the Zoology format, lr 3e-3, 90,000 steps, seeds 1 to 3; 16 pairs, then 64 pairs only if the budget allows (probe first); Mamba on GPU 0 and the transformer on GPU 1 together; wall-clock cap 9,000 s (`scripts/run_a22.py`) | 22 | 9300 | not run yet |
 | `abl0`, `abl1` | Amendment 20 format ablation, seed 0 / seed 1, CPU only: push **without** `--accelerator` | 20, 21b | 43200 | not run yet (no GPU) |
+| `ssd` | Mamba-2 SSD Triton kernel: tests/test_ssd_kernel.py on GPU 0, the 35 planted bugs of scripts/ssd_kernel_mutants.py on GPU 1 (GPU 0 joins), then scripts/bench_ssd.py alone (`kaggle/job_ssd.py`) | user's approval 2026-12-25 (1.5 GPU-h) | 5400 | not run yet |
+| `ssd2` | rerun of named SSD kernel tests only (`PART = "rerun"`; set `SELECT` in `build_job.py`'s PREFIX) | as `ssd`, at most 2 reruns | 1800 | not run yet |
 
 Analysis after download (all read `runs\kaggle_JOB`; see each script's docstring): `scripts\analyze_rerun.py` (E1, E2a), `scripts\analyze_e3.py` (option A), `scripts\analyze_e4.py` (E4), `scripts\pick_e5_lr.py` (E5 pilot rule),
 `scripts\run_health.py` (health rule). `scripts\make_all_tables.py` checks that every committed table matches a regeneration from the committed raw runs.

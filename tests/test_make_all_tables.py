@@ -22,6 +22,7 @@ def test_committed_tables_match_regeneration_from_the_raw_runs(regenerated):
 
 def copy_committed(tmp_path):
     for n in mt.NAMES:
+        (tmp_path / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(mt.RESULTS / n, tmp_path / n)
     return tmp_path
 
@@ -66,6 +67,7 @@ def test_line_endings_are_ignored_but_other_json_keys_are_not(regenerated, tmp_p
 
 def test_every_committed_analysis_or_tables_file_is_covered():
     committed = {p.name for p in mt.RESULTS.iterdir() if p.is_file() and (p.name.endswith("_analysis.json") or p.name.endswith("_tables.md") or p.name.endswith("_pick.json"))}
+    committed |= {f"ssd_kernel_t4/{p.name}" for p in (mt.RESULTS / "ssd_kernel_t4").iterdir() if p.is_file()}   # its raw job files are in run*/ folders
     assert committed == set(mt.NAMES)                        # a new committed table without a generator in make_all_tables.py fails here
 
 

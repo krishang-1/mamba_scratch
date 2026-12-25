@@ -1,0 +1,39 @@
+[   22.6] mutant 1 caught F1 weight exp(S) for exp(T - S)
+[   28.8] mutant 1 caught F1 xt without dt
+[   35.5] mutant 1 caught F2 state pass without decay
+[   41.9] mutant 1 caught F2 h0 ignored
+[   48.1] mutant 1 caught F2 H_in stored one chunk late
+[   54.5] mutant 1 caught F2 final state not stored
+[   61.6] mutant 1 caught mask keeps the upper triangle
+[   68.5] mutant 1 caught mask drops the diagonal
+[   74.9] mutant 1 caught F3 D x dropped
+[   81.3] mutant 1 caught F3 carried state without exp(S)
+[   87.6] mutant 1 caught F3 reads H_in of the next chunk
+[   94.5] mutant 1 caught F3 y store without the time mask
+[  100.8] mutant 1 caught B1 R without exp(S)
+[  107.2] mutant 1 caught B2 gZ_c = Lam_c (stored after the update)
+[  110.1] full FAILED tests/test_ssd_kernel.py::test_chunk_size_does_not_change_results - tr...
+[  113.7] mutant 1 caught B2 decays by the previous chunk's T
+[  116.6] mutant 0 caught B2 dT pairs H_in,c+1
+[  120.3] mutant 1 caught B2 gH ignored
+[  123.1] mutant 0 caught B2 R ignored
+[  127.2] mutant 1 caught B3 intra dxt with M only
+[  129.7] mutant 0 caught B3 intra dC uses C
+[  134.1] mutant 1 caught B3 intra dB uses B
+[  136.4] mutant 0 caught B3 dS column sums added
+[  140.9] mutant 1 caught B3 carried-state dC dropped
+[  143.1] mutant 0 caught B3 carried-state dS without exp(S)
+[  147.5] mutant 1 caught B3 chunk-state dxt with exp(S) for w
+[  149.8] mutant 0 caught B3 chunk-state dB dropped
+[  154.4] mutant 1 caught B3 chunk-state dS sign
+[  156.5] mutant 0 caught B3 chunk-state dT dropped
+[  162.2] mutant 1 caught B3 dB store without the time mask
+[  162.8] mutant 0 caught torch: state-pass dT not added
+[  168.5] mutant 1 caught torch: forward cumsum for reverse
+[  169.1] mutant 0 caught torch: ddt drops x . dxt
+[  174.9] mutant 1 caught torch: dB of head 0 only
+[  175.5] mutant 0 caught torch: dA without dt
+[  184.1] mutant 1 caught B padding loads 1
+[  184.1] mutants {'total': 35, 'caught': 35, 'survived': 0, 'not_run': 0, 'bad_pattern': 0}
+[  197.7] bench 1 13.5
+[  197.7] end 197.7

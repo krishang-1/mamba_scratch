@@ -1,0 +1,748 @@
+{
+ "commit": "5478d3dea479fbe20e6fc71ee330918667d8997d",
+ "dirty": false,
+ "part": "full",
+ "select": [],
+ "mutants": [
+  {
+   "name": "F1 weight exp(S) for exp(T - S)",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 1.74e-01",
+   "seconds": 16.0,
+   "gpu": 1,
+   "index": 0
+  },
+  {
+   "name": "F1 xt without dt",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 5.25e-01",
+   "seconds": 6.4,
+   "gpu": 1,
+   "index": 1
+  },
+  {
+   "name": "F1 only the first row block",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: A: inf",
+   "seconds": 6.9,
+   "gpu": 1,
+   "index": 2
+  },
+  {
+   "name": "F1 p block offset dropped in the store",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: A: inf",
+   "seconds": 7.0,
+   "gpu": 1,
+   "index": 3
+  },
+  {
+   "name": "F2 state pass without decay",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 4.53e-01",
+   "seconds": 6.5,
+   "gpu": 1,
+   "index": 4
+  },
+  {
+   "name": "F2 h0 ignored",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 1.00e-01",
+   "seconds": 6.6,
+   "gpu": 1,
+   "index": 5
+  },
+  {
+   "name": "F2 H_in stored one chunk late",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:63: AssertionError: assert (tensor(False, device='cuda:0'))",
+   "seconds": 6.4,
+   "gpu": 1,
+   "index": 6
+  },
+  {
+   "name": "F2 final state not stored",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:65: AssertionError: H 1.00e+00",
+   "seconds": 6.4,
+   "gpu": 1,
+   "index": 7
+  },
+  {
+   "name": "mask keeps the upper triangle",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 3.14e+04",
+   "seconds": 7.4,
+   "gpu": 1,
+   "index": 8
+  },
+  {
+   "name": "mask drops the diagonal",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 5.62e-01",
+   "seconds": 7.4,
+   "gpu": 1,
+   "index": 9
+  },
+  {
+   "name": "mask uses block-local indices",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: A: inf",
+   "seconds": 10.2,
+   "gpu": 0,
+   "index": 10
+  },
+  {
+   "name": "F3 diagonal block skipped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 7.34e-01",
+   "seconds": 6.6,
+   "gpu": 1,
+   "index": 11
+  },
+  {
+   "name": "F3 D x dropped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:64: AssertionError: y 5.68e-01",
+   "seconds": 6.7,
+   "gpu": 0,
+   "index": 12
+  },
+  {
+   "name": "F3 carried state without exp(S)",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 9.26e-01",
+   "seconds": 6.7,
+   "gpu": 1,
+   "index": 13
+  },
+  {
+   "name": "F3 reads H_in of the next chunk",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:64: AssertionError: y 2.31e-01",
+   "seconds": 6.7,
+   "gpu": 0,
+   "index": 14
+  },
+  {
+   "name": "F3 y store without the time mask",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:64: AssertionError: y 2.07e-01",
+   "seconds": 7.2,
+   "gpu": 1,
+   "index": 15
+  },
+  {
+   "name": "F3 row and p block swapped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: A: inf",
+   "seconds": 7.5,
+   "gpu": 0,
+   "index": 16
+  },
+  {
+   "name": "B1 R without exp(S)",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: x: 4.49e-01",
+   "seconds": 6.5,
+   "gpu": 1,
+   "index": 17
+  },
+  {
+   "name": "B2 gZ_c = Lam_c (stored after the update)",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: x: 2.22e-01",
+   "seconds": 7.4,
+   "gpu": 0,
+   "index": 18
+  },
+  {
+   "name": "B2 decays by the previous chunk's T",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: x: 3.30e-04",
+   "seconds": 6.7,
+   "gpu": 1,
+   "index": 19
+  },
+  {
+   "name": "B2 dT pairs H_in,c+1",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 1.55e-03",
+   "seconds": 6.7,
+   "gpu": 0,
+   "index": 20
+  },
+  {
+   "name": "B2 gH ignored",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: x: 9.49e-02",
+   "seconds": 6.8,
+   "gpu": 1,
+   "index": 21
+  },
+  {
+   "name": "B2 R ignored",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: x: 1.50e-01",
+   "seconds": 6.6,
+   "gpu": 0,
+   "index": 22
+  },
+  {
+   "name": "B3r intra dC uses C",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: C: 1.43e+00",
+   "seconds": 6.9,
+   "gpu": 1,
+   "index": 23
+  },
+  {
+   "name": "B3r diagonal block skipped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 2.65e+00",
+   "seconds": 7.0,
+   "gpu": 0,
+   "index": 24
+  },
+  {
+   "name": "B3r carried-state dC dropped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: C: 2.67e-01",
+   "seconds": 6.9,
+   "gpu": 1,
+   "index": 25
+  },
+  {
+   "name": "B3r carried-state dS without exp(S)",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 3.11e+00",
+   "seconds": 6.8,
+   "gpu": 0,
+   "index": 26
+  },
+  {
+   "name": "B3r dC partial in p block 0 only",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: A: inf",
+   "seconds": 7.8,
+   "gpu": 1,
+   "index": 27
+  },
+  {
+   "name": "B3c intra dxt with M only",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: x: 8.09e-01",
+   "seconds": 7.0,
+   "gpu": 0,
+   "index": 28
+  },
+  {
+   "name": "B3c intra dB uses B",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: B: 1.41e+00",
+   "seconds": 7.0,
+   "gpu": 1,
+   "index": 29
+  },
+  {
+   "name": "B3c dS column sums added",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 5.31e+00",
+   "seconds": 7.0,
+   "gpu": 0,
+   "index": 30
+  },
+  {
+   "name": "B3c row blocks from k + 1",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: x: 7.74e-01",
+   "seconds": 6.8,
+   "gpu": 1,
+   "index": 31
+  },
+  {
+   "name": "B3c chunk-state dxt with exp(S) for w",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: x: 1.83e-01",
+   "seconds": 7.0,
+   "gpu": 0,
+   "index": 32
+  },
+  {
+   "name": "B3c chunk-state dB dropped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: B: 2.92e-01",
+   "seconds": 6.9,
+   "gpu": 1,
+   "index": 33
+  },
+  {
+   "name": "B3c chunk-state dS sign",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 1.15e+00",
+   "seconds": 7.0,
+   "gpu": 0,
+   "index": 34
+  },
+  {
+   "name": "B3c dB store without the time mask",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: B: 2.50e-01",
+   "seconds": 7.9,
+   "gpu": 1,
+   "index": 35
+  },
+  {
+   "name": "torch: state-pass dT not added",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 1.21e-03",
+   "seconds": 6.5,
+   "gpu": 0,
+   "index": 36
+  },
+  {
+   "name": "torch: chunk-state dT not added",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 6.09e-01",
+   "seconds": 6.4,
+   "gpu": 1,
+   "index": 37
+  },
+  {
+   "name": "torch: column part of dS dropped",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 2.81e+00",
+   "seconds": 6.5,
+   "gpu": 0,
+   "index": 38
+  },
+  {
+   "name": "torch: forward cumsum for reverse",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 1.23e+00",
+   "seconds": 6.6,
+   "gpu": 1,
+   "index": 39
+  },
+  {
+   "name": "torch: ddt drops x . dxt",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: dt: 7.63e-01",
+   "seconds": 6.5,
+   "gpu": 0,
+   "index": 40
+  },
+  {
+   "name": "torch: dB of head 0 only",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: B: 6.64e-01",
+   "seconds": 6.6,
+   "gpu": 1,
+   "index": 41
+  },
+  {
+   "name": "torch: dC of p block 0 only",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:71: AssertionError: A: inf",
+   "seconds": 6.6,
+   "gpu": 0,
+   "index": 42
+  },
+  {
+   "name": "torch: dA without dt",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:71: AssertionError: A: 4.67e+01",
+   "seconds": 6.4,
+   "gpu": 1,
+   "index": 43
+  },
+  {
+   "name": "B and C padding load 1",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmp7gthig_n/w/tests/test_ssd_kernel.py:64: AssertionError: y 3.85e+00",
+   "seconds": 9.8,
+   "gpu": 0,
+   "index": 44
+  },
+  {
+   "name": "tile wider than the chunk",
+   "result": "caught",
+   "returncode": 1,
+   "summary": "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+   "first_failure": "/tmp/tmpl5irjcuo/w/tests/test_ssd_kernel.py:63: AssertionError: assert (tensor(False, device='cuda:0'))",
+   "seconds": 8.0,
+   "gpu": 1,
+   "index": 45
+  }
+ ],
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "triton": "3.6.0",
+  "gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "capability": [
+   7,
+   5
+  ],
+  "nvidia_smi": "name, memory.total [MiB], driver_version\nTesla T4, 15360 MiB, 580.178.04\nTesla T4, 15360 MiB, 580.178.04",
+  "nproc": 4,
+  "mem": "total        used        free      shared  buff/cache   available\nMem:           32098        1441       25698           1        5416       30657",
+  "disk": "/dev/loop2       20G  1.5M   20G   1% /kaggle/working"
+ },
+ "session_seconds": 235.9,
+ "tests": {
+  "returncode": 1,
+  "seconds": 70.7,
+  "summary": "FAILED tests/test_ssd_kernel.py::test_fp32_matches_fp64_ssd_scan[shape2-False-True]",
+  "counts": {
+   "passed": 37,
+   "failure": 1,
+   "error": 0,
+   "skipped": 1
+  },
+  "cases": [
+   {
+    "test": "tests.test_ssd_kernel::test_registered_and_clear_error_without_a_gpu",
+    "seconds": 0.011,
+    "outcome": "skipped",
+    "message": "this machine has a GPU; the error path is for CPU tensors"
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape0-True-True]",
+    "seconds": 9.546,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape0-True-False]",
+    "seconds": 0.016,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape0-False-True]",
+    "seconds": 0.099,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape0-False-False]",
+    "seconds": 0.013,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape1-True-True]",
+    "seconds": 2.393,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape1-True-False]",
+    "seconds": 0.017,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape1-False-True]",
+    "seconds": 0.108,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape1-False-False]",
+    "seconds": 0.016,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape2-True-True]",
+    "seconds": 3.547,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape2-True-False]",
+    "seconds": 0.013,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape2-False-True]",
+    "seconds": 0.127,
+    "outcome": "failure",
+    "message": "AssertionError: A: inf\nassert inf < 0.0001\n +  where inf = err(tensor([1.2479e-10], device='cuda:0', dtype=torch.float64), tensor([0.], device='cuda:0', dtype=torch.float64))\n +    where tensor([1.2479e-10], device='cuda:0', dtype=torch.float64) = <built-in method double of Tensor object at 0x7a07441aaad0>()\n +      where <built-in method double of Tensor object at 0x7a07441aaad0> = tensor([1.2479e-10], device='cuda:0').double"
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape2-False-False]",
+    "seconds": 0.012,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape3-True-True]",
+    "seconds": 4.559,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape3-True-False]",
+    "seconds": 0.031,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape3-False-True]",
+    "seconds": 0.078,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape3-False-False]",
+    "seconds": 0.014,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-True-True]",
+    "seconds": 5.375,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-True-False]",
+    "seconds": 0.045,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-False-True]",
+    "seconds": 0.14,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-False-False]",
+    "seconds": 0.044,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-True-True]",
+    "seconds": 2.88,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-True-False]",
+    "seconds": 0.025,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-False-True]",
+    "seconds": 0.109,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-False-False]",
+    "seconds": 0.018,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape6-True-True]",
+    "seconds": 3.063,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape6-True-False]",
+    "seconds": 0.024,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape6-False-True]",
+    "seconds": 0.105,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape6-False-False]",
+    "seconds": 0.02,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fast_decay_long_sequence",
+    "seconds": 2.4,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_chunk_size_does_not_change_results",
+    "seconds": 8.972,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp64_kernel_equals_fp64_ssd_scan[shape0]",
+    "seconds": 3.866,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp64_kernel_equals_fp64_ssd_scan[shape1]",
+    "seconds": 0.304,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp64_kernel_equals_fp64_ssd_scan[shape2]",
+    "seconds": 13.045,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_gradcheck_fp64",
+    "seconds": 0.991,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_two_runs_are_bit_identical",
+    "seconds": 2.968,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_gradients_only_for_inputs_that_need_them",
+    "seconds": 0.193,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_non_contiguous_inputs",
+    "seconds": 0.519,
+    "outcome": "passed",
+    "message": ""
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_bad_arguments",
+    "seconds": 0.006,
+    "outcome": "passed",
+    "message": ""
+   }
+  ],
+  "tail": "s..........F...........................                                  [100%]\n=================================== FAILURES ===================================\n______________ test_fp32_matches_fp64_ssd_scan[shape2-False-True] ______________\n\nshape = (1, 1, 1, 1, 1, 16), with_h0 = False, final_grad = True\n\n    @pytest.mark.gpu\n    @needs_gpu\n    @pytest.mark.parametrize(\"final_grad\", [True, False])\n    @pytest.mark.parametrize(\"with_h0\", [True, False])\n    @pytest.mark.parametrize(\"shape\", SHAPES)\n    def test_fp32_matches_fp64_ssd_scan(shape, with_h0, final_grad):\n>       compare(shape, with_h0, final_grad)\n\ntests/test_ssd_kernel.py:89: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nshape = (1, 1, 1, 1, 1, 16), with_h0 = False, final_grad = True, dt_scale = 1.0\ntol_y = 1e-05\n\n    def compare(shape, with_h0, final_grad, dt_scale=1.0, tol_y=TOL_Y):\n        b, l, h, p, n, chunk = shape\n        base, h0 = make(b, l, h, p, n, dt_scale)\n        h0 = h0 if with_h0 else None\n        gy = torch.randn(b, l, h, p, dtype=F64)\n        gH = torch.randn(b, h, n, p, dtype=F64) if final_grad else None\n        y0, H0, g0 = run(ssd_scan, base, h0, gy, gH, F64, chunk=chunk)\n        y1, H1, g1 = run(ssd_scan_triton, base, h0, gy, gH, F32, chunk=chunk)\n        assert y1.dtype == F32 and H1.dtype == F32 and y1.shape == y0.shape and H1.shape == H0.shape\n        assert torch.isfinite(y1).all() and torch.isfinite(H1).all()\n        assert rel(y1.double(), y0) < tol_y, f\"y {rel(y1.double(), y0):.2e}\"\n        assert rel(H1.double(), H0) < tol_y, f\"H {rel(H1.double(), H0):.2e}\"\n        for name, a, r in zip(NAMES, g1, g0):\n            if r is None:\n                assert a is None, name\n                continue\n            assert a.dtype == F32 and torch.isfinite(a).all(), name\n>           assert err(a.double(), r) < TOL_G, f\"{name}: {err(a.double(), r):.2e}\"\nE           AssertionError: A: inf\nE           assert inf < 0.0001\nE            +  where inf = err(tensor([1.2479e-10], device='cuda:0', dtype=torch.float64), tensor([0.], device='cuda:0', dtype=torch.float64))\nE            +    where tensor([1.2479e-10], device='cuda:0', dtype=torch.float64) = <built-in method double of Tensor object at 0x7a07441aaad0>()\nE            +      where <built-in method double of Tensor object at 0x7a07441aaad0> = tensor([1.2479e-10], device='cuda:0').double\n\ntests/test_ssd_kernel.py:71: AssertionError\n-------------- generated xml file: /kaggle/working/junit_full.xml --------------\n=========================== short test summary info ============================\nFAILED tests/test_ssd_kernel.py::test_fp32_matches_fp64_ssd_scan[shape2-False-True]\n"
+ },
+ "baseline_passed": false,
+ "mutant_summary": {
+  "total": 46,
+  "caught": 46,
+  "survived": 0,
+  "not_run": 0,
+  "bad_pattern": 0
+ },
+ "bench": {
+  "returncode": 0,
+  "seconds": 26.5,
+  "tail": ""
+ }
+}

@@ -5,7 +5,7 @@ Mamba (Gu & Dao 2023, arXiv 2312.00752) written from scratch in PyTorch, with th
 | Part | Sections |
 |---|---|
 | Abstract, summary | Abstract, 0 |
-| I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4 |
+| I. Implementation | 1 selective SSM, 2 fast scan, 3 GPU kernel, 4 Mamba-2 reference forms, 5 throughput and generation on the T4, 29 Mamba-2 SSD Triton kernel |
 | II. Verification | 13 |
 | III. Experiments | 14 amendments table, 6 task formats and recipes, 7 Job I (superseded), 9 Job J, 10 Job L, 12 Job M, 19 E5 full run, 20 length evaluation of Job M (exploratory), 21 E5 learning-rate refinement, 11 Job K, 22 E4 diagnostic pilot, 23 C9 test, 24 E1 at 3x the steps (exploratory), 25 kernel tuning, 26 E4 in the Zoology format, 27 MQAR 16-pair pilot (exploratory), 28 MQAR format ablation (exploratory, CPU) |
 | IV. Results by claim | 15 |
@@ -811,6 +811,90 @@ Candidates (at least 5% faster at both shapes, ordered by the geometric mean of 
 
 **Cost.** CPU only: per run 751.4 to 813.8 s; sessions 6,162.7 s (seed 0) and 6,397.5 s (seed 1). CPU-only Kaggle sessions do not draw on the GPU quota (the quota rose by 0.09 h in 5.3 minutes with these two and one GPU session running: one session at 1x).
 
+## 29. Mamba-2 SSD: a Triton kernel, forward and backward (jobs ssd and ssdb, 2026-12-25)
+
+**Status: written 2026-12-25.** Runs 1 to 3 were read by the user. Run 4 (after the B22 fix) was written up before the user read it and merged under the rule of the user's goal for the evening (merge if every GPU test passes). No speed claim beyond the shapes measured.
+
+**What was built.** `mamba/ssd_triton.py` computes the chunked SSD scan of section 4 (scalar decay per head, $B$ and $C$ shared across heads, Euler input
+$\tilde x_t = \Delta_t x_t$) with six Triton kernels and a hand-written backward. It is reached only through a new registry `SSD_SCANS = {"torch": ssd_scan, "kernel": ssd_scan_triton}` in
+`mamba/ssd.py`. No model uses SSD, so nothing in v1.1 changes. Ground truth is `ssd_scan` (section 4), which equals the recurrent and quadratic forms of `ssd_ref.py` in fp64.
+
+**Algorithm.** Time is split into chunks of $Q$ steps. With $S_t$ the within-chunk cumulative log decay and $T_c = S_{Q-1}$ the chunk's whole log decay:
+1. chunk state $Z_c = B^\top \mathrm{diag}(e^{T_c - S})\,\tilde x$;
+2. state passing $H_{c+1} = e^{T_c} H_c + Z_c$ (a sequential loop over chunks, the state held in registers);
+3. output $y = (M \circ C B^\top)\,\tilde x + \mathrm{diag}(e^{S})\, C H_c + D x$, with $M_{ts} = e^{S_t - S_s}$ for $s \le t$.
+
+Every exponent is $\le 0$, so nothing overflows. A ragged last chunk is padded with $\Delta = 0$ and $x = 0$: decay 1, input 0, so the state passes through unchanged.
+
+**Backward.** The inter-chunk adjoint is the forward recurrence run backwards. The decays are shifted by one: $\Lambda_c = R_c + e^{T_c}\Lambda_{c+1}$, where $R_c = C^\top \mathrm{diag}(e^S) G$ is the direct part of the adjoint of $H_c$. Then $\partial Z_c = \Lambda_{c+1}$, $\partial T_c = e^{T_c}\langle H_c, \Lambda_{c+1}\rangle$ and $\partial H_0 = \Lambda_0$.
+
+Inside a chunk, the product $P = M \circ (G \tilde x^\top)$ gives $dC = P B$ and $dB = P^\top C$. $dS$ is the row sums minus the column sums of $P \circ C B^\top$. A reverse cumulative sum takes $dS$ back to $\Delta$ and $A$.
+
+$B$ and $C$ are shared across heads, so their gradients are written as per-head partials and summed in torch. There are no atomics, so runs are bit-identical.
+
+**Tiling (bug B20, found on the first T4 run).** The first version held whole-chunk tiles. At $Q = 128$, or at $n = p = Q = 64$, the operands of `tl.dot` needed 66,560 to 115,712 bytes of shared memory, against the T4's 65,536. Ten tests and the benchmark failed with Triton's OutOfResources error.
+
+Every chunk kernel now works on tiles of at most 32 time steps by 32 columns of $p$:
+- contractions over time loop over 32-step blocks;
+- the output kernel runs one program per (row block, $p$ block) and loops over the column blocks $k \le i$;
+- the backward chunk kernel is split in two: a row kernel ($dC$ and the row sums in $dS$) and a column kernel ($d\tilde x$, $dB$, the column sums in $dS$, and the chunk-state term $q$).
+
+Everything summed over $p$ is linear in $p$, so it is written as per-block partials and summed in torch, which is exact. Before the second GPU run, a CPU mirror of every tiled program (`ssd_spec.tiled_forward` / `tiled_backward`) was checked in fp64 against autograd, at the kernel's tile sizes and at small tiles where many blocks meet in a chunk: 14 tests pass, and 20 of 20 bugs planted in the mirror are caught (`scripts/planted_bugs/plant_ssd_tiles.py`).
+
+**Checked before the GPU.** `mamba/ssd_spec.py` writes every kernel step as plain tensor code with no autograd. In fp64 it equals autograd through `ssd_scan` to 1e-10: all 7 gradients, 16 tests. Bugs planted in a scratch copy of the spec: 25 of 25 caught.
+
+**Tests on the T4.** `tests/test_ssd_kernel.py`, 39 tests (38 need a GPU). The tolerances were committed before the first GPU run and have not changed (B19 changed only how an exactly zero reference is compared, from 0/0 = nan to an exact-zero requirement):
+- fp32 against `ssd_scan` in fp64: $y$ and the final state within 1e-5 at ordinary decay, 1e-4 at fast decay ($\Delta \times 20$, $L = 1000$); every gradient within 1e-4.
+- seven shapes, including $L$ not a multiple of $Q$, $L < Q$, $L = 1$, and padded $p$ and $n$;
+- chunk sizes 16 to 128 agree;
+- fp64 kernel equals fp64 `ssd_scan` to 1e-10, plus `gradcheck` at a tiny shape;
+- bit-identical reruns; gradients only where needed; non-contiguous inputs.
+
+Results on one Kaggle T4 (torch 2.11.0+cu130, CUDA 13.0, Triton 3.6.0; `results/ssd_kernel_t4/`, tables by `scripts/analyze_ssd_kernel.py`):
+
+| run | code | passed | failed | skipped | what failed |
+|---|---|---|---|---|---|
+| 1 | untiled (bcb0de4) | 27 | 11 | 1 | 10 shared-memory errors (B20); 1 test-helper 0/0 (B19) |
+| 2 | tiled (5478d3d) | 37 | 1 | 1 | dA at $L = 1$ without $h_0$: reference exactly 0, kernel 1.25e-10 |
+| 4 | B22 fix (6b1d0bb) | **38** | **0** | 1 | none |
+
+The skipped test checks the CPU error path. **Run 2: 37 of 38 under the pre-set rule.** The one failure is the rule added after run 1 (B19): where the fp64 reference is exactly zero, the kernel must be exactly zero. The failing case is $(b, l, h, p, n, Q) = (1, 1, 1, 1, 1, 16)$ without $h_0$ and with a final-state gradient: $dA$, one element, kernel 1.2479e-10.
+
+**The zero is structural (bug B22).** At $l = 1$ without $h_0$, $A$ does not affect the output or the final state: the only decay factor is $e^{S_0 - S_0} = 1$. Checked in fp64 on the CPU: the outputs for $A$, $0.5A$ and $3A$ are bit-identical, and the reference $dA$ is exactly 0 in 200 of 200 random draws without $h_0$ and in 0 of 200 with $h_0$. So the fp32 kernel should give exactly 0 too. The CPU mirror reproduces the kernel's value exactly. The diagonal term $v = e^{S_t - S_t} (C_t \cdot B_t)\, g_t \tilde x_t$ does not depend on $S$, but it entered $dS$ twice: as $+v$ in the row kernel and as $-v$ in the column kernel. The column kernel also subtracts the chunk-state term $q$, so $-v - q$ was rounded before $+v$ was added back. That left $1.86 \times 10^{-9}$ in $dU_0$, and $dA = \Delta_0 \times 1.86 \times 10^{-9} = 1.2479 \times 10^{-10}$. A note written after run 2 called this "fp32 rounding, not a kernel error". That was wrong: the error was in how the kernel split a term that has no gradient.
+
+**Fix.** The diagonal $t = s$ is masked out of both $dS$ sums before they accumulate. It stays in $dC$, $dB$ and $d\tilde x$, which depend on it. This changes nothing in exact arithmetic. No tolerance and no existing test was changed. A new CPU test requires the fp32 mirror's $dA$ to be exactly 0 in this case (4 shapes, 20 draws each); it fails on the old mirror. **Run 4, with the fix: 38 of 38 GPU tests pass.**
+
+**Planted bugs in the kernel.** One at a time in a scratch copy on the T4 (`scripts/ssd_kernel_mutants.py`), stopping at the first failing test (pytest `-x`). Run 2: 46 caught, none survived. But 6 of them stopped at the failure the unchanged code also has, so only 40 of 46 were caught by tests the unchanged code passes. **Run 4: 49 of 49 caught, by tests the unchanged code passes.** That is the 46 updated for the fix, plus 3 new bugs on the diagonal mask. On the CPU, the mirror's planted bugs: 23 of 23 caught (20 before, plus the same 3 mask bugs).
+
+**Benchmark (run 2; runs 3 and 4 below).** fp32; $b = 2$, $h = 8$, $p = 64$ (so $d = 512$), chunk 64. Each cell is the median of 20 calls after 3 warm-ups, in ms. Columns: `ssd_scan` (PyTorch), the SSD kernel, and the Mamba-1 kernel at equal state size. SSD and Mamba-1 are different layers, so this compares cost at equal state, not equivalent computations.
+
+| pass | $n$ | $L$ | PyTorch SSD | SSD kernel | Mamba-1 kernel | PyTorch / kernel |
+|---|---|---|---|---|---|---|
+| fwd | 16 | 256 | 1.942 | 0.370 | 0.425 | 5.24 |
+| fwd | 16 | 1024 | 2.055 | 0.489 | 1.503 | 4.20 |
+| fwd | 16 | 4096 | 3.404 | 0.949 | 2.834 | 3.59 |
+| fwd | 64 | 256 | 1.930 | 0.713 | 1.183 | 2.71 |
+| fwd | 64 | 1024 | 2.150 | 1.894 | 4.346 | 1.14 |
+| fwd | 64 | 4096 | 3.908 | 6.879 | 8.895 | 0.57 |
+| fwd+bwd | 16 | 256 | 4.466 | 1.583 | 2.538 | 2.82 |
+| fwd+bwd | 16 | 1024 | 4.794 | 3.087 | 8.831 | 1.55 |
+| fwd+bwd | 16 | 4096 | 7.995 | 5.297 | 16.888 | 1.51 |
+| fwd+bwd | 64 | 256 | 4.600 | 2.141 | 4.806 | 2.15 |
+| fwd+bwd | 64 | 1024 | 5.276 | 6.379 | 13.294 | 0.83 |
+| fwd+bwd | 64 | 4096 | 11.664 | 15.901 | 34.588 | 0.73 |
+
+Read plainly (ranges over runs 2, 3 and 4):
+- At $n = 16$ the kernel is faster than the PyTorch chunked form: 3.2 to 5.2 times forward, 1.5 to 3.0 times forward and backward.
+- At $n = 64$ it is faster only at short lengths. Forward: 2.68 to 2.82 times at $L = 256$, 1.12 to 1.14 at 1024, and slower at 4096 (0.56 to 0.57). Forward and backward: 2.13 to 2.23 times at 256, and slower from 1024 (0.78 to 0.83 at 1024, 0.73 to 0.80 at 4096). This is one tiling (32 x 32 blocks, 4 warps), never tuned.
+- It uses less peak memory than the PyTorch form at every shape (in the table files).
+- It is faster than the Mamba-1 kernel at equal state size in every row of runs 2 and 3, and in every row of run 4 but one: forward at $n = 16$, $L = 256$, where the two take the same time (0.421 ms, within 0.1%). That compares different layers, and the Mamba-1 kernel runs the launch setting tuned in Amendment 16.
+
+Run 3 is a repeat with the same kernel code (job ssdb). Run 4 is the full job again after the B22 fix, which changes two sums in the backward. Both are compared with run 2 in `results/ssd_kernel_t4/bench_run2_vs_run3.md` and `bench_run2_vs_run4.md`. Against run 2, 34 of 36 cells of run 3 are within 9%. The largest change of any cell is 30% in run 3 and 29% in run 4, both in the Mamba-1 kernel's forward at $n = 64$, $L = 1024$. One machine; the spread within each run (min, max) is in the table files. The tables are regenerated exactly by `make_all_tables.py`.
+
+**Cost.** Script timers: run 1 197.7 s, run 2 235.9 s, run 3 42.2 s, run 4 246.1 s (tests on GPU 0 and planted bugs on GPU 1 run at the same time, so these are wall-clock). Kaggle charge: runs 1 and 2 about 0.14 h together, from quota readings; run 3 about 0.03 h, an estimate from the session length; run 4 at most 0.09 h, from push to the first reading of COMPLETE. Other sessions of the user's ran at the same time, so runs 3 and 4 could not be read from the quota alone.
+
+**What it does not show.** One GPU model, one Triton version, three benchmark runs on one machine, no tuning of the tiles. fp32 and fp64 only, no fp16 path. $p, n \le 128$. No model is trained with SSD, and nothing about Mamba-2's accuracy follows. Speed is measured at the shapes above only.
+
 # Part IV. Results by claim
 
 ## 15. Results by claim
@@ -974,6 +1058,6 @@ GPU seconds are sums of the scripts' own timers over runs, so two runs in parall
 | a19 (Amendments 19, 21a) | MQAR 16-pair pilot, 3 transformer runs and 1 Mamba run, 90,000 steps, plus a 2,000-step timing run (section 27) | 8,194.3 | 2.28 (cap 8,700 s wall-clock) | 6,181.3 (Kaggle charge: session 6,182.0 s) |
 | total of the rows above | | | **24.3** | **49,976.6 = 13.9 h** (e5p not kept) |
 
-Also run on 2026-12-25, without GPU: jobs abl0 and abl1 (Amendments 20, 21b; section 28), CPU-only Kaggle sessions of 6,162.7 s and 6,397.5 s, not charged to the GPU quota.
+Also on 2026-12-25, not in the totals (their two GPUs ran different work at once, so GPU seconds were not summed): jobs ssd and ssdb, the SSD kernel's four runs (section 29), script wall-clock 197.7 + 235.9 + 42.2 + 246.1 = 721.9 s, Kaggle charge at most about 0.26 h (0.14 h for runs 1 and 2 from quota readings; runs 3 and 4 from session length). Also run on 2026-12-25, without GPU: jobs abl0 and abl1 (Amendments 20, 21b; section 28), CPU-only Kaggle sessions of 6,162.7 s and 6,397.5 s, not charged to the GPU quota.
 
 Not tabulated (times not kept in a table here): the learnability check, Amendment 2 runs and the B14 diagnosis jobs (F, G, H, B14, B14b; the B14 pair had a 0.5 GPU-h budget). 

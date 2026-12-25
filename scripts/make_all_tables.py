@@ -4,7 +4,8 @@
     .venv\\Scripts\\python.exe scripts\\make_all_tables.py --write    (rewrite the committed tables from the raw runs)
 
 Covered (each generator is the script that made the committed file, run on the committed raw runs): e1_e2a_analysis.json, e1_e2a_tables.md, e1_e2a_rerun_analysis.json, e1_e2a_rerun_tables.md,
-e3_optionA_analysis.json, e4_analysis.json, e5_analysis.json, e5_pilot_pick.json, e5_pilot_a12_pick.json, len_eval_analysis.json, len_eval_tables.md, mqar_pilot_a13_analysis.json, mqar_pilot_a13_tables.md, c9_analysis.json, c9_tables.md, e1_long_a15_analysis.json, e1_long_a15_tables.md, e4z_a17_analysis.json, e3_allfixed_analysis.json, costs_analysis.json, e4z_a19_analysis.json, e4z_a19_tables.md, cpu_mqar_ablation_analysis.json, cpu_mqar_ablation_tables.md. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
+e3_optionA_analysis.json, e4_analysis.json, e5_analysis.json, e5_pilot_pick.json, e5_pilot_a12_pick.json, len_eval_analysis.json, len_eval_tables.md, mqar_pilot_a13_analysis.json, mqar_pilot_a13_tables.md, c9_analysis.json, c9_tables.md, e1_long_a15_analysis.json, e1_long_a15_tables.md, e4z_a17_analysis.json, e3_allfixed_analysis.json, costs_analysis.json, e4z_a19_analysis.json, e4z_a19_tables.md, cpu_mqar_ablation_analysis.json, cpu_mqar_ablation_tables.md, and under ssd_kernel_t4/ the SSD kernel's run tables (runs 1, 2, 4) and the two
+benchmark comparisons. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
 not committed (the regenerated value is null). NOT covered: e1_e2a_health.json (its failure flags for Job I need checkpoints that are not committed), the plots, and the raw t4_*.json job outputs
 (they are data, not tables derived from other files).
 """
@@ -57,13 +58,21 @@ def regenerate(out_dir, results=RESULTS):
     run(s / "analyze_mqar_ablation.py", results / "cpu_mqar_ablation_runs", out / "cpu_mqar_ablation")
     (out / "cpu_mqar_ablation.json").replace(out / "cpu_mqar_ablation_analysis.json")
     (out / "cpu_mqar_ablation.md").replace(out / "cpu_mqar_ablation_tables.md")
+    t, o = results / "ssd_kernel_t4", out / "ssd_kernel_t4"                 # the SSD kernel's T4 runs (REPORT section 29)
+    o.mkdir(exist_ok=True)
+    for r in ("1", "2", "4"):
+        run(s / "analyze_ssd_kernel.py", t / f"run{r}" / "job_ssd.json", t / f"run{r}" / "bench_ssd.json", o / f"ssd_kernel_run{r}")
+    for b in ("run3_bench", "run4"):
+        run(s / "compare_bench_ssd.py", t / "run2" / "bench_ssd.json", t / b / "bench_ssd.json", o / f"bench_run2_vs_{b.split('_')[0]}.md")
     run(s / "analyze_len.py", results / "t4_job_len.json", out / "len_eval")
     (out / "len_eval.json").replace(out / "len_eval_analysis.json")
     (out / "len_eval.md").replace(out / "len_eval_tables.md")
     return NAMES
 
 
-NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md", "e4z_a17_analysis.json", "e3_allfixed_analysis.json", "costs_analysis.json", "e4z_a19_analysis.json", "e4z_a19_tables.md", "cpu_mqar_ablation_analysis.json", "cpu_mqar_ablation_tables.md"]
+NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md", "e4z_a17_analysis.json", "e3_allfixed_analysis.json", "costs_analysis.json", "e4z_a19_analysis.json", "e4z_a19_tables.md", "cpu_mqar_ablation_analysis.json", "cpu_mqar_ablation_tables.md",
+         "ssd_kernel_t4/ssd_kernel_run1.json", "ssd_kernel_t4/ssd_kernel_run1.md", "ssd_kernel_t4/ssd_kernel_run2.json", "ssd_kernel_t4/ssd_kernel_run2.md",
+         "ssd_kernel_t4/ssd_kernel_run4.json", "ssd_kernel_t4/ssd_kernel_run4.md", "ssd_kernel_t4/bench_run2_vs_run3.md", "ssd_kernel_t4/bench_run2_vs_run4.md"]
 
 
 def _mask(x):

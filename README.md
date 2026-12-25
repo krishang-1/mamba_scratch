@@ -28,7 +28,7 @@ Criteria were fixed in EXPERIMENTS.md before the runs; every change is a dated a
 | C8 Per-token cost | measured once | d=256, 4 layers (REPORT.md section 5) |
 | C9 Selective delta helps length generalisation (pre-registered) | **for**, one task | +0.474 +- 0.414 at L=4096, fresh seeds 3 to 7; lower end +0.060 |
 
-What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed; a reading of C6.
+What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed beyond one T4 at the benchmark's shapes; a reading of C6.
 
 ## Status
 
@@ -50,6 +50,7 @@ What is not shown: anything at scale, on other GPUs or Triton versions, or with 
 | 4j | MQAR at 16 pairs, transformer at 3 learning rates and 3x the steps, then one Mamba run (Amendment 19, section 27; job a19, seed 0; exploratory pilot, not a test of C6) | all 4 runs healthy; transformer learns 16 pairs at 3e-3 only (sequence accuracy 1.000); Mamba at 3e-3: 0.985 |
 | 4k | Which MQAR format difference matters: the three crossed, transformer only, 2 seeds, CPU, 4 pairs (Amendment 20, section 28; exploratory) | power-law query positions sufficient and necessary in both seeds (without them at most 0.565 token accuracy); the other two differences neither |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
+| 5b | Mamba-2 / SSD Triton kernel, forward and backward, tiled for the T4 (REPORT.md section 29; jobs ssd and ssdb) | on one T4: 38 of 38 GPU tests pass after bug B22 (37 of 38 before it, under the rule set before that run); 49 of 49 planted bugs caught; faster than the PyTorch chunked form at d_state 16, slower at d_state 64 for long sequences; no model trained with it |
 
 Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 20: REPORT.md sections 21 to 28 (the amendments table is REPORT.md section 14).
 
@@ -106,6 +107,9 @@ mamba/
   ssm_lanes.py  per-lane CPU specification of the GPU kernel
   ssm_triton.py Triton kernel (backend "kernel"; needs a CUDA GPU)
   ssd_ref.py    Mamba-2 state-space duality, three reference forms
+  ssd.py        chunked SSD scan (the SSD kernel's ground truth) and the SSD backend registry
+  ssd_spec.py   CPU specification of the SSD kernels, hand-written backward
+  ssd_triton.py SSD Triton kernel (needs a CUDA GPU)
   baseline.py   transformer baseline (RMSNorm, RoPE, SwiGLU, KV cache)
   data.py       synthetic tasks, text and BPE data
   train.py eval.py   training loop (fp16 AMP, resumable) and evaluation
