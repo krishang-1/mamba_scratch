@@ -9,6 +9,7 @@ PART "full" (default):
      meaningful only if GPU 0's run of the unchanged code passed; the record says whether it did.
   3. the benchmark (scripts/bench_ssd.py) on GPU 0, after the planted bugs, with nothing else running.
 PART "rerun": only the tests named in SELECT (pytest node ids), on GPU 0; nothing else. build_job.py prepends PART and SELECT.
+PART "bench": only the benchmark, on GPU 0, nothing else running (a repeat of the benchmark; job ssdb).
 
 Results in /kaggle/working: job_ssd.json (everything but the benchmark rows), bench_ssd.json, job_ssd.log.
 """
@@ -123,6 +124,9 @@ def main():
         R["tests"] = tests(SELECT, 0, "rerun")
         save()
         return
+    if PART == "bench":
+        bench()
+        return
     q = queue.Queue()
     for item in enumerate(MUTANTS):
         q.put(item)
@@ -139,6 +143,10 @@ def main():
                            "not_run": sum(r.startswith("not run") for r in res), "bad_pattern": res.count("bad pattern")}
     log("mutants", R["mutant_summary"])
     save()
+    bench()
+
+
+def bench():
     t = time.time()
     r = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "bench_ssd.py"), os.path.join(WORK, "bench_ssd.json")], cwd=REPO, env=env(0),
                        capture_output=True, text=True)

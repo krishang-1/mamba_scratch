@@ -83,3 +83,15 @@ def test_bug_stopped_at_the_unchanged_codes_failure_is_undetermined():
     r = a.analyze(job([case("t1"), case("t2", "failure", "AssertionError: A: inf\nassert inf < 0.0001")], muts, baseline=False), None)
     assert r["mutants"]["undetermined"] == ["a"] and r["mutants"]["caught_by_passing_tests"] == 1
     assert a.analyze(job([case("t1")], muts), None)["mutants"]["undetermined"] == []      # nothing failed: nothing undetermined
+
+
+def test_compare_two_benchmark_runs(tmp_path):
+    import compare_bench_ssd as c
+    a = bench([row("ssd_torch", "fwd", 16, 256, 2.0), row("ssd_kernel", "fwd", 16, 256, 0.5), row("ssd_kernel", "fwd+bwd", 16, 256, 1.0, oom=True)])
+    b = bench([row("ssd_torch", "fwd", 16, 256, 3.0), row("ssd_kernel", "fwd", 16, 256, 0.5)])
+    rows, speed = c.compare(a, b)
+    assert [(r["backend"], r["ratio_b_over_a"]) for r in rows] == [("ssd_kernel", 1.0), ("ssd_torch", 1.5)]
+    assert speed == {("fwd", 16, 256): (4.0, 6.0)}
+    (tmp_path / "a.json").write_text(json.dumps(a)); (tmp_path / "b.json").write_text(json.dumps(b))
+    c.main(str(tmp_path / "a.json"), str(tmp_path / "b.json"), str(tmp_path / "o.md"))
+    assert "| fwd | 16 | 256 | 4.00 | 6.00 |" in (tmp_path / "o.md").read_text()
