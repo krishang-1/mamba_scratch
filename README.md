@@ -99,11 +99,11 @@ The no-delta observation was then pre-registered as **C9 (Amendment 14): default
 
 ## Future work (none of it run; as of 2026-12-25)
 
-- **C6 at 16 pairs with enough seeds to estimate how often each model learns:** Amendment 22's 3 seeds were dominated by the seed (REPORT section 30). C6 at 64 pairs: not run, the budget rule stopped it.
+- **C6 at 16 pairs with enough seeds to estimate how often each model learns:** Amendment 22's 3 seeds were dominated by the seed (REPORT section 30); Amendment 23 (11 seeds per model, pushed before its runs) is running, no results yet. C6 at 64 pairs: not run; a 90,000-step run there would take about 2,900 s (Mamba) and 2,800 s (transformer) on one T4 (an estimate from a 200-step timing, EXPERIMENTS.md Amendment 23).
 - **Why power-law query positions make the Zoology format learnable** (Amendment 20, CPU, transformer, 4 pairs). Whether the same holds for Mamba, and at 16 pairs.
 - **C3 to C5** need a task below the ceiling: every variant reached 1.000 on induction heads.
 - **Length extrapolation (C1):** why Mamba extrapolates less than the paper reports is untested beyond step count (Amendment 15).
-- **SSD kernel:** tile sizes never tuned (a sweep was drafted, not adopted or run); other GPUs and Triton versions; use in a model.
+- **SSD kernel:** a tile sweep ran under Amendment 24 (results not yet in this README); other GPUs and Triton versions; use in a model.
 - **Kernel launch setting:** tuned for the scan alone at two shapes on one T4; its effect on a training step is not measured.
 - Larger models and the papers' step counts.
 
