@@ -1,4 +1,4 @@
-# SSD benchmark, two runs: A = results/ssd_kernel_t4/run2/bench_ssd.json, B = results/ssd_kernel_t4/run3_bench/bench_ssd.json (median ms)
+# SSD benchmark, two runs: A = run2, B = run3_bench (median ms)
 
 | pass | n | L | backend | A | B | B / A |
 |---|---|---|---|---|---|---|

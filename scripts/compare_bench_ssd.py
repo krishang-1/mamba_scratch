@@ -24,7 +24,7 @@ def compare(a, b):
 
 def main(pa, pb, out):
     rows, speed = compare(json.loads(pathlib.Path(pa).read_text()), json.loads(pathlib.Path(pb).read_text()))
-    lines = [f"# SSD benchmark, two runs: A = {pa}, B = {pb} (median ms)", "", "| pass | n | L | backend | A | B | B / A |", "|---|---|---|---|---|---|---|"]
+    lines = [f"# SSD benchmark, two runs: A = {pathlib.Path(pa).parent.name}, B = {pathlib.Path(pb).parent.name} (median ms)", "", "| pass | n | L | backend | A | B | B / A |", "|---|---|---|---|---|---|---|"]
     lines += [f"| {r['pass']} | {r['n']} | {r['l']} | {r['backend']} | {r['a_ms']:.3f} | {r['b_ms']:.3f} | {r['ratio_b_over_a']:.3f} |" for r in rows]
     lines += ["", f"Largest |B / A - 1|: {max(abs(r['ratio_b_over_a'] - 1) for r in rows):.3f}", "",
               "## Kernel speed-up over ssd_torch (ssd_torch ms / kernel ms)", "", "| pass | n | L | run A | run B |", "|---|---|---|---|---|"]
