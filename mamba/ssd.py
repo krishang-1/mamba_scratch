@@ -19,6 +19,7 @@ import torch.nn.functional as F
 from torch import Tensor
 
 from .ssd_ref import _prep, _segment_mask
+from .ssd_triton import ssd_scan_triton
 
 
 def ssd_scan(x: Tensor, dt: Tensor, A: Tensor, B: Tensor, C: Tensor, D: Tensor, h0: Tensor | None = None, chunk: int = 64) -> tuple[Tensor, Tensor]:
@@ -46,3 +47,8 @@ def ssd_scan(x: Tensor, dt: Tensor, A: Tensor, B: Tensor, C: Tensor, D: Tensor, 
     y = y + torch.einsum("bhct,bctn,bchnp->bcthp", torch.exp(S), Cc, H[:, :-1])                          # 4. carried state
     y = y.reshape(b, nc * q, h, p)[:, :l] + D[None, None, :, None] * x[:, :l]
     return y.to(out_dtype), H[:, -1]
+
+
+# SCANS-style registry for the SSD layer, separate from mamba.ssm.SCANS (no model uses SSD): "torch" is ssd_scan above, "kernel" the Triton
+# kernels of mamba/ssd_triton.py (CUDA only), which must agree with it.
+SSD_SCANS = {"torch": ssd_scan, "kernel": ssd_scan_triton}
