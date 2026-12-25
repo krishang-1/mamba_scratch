@@ -127,3 +127,141 @@ def backward(gy, gH, x, dt, A, B, C, D, saved, chunk=64):
     dB = dB.sum(3).reshape(b, -1, B.shape[-1])[:, :l]
     dC = dC.sum(3).reshape(b, -1, C.shape[-1])[:, :l]
     return dx, ddt, dA, dB, dC, dD, Lam[:, 0]
+
+
+# ---- the tiled kernels (B20): the same steps in blocks of bq time steps and bp columns of p, one function per Triton program ----------------
+# Each function below computes what one program of mamba/ssd_triton.py computes, with the same loops and the same partial sums, so that the
+# index algebra of the tiled kernels is checked on the CPU (tests/test_ssd_spec.py) before a GPU run. Q = chunk exactly (padding to nc Q), as
+# in the kernels. Slow: loops in Python, for test sizes only.
+
+def _tile_inputs(x, dt, A, B, C, chunk):
+    b, l, h, p = x.shape
+    nc = -(-l // chunk)
+    pad = nc * chunk - l
+    x, dt, B, C = F.pad(x, (0, 0, 0, 0, 0, pad)), F.pad(dt, (0, 0, 0, pad)), F.pad(B, (0, 0, 0, pad)), F.pad(C, (0, 0, 0, pad))
+    S = (dt * A).reshape(b, nc, chunk, h).cumsum(2).permute(0, 3, 1, 2)                   # (b, h, nc, Q), as the kernel's S
+    return x, dt, B, C, S, nc
+
+
+def _decay(Si, Sk, i0, k0):
+    """M[t, s] = exp(S_t - S_s) for chunk-local s <= t, else 0, between the row block starting at i0 and the column block starting at k0."""
+    t = torch.arange(len(Si)) + i0
+    s = torch.arange(len(Sk)) + k0
+    return torch.exp(torch.where(t[:, None] >= s[None, :], Si[:, None] - Sk[None, :], torch.tensor(float("-inf"), dtype=Si.dtype)))
+
+
+def tiled_forward(x, dt, A, B, C, D, h0=None, chunk=64, bq=32, bp=32):
+    """F1 per (b h, c, p block), F2 as before, F3 per (b h, c, row block, p block). Returns y, final state, H_in (b, nc+1, h, n, p)."""
+    b, l, h, p = x.shape
+    n = B.shape[-1]
+    bq = min(bq, chunk)
+    x, dt, B, C, S, nc = _tile_inputs(x, dt, A, B, C, chunk)
+    NI, NJ = chunk // bq, -(-p // bp)
+    Z = x.new_zeros(b, nc, h, n, p)
+    for pb in range(b):
+        for hh in range(h):
+            for c in range(nc):
+                T = S[pb, hh, c, -1]
+                for j in range(NJ):
+                    pj = slice(j * bp, min((j + 1) * bp, p))
+                    for i in range(NI):                                                  # F1: loop over row blocks
+                        r = slice(c * chunk + i * bq, c * chunk + (i + 1) * bq)
+                        Si = S[pb, hh, c, i * bq:(i + 1) * bq]
+                        Z[pb, c, hh, :, pj] += B[pb, r].T @ ((torch.exp(T - Si) * dt[pb, r, hh])[:, None] * x[pb, r, hh, pj])
+    H0 = x.new_zeros(b, h, n, p) if h0 is None else h0
+    Hin = state_pass(Z, S[..., -1], H0)                                                  # F2
+    y = torch.empty_like(x)
+    for pb in range(b):
+        for hh in range(h):
+            for c in range(nc):
+                for i in range(NI):
+                    ri = slice(c * chunk + i * bq, c * chunk + (i + 1) * bq)
+                    Si, Ci = S[pb, hh, c, i * bq:(i + 1) * bq], C[pb, ri]
+                    for j in range(NJ):
+                        pj = slice(j * bp, min((j + 1) * bp, p))
+                        acc = x.new_zeros(bq, pj.stop - pj.start)
+                        for k in range(i + 1):                                           # F3: s blocks up to and including the row block
+                            rk = slice(c * chunk + k * bq, c * chunk + (k + 1) * bq)
+                            Lm = _decay(Si, S[pb, hh, c, k * bq:(k + 1) * bq], i * bq, k * bq) * (Ci @ B[pb, rk].T)
+                            acc += Lm @ (dt[pb, rk, hh][:, None] * x[pb, rk, hh, pj])
+                        y[pb, ri, hh, pj] = acc + torch.exp(Si)[:, None] * (Ci @ Hin[pb, c, hh][:, pj]) + D[hh] * x[pb, ri, hh, pj]
+    return y[:, :l], Hin[:, -1], Hin
+
+
+def tiled_backward(gy, gH, x, dt, A, B, C, D, Hin, chunk=64, bq=32, bp=32):
+    """B1 per (b h, c, p block); B2 as before; B3r per (b h, c, row block, p block): dC and the row part of dS; B3c per (b h, c, column block,
+    p block): dxt, dB, the column part of dS and q. Per-p-block partials (dC, dB, dS, q) are summed afterwards, as the torch code after the
+    kernels does. Returns (dx, ddt, dA, dB, dC, dD, dh0)."""
+    b, l, h, p = x.shape
+    n = B.shape[-1]
+    bq = min(bq, chunk)
+    x, dt, B, C, S, nc = _tile_inputs(x, dt, A, B, C, chunk)
+    G = F.pad(gy, (0, 0, 0, 0, 0, nc * chunk - l))
+    NI, NJ = chunk // bq, -(-p // bp)
+    R = x.new_zeros(b, nc, h, n, p)
+    for pb in range(b):
+        for hh in range(h):
+            for c in range(nc):
+                for j in range(NJ):
+                    pj = slice(j * bp, min((j + 1) * bp, p))
+                    for i in range(NI):                                                  # B1
+                        r = slice(c * chunk + i * bq, c * chunk + (i + 1) * bq)
+                        R[pb, c, hh, :, pj] += (torch.exp(S[pb, hh, c, i * bq:(i + 1) * bq])[:, None] * C[pb, r]).T @ G[pb, r, hh, pj]
+    gH = torch.zeros_like(Hin[:, -1]) if gH is None else gH
+    Lam, dT = adjoint_pass(R, S[..., -1], Hin, gH)                                       # B2
+    gZ = Lam[:, 1:]
+    dxt = torch.zeros_like(x)
+    dCp, dBp = x.new_zeros(b, nc * chunk, h, NJ, n), x.new_zeros(b, nc * chunk, h, NJ, n)
+    dSr, dSc, qp = x.new_zeros(b, h, nc, NJ, chunk), x.new_zeros(b, h, nc, NJ, chunk), x.new_zeros(b, h, nc, NJ, chunk)
+    for pb in range(b):
+        for hh in range(h):
+            for c in range(nc):
+                Sc = S[pb, hh, c]
+                for j in range(NJ):
+                    pj = slice(j * bp, min((j + 1) * bp, p))
+                    Hc, gz = Hin[pb, c, hh][:, pj], gZ[pb, c, hh][:, pj]
+                    for i in range(NI):                                                  # B3r: rows t in block i
+                        ri = slice(c * chunk + i * bq, c * chunk + (i + 1) * bq)
+                        Si, Ci, Gi = Sc[i * bq:(i + 1) * bq], C[pb, ri], G[pb, ri, hh, pj]
+                        dC, dS = x.new_zeros(bq, n), x.new_zeros(bq)
+                        for k in range(i + 1):
+                            rk = slice(c * chunk + k * bq, c * chunk + (k + 1) * bq)
+                            Bk, xtk = B[pb, rk], dt[pb, rk, hh][:, None] * x[pb, rk, hh, pj]
+                            M = _decay(Si, Sc[k * bq:(k + 1) * bq], i * bq, k * bq)
+                            Pm = M * (Gi @ xtk.T)
+                            dC += Pm @ Bk
+                            dS += (Pm * (Ci @ Bk.T)).sum(1)
+                        GH = Gi @ Hc.T
+                        dC += torch.exp(Si)[:, None] * GH
+                        dS += torch.exp(Si) * (GH * Ci).sum(1)
+                        dCp[pb, ri, hh, j] = dC
+                        dSr[pb, hh, c, j, i * bq:(i + 1) * bq] = dS
+                    for k in range(NI):                                                  # B3c: columns s in block k
+                        rk = slice(c * chunk + k * bq, c * chunk + (k + 1) * bq)
+                        Sk, Bk = Sc[k * bq:(k + 1) * bq], B[pb, rk]
+                        xtk = dt[pb, rk, hh][:, None] * x[pb, rk, hh, pj]
+                        w = torch.exp(Sc[-1] - Sk)
+                        dx_, dB, dS = x.new_zeros(bq, pj.stop - pj.start), x.new_zeros(bq, n), x.new_zeros(bq)
+                        for i in range(k, NI):
+                            ri = slice(c * chunk + i * bq, c * chunk + (i + 1) * bq)
+                            Ci, Gi = C[pb, ri], G[pb, ri, hh, pj]
+                            M = _decay(Sc[i * bq:(i + 1) * bq], Sk, i * bq, k * bq)
+                            CB = Ci @ Bk.T
+                            dx_ += (M * CB).T @ Gi
+                            Pm = M * (Gi @ xtk.T)
+                            dB += Pm.T @ Ci
+                            dS -= (Pm * CB).sum(0)
+                        BgZ = Bk @ gz
+                        dx_ += w[:, None] * BgZ
+                        dB += w[:, None] * (xtk @ gz.T)
+                        q = w * (BgZ * xtk).sum(1)
+                        dxt[pb, rk, hh, pj] = dx_
+                        dBp[pb, rk, hh, j] = dB
+                        dSc[pb, hh, c, j, k * bq:(k + 1) * bq] = dS - q
+                        qp[pb, hh, c, j, k * bq:(k + 1) * bq] = q
+    dS = dSr.sum(3) + dSc.sum(3)                                                         # torch after the kernels
+    dS[..., -1] += dT + qp.sum((3, 4))
+    dU = dS.flip(-1).cumsum(-1).flip(-1).permute(0, 2, 3, 1).reshape(b, nc * chunk, h)
+    dx = dt[..., None] * dxt + D[:, None] * G
+    ddt = A * dU + (x * dxt).sum(-1)
+    return (dx[:, :l], ddt[:, :l], (dt * dU).sum((0, 1)), dBp.sum((2, 3))[:, :l], dCp.sum((2, 3))[:, :l], (G * x).sum((0, 1, 3)), Lam[:, 0])

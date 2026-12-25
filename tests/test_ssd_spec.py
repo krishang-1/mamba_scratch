@@ -58,3 +58,29 @@ def test_state_pass_and_adjoint_are_the_recurrence_and_its_transpose():
     lhs = (Lam[:, 0] * H0).sum() + (Lam[:, 1:] * Z).sum()
     rhs = (gH * Hin[:, -1]).sum() + (R * Hin[:, :-1]).sum()
     assert abs(lhs - rhs) < 1e-12 * abs(rhs)
+
+
+# The tiled kernels (B20): the CPU mirror of every program, against autograd through ssd_scan, fp64. (b, l, h, p, n, chunk, bq, bp): the kernel's
+# own tile sizes (bq 32, bp 32) at shapes where Q and p span several blocks, and small tiles so many blocks meet in one chunk.
+TILED = [(2, 100, 3, 8, 5, 32, 32, 32), (2, 257, 2, 64, 16, 64, 32, 32), (1, 300, 2, 40, 16, 128, 32, 32), (1, 1, 1, 1, 1, 16, 16, 32),
+         (2, 37, 2, 4, 3, 64, 32, 32), (2, 70, 2, 7, 3, 32, 8, 3), (1, 45, 3, 5, 4, 16, 4, 2)]
+
+
+@pytest.mark.parametrize("shape", TILED)
+@pytest.mark.parametrize("with_h0,final_grad", [(True, True), (False, False)])
+def test_tiled_kernels_equal_autograd(shape, with_h0, final_grad):
+    b, l, h, p, n, chunk, bq, bp = shape
+    base = inputs(b, l, h, p, n)
+    h0 = torch.randn(b, h, n, p, dtype=F64) if with_h0 else torch.zeros(b, h, n, p, dtype=F64)
+    gy = torch.randn(b, l, h, p, dtype=F64)
+    gH = torch.randn(b, h, n, p, dtype=F64) if final_grad else torch.zeros(b, h, n, p, dtype=F64)
+    y0, H0, g0 = autograd_grads(base, h0, gy, gH, chunk)
+    y, H, Hin = ssd_spec.tiled_forward(*base, h0 if with_h0 else None, chunk=chunk, bq=bq, bp=bp)
+    assert rel(y, y0) < 1e-12 and rel(H, H0) < 1e-12
+    g = ssd_spec.tiled_backward(gy, gH if final_grad else None, *base, Hin, chunk=chunk, bq=bq, bp=bp)
+    for name, a, r in zip(NAMES, g, g0):
+        assert a.shape == r.shape, name
+        if r.abs().max() == 0:                                         # an exactly zero gradient (B19): require exactly zero
+            assert (a == 0).all(), name
+        else:
+            assert rel(a, r) < 1e-10, f"{name}: {rel(a, r):.2e}"

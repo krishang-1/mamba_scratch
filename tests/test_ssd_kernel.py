@@ -25,6 +25,14 @@ SHAPES = [(2, 64, 2, 16, 16, 16), (2, 100, 3, 8, 5, 32), (1, 1, 1, 1, 1, 16), (2
           (1, 300, 2, 32, 16, 128), (2, 129, 3, 24, 48, 16)]
 
 
+def err(a, r):
+    """Relative norm error of a gradient. Where the fp64 reference is exactly zero everywhere (bug B19: dA at l = 1 without h0, both 0, and 0/0 was
+    nan), the kernel's gradient must be exactly zero too: the error is then 0, otherwise inf. No tolerance changes."""
+    if r.abs().max() == 0:
+        return 0.0 if (a == 0).all() else float("inf")
+    return rel(a, r)
+
+
 def make(b, l, h, p, n, dt_scale=1.0, seed=0):
     torch.manual_seed(seed)
     x, dt, A, B, C, D = inputs(b, l, h, p, n)
@@ -60,7 +68,7 @@ def compare(shape, with_h0, final_grad, dt_scale=1.0, tol_y=TOL_Y):
             assert a is None, name
             continue
         assert a.dtype == F32 and torch.isfinite(a).all(), name
-        assert rel(a.double(), r) < TOL_G, f"{name}: {rel(a.double(), r):.2e}"
+        assert err(a.double(), r) < TOL_G, f"{name}: {err(a.double(), r):.2e}"
 
 
 def test_registered_and_clear_error_without_a_gpu():
@@ -98,7 +106,7 @@ def test_chunk_size_does_not_change_results():
     for y, H, g in res[1:]:
         assert rel(y, y0) < TOL_Y and rel(H, H0) < TOL_Y
         for name, a, r in zip(NAMES, g, g0):
-            assert rel(a, r) < TOL_G, name
+            assert err(a, r) < TOL_G, name
 
 
 @pytest.mark.gpu
@@ -112,7 +120,7 @@ def test_fp64_kernel_equals_fp64_ssd_scan(shape):
     y1, H1, g1 = run(ssd_scan_triton, base, h0, gy, gH, F64, chunk=chunk)
     assert y1.dtype == F64 and rel(y1, y0) < TOL_64 and rel(H1, H0) < TOL_64
     for name, a, r in zip(NAMES, g1, g0):
-        assert rel(a, r) < TOL_64, f"{name}: {rel(a, r):.2e}"
+        assert err(a, r) < TOL_64, f"{name}: {err(a, r):.2e}"
 
 
 @pytest.mark.gpu
