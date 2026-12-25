@@ -47,7 +47,8 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "abl4": ("job_abl.py", "mamba-scratch-job-abl4", 12 * 3600),  # Amendment 25: seed 4, CPU only
         "abl5": ("job_abl.py", "mamba-scratch-job-abl5", 12 * 3600),  # Amendment 25: seed 5, CPU only
         "abl6": ("job_abl.py", "mamba-scratch-job-abl6", 12 * 3600),  # Amendment 25: seed 6, CPU only
-        "abl7": ("job_abl.py", "mamba-scratch-job-abl7", 12 * 3600)}  # Amendment 25: seed 7, CPU only
+        "abl7": ("job_abl.py", "mamba-scratch-job-abl7", 12 * 3600),  # Amendment 25: seed 7, CPU only
+        "ssdt": ("job_ssdt.py", "mamba-scratch-job-ssdt", 2520)}       # Amendment 24: SSD tile sweep, cap 0.7 GPU-h
 CPU_ONLY = {"abl0", "abl1", "suite"} | {f"abl{k}" for k in range(2, 8)}
 INTERNET = {"suite"}                                                 # the suite job clones the public repository                                         # pushed without --accelerator; enable_gpu false
 
