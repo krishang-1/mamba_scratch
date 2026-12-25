@@ -1,0 +1,10 @@
+commit 23000cb99b67eb729dd93698c77163ae036be639 dirty False
+['/usr/bin/python3', '/kaggle/working/repo/scripts/run_a22.py', '/kaggle/working/e4z_a22_runs', '/kaggle/working/a22_record.json', '--cap-s', '8999.976843118668']
+e4z_mamba_p16_lr0.003_s1 0 2209.0 s
+e4z_transformer_p16_lr0.003_s1 0 1963.8 s
+e4z_mamba_p16_lr0.003_s2 0 2187.9 s
+e4z_transformer_p16_lr0.003_s2 0 1934.5 s
+e4z_mamba_p16_lr0.003_s3 0 2182.8 s
+e4z_transformer_p16_lr0.003_s3 0 1915.6 s
+DONE wall_s 6588.0 runs 6 not run [{'pairs': 64, 'seed': None, 'reason': 'budget rule (probe)', 'projected_s': 9969.3}, {'pairs': 64, 'seed': 1, 'reason': 'budget rule (an earlier step was not run)'}, {'pairs': 64, 'seed': 2, 'reason': 'budget rule (an earlier step was not run)'}, {'pairs': 64, 'seed': 3, 'reason': 'budget rule (an earlier step was not run)'}]
+returncode 0 session_seconds 6588.6
