@@ -1,0 +1,31 @@
+{
+ "commit": "21310b61c7aa1d9828abde0eebff260fc9e47638",
+ "dirty": false,
+ "part": "bench",
+ "select": [],
+ "mutants": [],
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "triton": "3.6.0",
+  "gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "capability": [
+   7,
+   5
+  ],
+  "nvidia_smi": "name, memory.total [MiB], driver_version\nTesla T4, 15360 MiB, 580.178.04\nTesla T4, 15360 MiB, 580.178.04",
+  "nproc": 4,
+  "mem": "total        used        free      shared  buff/cache   available\nMem:           32098        1393       25742           1        5420       30705",
+  "disk": "/dev/loop2       20G  1.5M   20G   1% /kaggle/working"
+ },
+ "session_seconds": 42.2,
+ "bench": {
+  "returncode": 0,
+  "seconds": 33.5,
+  "tail": ""
+ }
+}
