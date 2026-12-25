@@ -17,7 +17,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import run_health as rh
 from stats import mean_ci, paired_diff_ci, verdict
 
-PAIRS = (4, 8, 16, 32)
+PAIRS = (4, 8, 16, 32, 64)                 # 64: Amendment 22
 
 
 def load(root, exp="e4"):

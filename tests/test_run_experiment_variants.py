@@ -77,3 +77,13 @@ def test_e4z_is_e4_in_the_zoology_format_with_pairs_4_and_16_only(tmp_path):
     c = json.loads((tmp_path / "e4z_mamba_p16_lr0.001_s0" / "config.json").read_text())
     s = json.loads((tmp_path / "e4z_mamba_p16_lr0.001_s0" / "summary.json").read_text())
     assert c["model"]["vocab_size"] == 65 and s["pairs"] == 16 and s["exp"] == "e4z" and s["eval_sequences"] == 1024
+
+
+def test_e4z_at_64_pairs_uses_64_keys_and_values(tmp_path):
+    """Amendment 22a: 64 pairs need 64 distinct keys, so 64 keys and 64 values (vocabulary 129) at 64 pairs only; 4 and 16 pairs keep 32 and 32."""
+    assert run(tmp_path / "x", "e4z", "--model", "transformer", "--pairs", "32").returncode != 0
+    r = run(tmp_path, "e4z", "--model", "transformer", "--pairs", "64", "--lr", "3e-3")
+    assert r.returncode == 0, r.stderr[-500:]
+    d = tmp_path / "e4z_transformer_p64_lr0.003_s0"
+    c, s = json.loads((d / "config.json").read_text()), json.loads((d / "summary.json").read_text())
+    assert c["model"]["vocab_size"] == 129 and s["pairs"] == 64 and s["lr"] == 3e-3

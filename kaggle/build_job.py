@@ -35,6 +35,7 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "s": ("job_e3.py", "mamba-scratch-job-s", 3600),
         "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600),
         "a19": ("job_a19.py", "mamba-scratch-job-a19", 9000),         # Amendment 21a: the driver's cap is 8,700 s of wall-clock
+        "a22": ("job_a22.py", "mamba-scratch-job-a22", 9300),         # Amendment 22d: the driver's cap is 9,000 s of wall-clock
         "abl0": ("job_abl.py", "mamba-scratch-job-abl0", 12 * 3600),  # Amendment 21b, CPU only
         "abl1": ("job_abl.py", "mamba-scratch-job-abl1", 12 * 3600),
         "ssd": ("job_ssd.py", "mamba-scratch-job-ssd", 5400),          # SSD kernel tests, planted bugs, benchmark; the user's 1.5 GPU-h (2026-12-25)
