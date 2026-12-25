@@ -1,0 +1,14 @@
+{
+ "cell": "qall_echo1_uni",
+ "all_queried": true,
+ "echo_value": true,
+ "power_law": false,
+ "seed": 1,
+ "steps": 3000,
+ "token_acc": 0.564697265625,
+ "seq_acc": 0.06640625,
+ "loss": 0.7851688414812088,
+ "seconds": 794.8,
+ "params": 68992,
+ "threads": 4
+}
