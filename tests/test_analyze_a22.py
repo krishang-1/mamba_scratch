@@ -17,7 +17,8 @@ def make(tmp_path, cells, failed=(), not_run=()):
         n = f"e4z_{m}_p{p}_lr0.003_s{s}"
         (root / n).mkdir()
         (root / n / "summary.json").write_text(json.dumps({"token_acc": (1 + acc) / 2, "seq_acc": acc}))
-        (root / n / "metrics.jsonl").write_text(json.dumps({"step": 100, "loss": 1.0, "grad_norm": 1.0, "loss_scale": 4096.0}) + "\n")
+        evals = [{"step": k * 2500, "eval_seq_acc": acc * (k >= 3) * (0.6 if k == 3 else 1.0)} for k in (1, 2, 3, 4)]   # leaves the plateau at 7,500 (0.6 x acc), full at 10,000
+        (root / n / "metrics.jsonl").write_text("\n".join(json.dumps(e) for e in [{"step": 100, "loss": 1.0, "grad_norm": 1.0, "loss_scale": 4096.0}] + evals) + "\n")
         rec["runs"].append({"run": n, "health": {"failed": n in failed, "min_loss_scale": 4096.0}})
     (root / "probe").mkdir()                                           # the probe's folder is not a run
     (tmp_path / "rec.json").write_text(json.dumps(rec))
@@ -55,3 +56,12 @@ def test_both_pair_counts_and_the_paired_difference_line(tmp_path):
     d = res["by_pairs"]["16"]["paired_seq_acc"]
     assert abs(d["mean"] - (0.99 + 0.98 + 0.97 - 0.5 - 0.6 - 0.55) / 3) < 1e-12
     assert f"Paired sequence accuracy difference, Mamba minus transformer: {d['mean']:+.3f} +- {d['half_width_95']:.3f} (95% t, n = 3)" in md
+
+
+def test_first_eval_steps_at_0p5_and_0p9(tmp_path):
+    res, md = make(tmp_path, grid((0.99, 0.0, 0.8), (0.0, 1.0, 0.0)))
+    f = res["first_steps"]
+    assert f["e4z_mamba_p16_lr0.003_s1"] == {"0.5": 7500, "0.9": 10000}                  # 0.594 at 7,500, 0.99 at 10,000
+    assert f["e4z_mamba_p16_lr0.003_s3"] == {"0.5": 10000, "0.9": None}                  # 0.48 at 7,500, 0.8 at 10,000: never 0.9
+    assert f["e4z_mamba_p16_lr0.003_s2"] == {"0.5": None, "0.9": None}
+    assert "| e4z_mamba_p16_lr0.003_s1 | 7500 | 10000 |" in md and "| e4z_mamba_p16_lr0.003_s3 | 10000 | never |" in md

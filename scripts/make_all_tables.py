@@ -4,7 +4,7 @@
     .venv\\Scripts\\python.exe scripts\\make_all_tables.py --write    (rewrite the committed tables from the raw runs)
 
 Covered (each generator is the script that made the committed file, run on the committed raw runs): e1_e2a_analysis.json, e1_e2a_tables.md, e1_e2a_rerun_analysis.json, e1_e2a_rerun_tables.md,
-e3_optionA_analysis.json, e4_analysis.json, e5_analysis.json, e5_pilot_pick.json, e5_pilot_a12_pick.json, len_eval_analysis.json, len_eval_tables.md, mqar_pilot_a13_analysis.json, mqar_pilot_a13_tables.md, c9_analysis.json, c9_tables.md, e1_long_a15_analysis.json, e1_long_a15_tables.md, e4z_a17_analysis.json, e3_allfixed_analysis.json, costs_analysis.json, e4z_a19_analysis.json, e4z_a19_tables.md, cpu_mqar_ablation_analysis.json, cpu_mqar_ablation_tables.md, and under ssd_kernel_t4/ the SSD kernel's run tables (runs 1, 2, 4) and the two
+e3_optionA_analysis.json, e4_analysis.json, e4z_a22_analysis.json, e4z_a22_tables.md, e5_analysis.json, e5_pilot_pick.json, e5_pilot_a12_pick.json, len_eval_analysis.json, len_eval_tables.md, mqar_pilot_a13_analysis.json, mqar_pilot_a13_tables.md, c9_analysis.json, c9_tables.md, e1_long_a15_analysis.json, e1_long_a15_tables.md, e4z_a17_analysis.json, e3_allfixed_analysis.json, costs_analysis.json, e4z_a19_analysis.json, e4z_a19_tables.md, cpu_mqar_ablation_analysis.json, cpu_mqar_ablation_tables.md, and under ssd_kernel_t4/ the SSD kernel's run tables (runs 1, 2, 4) and the two
 benchmark comparisons. Comparison ignores the line-ending style, and in the Job J analysis it ignores `params_all_finite`, which was computed from checkpoints that are
 not committed (the regenerated value is null). NOT covered: e1_e2a_health.json (its failure flags for Job I need checkpoints that are not committed), the plots, and the raw t4_*.json job outputs
 (they are data, not tables derived from other files).
@@ -55,6 +55,9 @@ def regenerate(out_dir, results=RESULTS):
     run(s / "analyze_a19.py", results / "e4z_a19_runs", results / "e4z_a19_runs" / "a19_record.json", out / "e4z_a19")
     (out / "e4z_a19.json").replace(out / "e4z_a19_analysis.json")
     (out / "e4z_a19.md").replace(out / "e4z_a19_tables.md")
+    run(s / "analyze_a22.py", results / "e4z_a22_runs", results / "e4z_a22_runs" / "a22_record.json", out / "e4z_a22")
+    (out / "e4z_a22.json").replace(out / "e4z_a22_analysis.json")
+    (out / "e4z_a22.md").replace(out / "e4z_a22_tables.md")
     run(s / "analyze_mqar_ablation.py", results / "cpu_mqar_ablation_runs", out / "cpu_mqar_ablation")
     (out / "cpu_mqar_ablation.json").replace(out / "cpu_mqar_ablation_analysis.json")
     (out / "cpu_mqar_ablation.md").replace(out / "cpu_mqar_ablation_tables.md")
@@ -70,7 +73,7 @@ def regenerate(out_dir, results=RESULTS):
     return NAMES
 
 
-NAMES = ["e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md", "e4z_a17_analysis.json", "e3_allfixed_analysis.json", "costs_analysis.json", "e4z_a19_analysis.json", "e4z_a19_tables.md", "cpu_mqar_ablation_analysis.json", "cpu_mqar_ablation_tables.md",
+NAMES = ["e4z_a22_analysis.json", "e4z_a22_tables.md", "e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md", "e4z_a17_analysis.json", "e3_allfixed_analysis.json", "costs_analysis.json", "e4z_a19_analysis.json", "e4z_a19_tables.md", "cpu_mqar_ablation_analysis.json", "cpu_mqar_ablation_tables.md",
          "ssd_kernel_t4/ssd_kernel_run1.json", "ssd_kernel_t4/ssd_kernel_run1.md", "ssd_kernel_t4/ssd_kernel_run2.json", "ssd_kernel_t4/ssd_kernel_run2.md",
          "ssd_kernel_t4/ssd_kernel_run4.json", "ssd_kernel_t4/ssd_kernel_run4.md", "ssd_kernel_t4/bench_run2_vs_run3.md", "ssd_kernel_t4/bench_run2_vs_run4.md"]
 
