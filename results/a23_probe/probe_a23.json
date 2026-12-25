@@ -1,0 +1,1699 @@
+{
+ "packing": {
+  "1": {
+   "seconds": 37.7,
+   "returncodes": [
+    0,
+    0
+   ],
+   "errors": [],
+   "steps_per_s": {
+    "mamba": [
+     40.925
+    ],
+    "transformer": [
+     46.094
+    ]
+   },
+   "runs_per_hour": 3.481,
+   "runs_per_hour_by_model": {
+    "mamba": 1.637,
+    "transformer": 1.844
+   },
+   "peaks": {
+    "gpus": {
+     "0": {
+      "util_max": 56.0,
+      "util_mean": 17.4,
+      "mem_frac_max": 0.0288
+     },
+     "1": {
+      "util_max": 44.0,
+      "util_mean": 13.9,
+      "mem_frac_max": 0.02
+     }
+    },
+    "load1_max": 1.0673828125,
+    "cpu_count": 4
+   },
+   "samples": [
+    {
+     "t": 2.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.49609375
+    },
+    {
+     "t": 4.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.49609375
+    },
+    {
+     "t": 6.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.69677734375
+    },
+    {
+     "t": 8.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.69677734375
+    },
+    {
+     "t": 10.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 107.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 107.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.80126953125
+    },
+    {
+     "t": 12.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 107.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 107.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.80126953125
+    },
+    {
+     "t": 14.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 1.0,
+       "mem_used": 195.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 1.0,
+       "mem_used": 195.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.80126953125
+    },
+    {
+     "t": 16.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 197.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 44.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.8974609375
+    },
+    {
+     "t": 18.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 1.0,
+       "mem_used": 241.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 40.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.8974609375
+    },
+    {
+     "t": 20.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 241.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 39.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.98583984375
+    },
+    {
+     "t": 22.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 2.0,
+       "mem_used": 407.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 43.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.98583984375
+    },
+    {
+     "t": 24.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 51.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 41.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 0.98583984375
+    },
+    {
+     "t": 26.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 51.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 42.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.0673828125
+    },
+    {
+     "t": 28.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 48.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.0673828125
+    },
+    {
+     "t": 30.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 50.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.0615234375
+    },
+    {
+     "t": 32.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 56.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.0615234375
+    },
+    {
+     "t": 34.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 54.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.0615234375
+    },
+    {
+     "t": 36.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 443.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.05615234375
+    }
+   ],
+   "max_slowdown": 1.0,
+   "fits": true
+  },
+  "2": {
+   "seconds": 30.5,
+   "returncodes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "steps_per_s": {
+    "mamba": [
+     25.786,
+     25.723
+    ],
+    "transformer": [
+     26.271,
+     26.149
+    ]
+   },
+   "runs_per_hour": 4.157,
+   "runs_per_hour_by_model": {
+    "mamba": 2.06,
+    "transformer": 2.097
+   },
+   "peaks": {
+    "gpus": {
+     "0": {
+      "util_max": 95.0,
+      "util_mean": 49.9,
+      "mem_frac_max": 0.0575
+     },
+     "1": {
+      "util_max": 58.0,
+      "util_mean": 37.0,
+      "mem_frac_max": 0.0398
+     }
+    },
+    "load1_max": 2.283203125,
+    "cpu_count": 4
+   },
+   "samples": [
+    {
+     "t": 2.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.05615234375
+    },
+    {
+     "t": 4.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 7.0,
+       "mem_used": 211.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 211.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.2919921875
+    },
+    {
+     "t": 6.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 411.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 54.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.2919921875
+    },
+    {
+     "t": 8.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 479.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 58.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.50927734375
+    },
+    {
+     "t": 10.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 60.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 52.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.50927734375
+    },
+    {
+     "t": 12.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 59.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 49.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.7890625
+    },
+    {
+     "t": 14.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 63.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 55.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.7890625
+    },
+    {
+     "t": 16.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 66.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 56.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 1.7890625
+    },
+    {
+     "t": 18.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 59.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 51.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.04638671875
+    },
+    {
+     "t": 20.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 70.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 50.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.04638671875
+    },
+    {
+     "t": 22.8,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 70.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 51.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.283203125
+    },
+    {
+     "t": 24.8,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 71.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 42.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.283203125
+    },
+    {
+     "t": 26.9,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 78.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.283203125
+    },
+    {
+     "t": 29.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 95.0,
+       "mem_used": 883.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.26025390625
+    }
+   ],
+   "max_slowdown": 1.763,
+   "fits": true
+  },
+  "3": {
+   "seconds": 45.0,
+   "returncodes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "steps_per_s": {
+    "mamba": [
+     16.916,
+     17.441,
+     17.582
+    ],
+    "transformer": [
+     19.647,
+     17.09,
+     18.033
+    ]
+   },
+   "runs_per_hour": 4.268,
+   "runs_per_hour_by_model": {
+    "mamba": 2.078,
+    "transformer": 2.191
+   },
+   "peaks": {
+    "gpus": {
+     "0": {
+      "util_max": 93.0,
+      "util_mean": 50.9,
+      "mem_frac_max": 0.0861
+     },
+     "1": {
+      "util_max": 58.0,
+      "util_mean": 32.3,
+      "mem_frac_max": 0.0596
+     }
+    },
+    "load1_max": 4.220703125,
+    "cpu_count": 4
+   },
+   "samples": [
+    {
+     "t": 2.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.56005859375
+    },
+    {
+     "t": 4.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.56005859375
+    },
+    {
+     "t": 6.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 11.0,
+       "mem_used": 315.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 8.0,
+       "mem_used": 315.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.56005859375
+    },
+    {
+     "t": 8.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 2.0,
+       "mem_used": 483.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 6.0,
+       "mem_used": 513.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.8359375
+    },
+    {
+     "t": 10.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 717.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 58.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 2.8359375
+    },
+    {
+     "t": 12.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 717.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 50.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.08935546875
+    },
+    {
+     "t": 14.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 74.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 50.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.08935546875
+    },
+    {
+     "t": 16.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 75.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 49.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.08935546875
+    },
+    {
+     "t": 18.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 65.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 49.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.40283203125
+    },
+    {
+     "t": 20.8,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 83.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 45.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.40283203125
+    },
+    {
+     "t": 22.8,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 54.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 57.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.61083984375
+    },
+    {
+     "t": 24.9,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 75.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 44.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.61083984375
+    },
+    {
+     "t": 27.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 57.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 57.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.80224609375
+    },
+    {
+     "t": 29.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 81.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 46.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.80224609375
+    },
+    {
+     "t": 31.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 71.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 47.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.80224609375
+    },
+    {
+     "t": 33.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 55.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 43.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.978515625
+    },
+    {
+     "t": 35.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 76.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 42.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 3.978515625
+    },
+    {
+     "t": 37.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 73.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 28.0,
+       "mem_used": 611.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 4.220703125
+    },
+    {
+     "t": 39.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 93.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 307.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 4.220703125
+    },
+    {
+     "t": 41.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 83.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 4.220703125
+    },
+    {
+     "t": 43.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 40.0,
+       "mem_used": 1323.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 4.12255859375
+    }
+   ],
+   "max_slowdown": 2.697,
+   "fits": true
+  },
+  "4": {
+   "seconds": 58.8,
+   "returncodes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [],
+   "steps_per_s": {
+    "mamba": [
+     13.226,
+     13.371,
+     13.523,
+     13.344
+    ],
+    "transformer": [
+     13.67,
+     13.84,
+     13.781,
+     13.428
+    ]
+   },
+   "runs_per_hour": 4.327,
+   "runs_per_hour_by_model": {
+    "mamba": 2.139,
+    "transformer": 2.189
+   },
+   "peaks": {
+    "gpus": {
+     "0": {
+      "util_max": 100.0,
+      "util_mean": 52.5,
+      "mem_frac_max": 0.1148
+     },
+     "1": {
+      "util_max": 62.0,
+      "util_mean": 36.9,
+      "mem_frac_max": 0.0794
+     }
+    },
+    "load1_max": 7.24267578125,
+    "cpu_count": 4
+   },
+   "samples": [
+    {
+     "t": 2.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 5.71435546875
+    },
+    {
+     "t": 4.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 5.71435546875
+    },
+    {
+     "t": 6.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 1.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 3.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 5.71435546875
+    },
+    {
+     "t": 8.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 419.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 419.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 5.8974609375
+    },
+    {
+     "t": 10.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 4.0,
+       "mem_used": 491.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 4.0,
+       "mem_used": 651.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 5.8974609375
+    },
+    {
+     "t": 12.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 3.0,
+       "mem_used": 867.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 62.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.06591796875
+    },
+    {
+     "t": 14.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 0.0,
+       "mem_used": 955.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 62.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.06591796875
+    },
+    {
+     "t": 16.8,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 3.0,
+       "mem_used": 1077.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 61.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.22119140625
+    },
+    {
+     "t": 18.9,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 68.0,
+       "mem_used": 1729.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 54.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.22119140625
+    },
+    {
+     "t": 21.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 76.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 54.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.22119140625
+    },
+    {
+     "t": 23.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 60.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 56.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.36376953125
+    },
+    {
+     "t": 25.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 65.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 54.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.36376953125
+    },
+    {
+     "t": 27.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 65.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 58.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.6552734375
+    },
+    {
+     "t": 29.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 65.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 54.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.6552734375
+    },
+    {
+     "t": 31.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 66.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 56.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.6552734375
+    },
+    {
+     "t": 33.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 73.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 55.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.92333984375
+    },
+    {
+     "t": 35.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 67.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 58.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.92333984375
+    },
+    {
+     "t": 37.9,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 73.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 58.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.009765625
+    },
+    {
+     "t": 40.0,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 75.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 57.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.009765625
+    },
+    {
+     "t": 42.1,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 75.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 54.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.08935546875
+    },
+    {
+     "t": 44.2,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 79.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 47.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.08935546875
+    },
+    {
+     "t": 46.3,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 78.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 55.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.08935546875
+    },
+    {
+     "t": 48.4,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 64.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 37.0,
+       "mem_used": 1219.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.24267578125
+    },
+    {
+     "t": 50.5,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 60.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 915.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 7.24267578125
+    },
+    {
+     "t": 52.6,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 100.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.98291015625
+    },
+    {
+     "t": 54.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 100.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.98291015625
+    },
+    {
+     "t": 56.7,
+     "gpus": [
+      {
+       "gpu": 0.0,
+       "util": 98.0,
+       "mem_used": 1763.0,
+       "mem_total": 15360.0
+      },
+      {
+       "gpu": 1.0,
+       "util": 0.0,
+       "mem_used": 0.0,
+       "mem_total": 15360.0
+      }
+     ],
+     "load1": 6.82373046875
+    }
+   ],
+   "max_slowdown": 3.433,
+   "fits": false
+  }
+ },
+ "dry": null,
+ "picked_k": "3",
+ "p64": {
+  "seconds": 12.7,
+  "returncodes": [
+   0,
+   0
+  ],
+  "steps_per_s": {
+   "mamba": 32.563,
+   "transformer": 33.829
+  }
+ },
+ "determinism": {
+  "mamba": {
+   "seconds": 30.6,
+   "returncodes": [
+    0,
+    0
+   ],
+   "steps_compared": [
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000
+   ],
+   "max_abs_loss_diff": 0.07460832595825195,
+   "identical_losses": false,
+   "final_eval_diff": {
+    "loss": 0.07403817772865295,
+    "token_acc": 0.0208740234375,
+    "seq_acc": 0.0
+   }
+  },
+  "transformer": {
+   "seconds": 26.6,
+   "returncodes": [
+    0,
+    0
+   ],
+   "steps_compared": [
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000
+   ],
+   "max_abs_loss_diff": 0.14258885383605957,
+   "identical_losses": false,
+   "final_eval_diff": {
+    "loss": 0.002037733793258667,
+    "token_acc": 0.0013427734375,
+    "seq_acc": 0.0
+   }
+  }
+ }
+}

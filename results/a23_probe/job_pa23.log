@@ -1,0 +1,6 @@
+commit 2308a3ad497b5d73b7c18ca20be98024189acdff dirty True cpus 4
+GPU 0: Tesla T4 (UUID: GPU-59f49235-2cd4-7767-1cfc-aa8241c1cc88)
+GPU 1: Tesla T4 (UUID: GPU-6bd41413-3721-15f6-cb0b-8a2f5c528b0e)
+['/usr/bin/python3', '/kaggle/working/repo/scripts/probe_a23.py', '/kaggle/working/probe_a23']
+{"picked_k": "3", "1": {"runs_per_hour": 3.481, "max_slowdown": 1.0, "fits": true}, "2": {"runs_per_hour": 4.157, "max_slowdown": 1.763, "fits": true}, "3": {"runs_per_hour": 4.268, "max_slowdown": 2.697, "fits": true}, "4": {"runs_per_hour": 4.327, "max_slowdown": 3.433, "fits": false}, "p64": {"mamba": 32.563, "transformer": 33.829}, "det": {"mamba": [false, 0.07460832595825195], "transformer": [false, 0.14258885383605957]}}
+returncode 0 session_seconds 242.1
