@@ -1,7 +1,7 @@
 """SSD benchmark on a GPU: forward and forward+backward time and peak extra memory for ssd_scan (torch), the SSD Triton kernel, and the Mamba-1 kernel
 at matched state size (d = h p channels, the same n: each carries b x d x n state). fp32. Not a claim about other GPUs or shapes.
 
-    python scripts/bench_ssd.py OUT.json [--repeats 20]
+    python scripts/bench_ssd.py OUT.json [--repeats 20] [--backends ssd_kernel ...]
 
 Per case: 3 warm-up calls, then the median of --repeats timed calls with torch.cuda.synchronize on both sides, min and max; peak memory above the inputs
 (reset per case); out-of-memory is recorded as a result. Shapes: b 2, h 8, p 64 (d 512), n in {16, 64}, l in {256, 1024, 4096}, chunk 64.
@@ -74,6 +74,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--repeats", type=int, default=20)
+    ap.add_argument("--backends", nargs="+", default=["ssd_torch", "ssd_kernel", "mamba1_kernel"], help="the tile sweep times ssd_kernel only")
     a = ap.parse_args()
     import triton
     from mamba.ssm_triton import _launch_params
@@ -85,7 +86,7 @@ def main():
             m1 = mamba1_inputs(b, l, h * p, n)
             cases = {"ssd_torch": (lambda *t: ssd_scan(*t, chunk=chunk), ssd), "ssd_kernel": (lambda *t: ssd_scan_triton(*t, chunk=chunk), ssd),
                      "mamba1_kernel": (selective_scan_triton, m1)}
-            for name, (fn, args) in cases.items():
+            for name, (fn, args) in ((k, v) for k, v in cases.items() if k in a.backends):
                 for bwd in (False, True):
                     r = {"backend": name, "pass": "fwd+bwd" if bwd else "fwd", "b": b, "l": l, "h": h, "p": p, "d": h * p, "n": n, **measure(fn, args, a.repeats, bwd)}
                     rows.append(r)
@@ -93,7 +94,8 @@ def main():
             del ssd, m1
             torch.cuda.empty_cache()
     meta = {"gpu": torch.cuda.get_device_name(0), "torch": torch.__version__, "cuda": torch.version.cuda, "triton": triton.__version__, "dtype": "fp32",
-            "chunk": chunk, "mamba1_launch_n16": _launch_params(16), "mamba1_launch_n64": _launch_params(64), "warmup": 3, "repeats": a.repeats,
+            "chunk": chunk, "mamba1_launch_n16": _launch_params(16), "mamba1_launch_n64": _launch_params(64), "warmup": 3, "repeats": a.repeats, "backends": a.backends,
+            "ssd_settings": __import__("mamba.ssd_triton", fromlist=["_settings"])._settings(),
             "timing": "perf_counter around the call (and backward) with cuda synchronize on both sides; median, min, max"}
     pathlib.Path(a.out).write_text(json.dumps({"meta": meta, "rows": rows}, indent=1))
 
