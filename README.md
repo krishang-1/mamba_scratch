@@ -97,6 +97,16 @@ A finer, symmetric grid around both picks (Amendment 12, REPORT.md section 21) c
 Beyond the training length, the model without selective delta scored lower than the default at L=4096 (0.268 / 0.332 / 0.131 against 0.658 / 1.000 / 0.994), and so did the all-fixed model, while dropping selective B or C did not lower the mean.
 The no-delta observation was then pre-registered as **C9 (Amendment 14): default against no-delta at L=4096, on fresh seeds 3 to 7** (the seeds above do not count). **Result: "for"**: default minus no-delta **+0.474 +- 0.414** (95% t-interval, +0.060 to +0.889; default higher in 5 of 5 seeds), all 10 runs healthy (REPORT.md section 23). The lower end is close to 0 and the default itself varies a lot between seeds (0.34 to 1.00). The secondary lengths (1024, 16384) point the same way but are not resolved. Scope: one task, training length 256, lr 1e-3, d=64; no-delta also has 3% fewer parameters.
 
+## Future work (none of it run; as of 2026-12-25)
+
+- **C6 at 16 pairs** is being run under Amendment 22 (EXPERIMENTS.md; pushed before the run). Its results are not in this README yet. C6 at 64 pairs, if that amendment's budget rule could not fit it.
+- **Why power-law query positions make the Zoology format learnable** (Amendment 20, CPU, transformer, 4 pairs). Whether the same holds for Mamba, and at 16 pairs.
+- **C3 to C5** need a task below the ceiling: every variant reached 1.000 on induction heads.
+- **Length extrapolation (C1):** why Mamba extrapolates less than the paper reports is untested beyond step count (Amendment 15).
+- **SSD kernel:** tile sizes never tuned (a sweep was drafted, not adopted or run); other GPUs and Triton versions; use in a model.
+- **Kernel launch setting:** tuned for the scan alone at two shapes on one T4; its effect on a training step is not measured.
+- Larger models and the papers' step counts.
+
 ## Layout
 
 ```
