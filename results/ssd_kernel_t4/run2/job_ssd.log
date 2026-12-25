@@ -1,0 +1,50 @@
+[   22.9] mutant 1 caught F1 weight exp(S) for exp(T - S)
+[   29.4] mutant 1 caught F1 xt without dt
+[   36.4] mutant 1 caught F1 only the first row block
+[   43.4] mutant 1 caught F1 p block offset dropped in the store
+[   49.9] mutant 1 caught F2 state pass without decay
+[   56.5] mutant 1 caught F2 h0 ignored
+[   62.9] mutant 1 caught F2 H_in stored one chunk late
+[   69.4] mutant 1 caught F2 final state not stored
+[   76.8] mutant 1 caught mask keeps the upper triangle
+[   77.6] full FAILED tests/test_ssd_kernel.py::test_fp32_matches_fp64_ssd_scan[shape2-False-True]
+[   84.2] mutant 1 caught mask drops the diagonal
+[   87.8] mutant 0 caught mask uses block-local indices
+[   90.8] mutant 1 caught F3 diagonal block skipped
+[   94.5] mutant 0 caught F3 D x dropped
+[   97.6] mutant 1 caught F3 carried state without exp(S)
+[  101.3] mutant 0 caught F3 reads H_in of the next chunk
+[  104.8] mutant 1 caught F3 y store without the time mask
+[  108.8] mutant 0 caught F3 row and p block swapped
+[  111.3] mutant 1 caught B1 R without exp(S)
+[  116.2] mutant 0 caught B2 gZ_c = Lam_c (stored after the update)
+[  118.1] mutant 1 caught B2 decays by the previous chunk's T
+[  122.9] mutant 0 caught B2 dT pairs H_in,c+1
+[  124.9] mutant 1 caught B2 gH ignored
+[  129.5] mutant 0 caught B2 R ignored
+[  131.8] mutant 1 caught B3r intra dC uses C
+[  136.5] mutant 0 caught B3r diagonal block skipped
+[  138.7] mutant 1 caught B3r carried-state dC dropped
+[  143.4] mutant 0 caught B3r carried-state dS without exp(S)
+[  146.6] mutant 1 caught B3r dC partial in p block 0 only
+[  150.4] mutant 0 caught B3c intra dxt with M only
+[  153.6] mutant 1 caught B3c intra dB uses B
+[  157.5] mutant 0 caught B3c dS column sums added
+[  160.4] mutant 1 caught B3c row blocks from k + 1
+[  164.5] mutant 0 caught B3c chunk-state dxt with exp(S) for w
+[  167.3] mutant 1 caught B3c chunk-state dB dropped
+[  171.5] mutant 0 caught B3c chunk-state dS sign
+[  175.2] mutant 1 caught B3c dB store without the time mask
+[  178.0] mutant 0 caught torch: state-pass dT not added
+[  181.7] mutant 1 caught torch: chunk-state dT not added
+[  184.5] mutant 0 caught torch: column part of dS dropped
+[  188.3] mutant 1 caught torch: forward cumsum for reverse
+[  191.0] mutant 0 caught torch: ddt drops x . dxt
+[  194.9] mutant 1 caught torch: dB of head 0 only
+[  197.6] mutant 0 caught torch: dC of p block 0 only
+[  201.3] mutant 1 caught torch: dA without dt
+[  207.5] mutant 0 caught B and C padding load 1
+[  209.4] mutant 1 caught tile wider than the chunk
+[  209.4] mutants {'total': 46, 'caught': 46, 'survived': 0, 'not_run': 0, 'bad_pattern': 0}
+[  235.9] bench 0 26.5
+[  235.9] end 235.9

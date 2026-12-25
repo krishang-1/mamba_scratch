@@ -1,0 +1,107 @@
+{
+ "commit": "bcb0de4c68891a7086d20b5c1849d9bde7bf7ee8",
+ "dirty": false,
+ "environment": {
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "triton": "3.6.0",
+  "gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "capability": [
+   7,
+   5
+  ],
+  "nvidia_smi": "name, memory.total [MiB], driver_version\nTesla T4, 15360 MiB, 580.178.04\nTesla T4, 15360 MiB, 580.178.04",
+  "nproc": 4,
+  "mem": "total        used        free      shared  buff/cache   available\nMem:           32098        1424       25712           1        5418       30674",
+  "disk": "/dev/loop2       20G  1.4M   20G   1% /kaggle/working"
+ },
+ "session_seconds": 197.7,
+ "tests": {
+  "total": 39,
+  "passed": 27,
+  "failure": 11,
+  "error": 0,
+  "skipped": 1,
+  "returncode": 1,
+  "seconds": 103.3,
+  "not_passed": [
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape2-False-True]",
+    "outcome": "failure",
+    "message": "AssertionError: A: nan\nassert nan < 0.0001\n +  where nan = rel(tensor([0.], device='cuda:0', dtype=torch.float64), tensor([0.], device='cuda:0', dtype=torch.float64))\n +    where tensor([0.], device='cuda:0', dtype=torch.float64) = <built-in method double of Tensor object at 0x7adfc063ffc0>()\n +      where <built-in method double of Tensor object at 0x7adfc063ffc0> = tensor([0.], device='cuda:0').double"
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape2-False-False]",
+    "outcome": "failure",
+    "message": "AssertionError: A: nan\nassert nan < 0.0001\n +  where nan = rel(tensor([0.], device='cuda:0', dtype=torch.float64), tensor([0.], device='cuda:0', dtype=torch.float64))\n +    where tensor([0.], device='cuda:0', dtype=torch.float64) = <built-in method double of Tensor object at 0x7adfc063e7b0>()\n +      where <built-in method double of Tensor object at 0x7adfc063e7b0> = tensor([0.], device='cuda:0').double"
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-True-True]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 115712, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-True-False]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 115712, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-False-True]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 115712, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape4-False-False]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 115712, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-True-True]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 92672, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-True-False]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 92672, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-False-True]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 92672, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_fp32_matches_fp64_ssd_scan[shape5-False-False]",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 92672, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   },
+   {
+    "test": "tests.test_ssd_kernel::test_chunk_size_does_not_change_results",
+    "outcome": "failure",
+    "message": "triton.runtime.errors.OutOfResources: out of resource: shared memory, Required: 83456, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."
+   }
+  ]
+ },
+ "reruns": [],
+ "mutants": {
+  "baseline_passed": false,
+  "total": 35,
+  "caught": 35,
+  "survived": [],
+  "not_run": [],
+  "bad_pattern": [],
+  "timeouts": [],
+  "undetermined": [
+   "B padding loads 1"
+  ],
+  "caught_by_passing_tests": 34,
+  "meaningful": false
+ },
+ "bench_meta": null,
+ "bench_shape": null,
+ "bench": []
+}
