@@ -4,7 +4,7 @@ A push uploads a single code file, so the package is embedded as base64 zip in t
 
     .venv\\Scripts\\python.exe kaggle\\build_job.py a
 """
-import base64, io, json, pathlib, sys, zipfile
+import base64, io, json, pathlib, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 USER = "krishangraju"           # kaggle username, used only to form the kernel id
@@ -33,11 +33,15 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "q": ("job_e3.py", "mamba-scratch-job-q", 3 * 3600),
         "r": ("job_e3.py", "mamba-scratch-job-r", 2 * 3600),
         "s": ("job_e3.py", "mamba-scratch-job-s", 3600),
-        "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600)}
+        "c": ("job_c.py", "mamba-scratch-job-c", 30 * 60 + 600),
+        "a19": ("job_a19.py", "mamba-scratch-job-a19", 9000),         # Amendment 21a: the driver's cap is 8,700 s of wall-clock
+        "abl0": ("job_abl.py", "mamba-scratch-job-abl0", 12 * 3600),  # Amendment 21b, CPU only
+        "abl1": ("job_abl.py", "mamba-scratch-job-abl1", 12 * 3600)}
+CPU_ONLY = {"abl0", "abl1"}                                         # pushed without --accelerator; enable_gpu false
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root
 EXTRA = {"b14b": {"b14_inputs/event_forward_05165.pt": "runs/kaggle_b14/b14/kernel/event_forward_05165_slim.pt"}}   # int16 copy of the batch: a Kaggle push rejects large scripts
-PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "n": 'PART = "mqar"\n', "o": 'PART = "c9"\n', "q": 'PART = "e1x3"\n', "r": 'PART = "zmqar"\n', "s": 'PART = "zmqar2"\n', "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
+PREFIX = {"l": 'PART = "arm"\n', "m": 'PART = "grid"\n', "n": 'PART = "mqar"\n', "o": 'PART = "c9"\n', "q": 'PART = "e1x3"\n', "r": 'PART = "zmqar"\n', "s": 'PART = "zmqar2"\n', "abl0": "SEEDS = [0]\n", "abl1": "SEEDS = [1]\n", "e5q": 'LRS_DEFAULT = "1e-2,3e-2"\n',
           "e5r": 'RUNS_DEFAULT = "mamba:5e-3,mamba:2e-2,transformer:2e-3,transformer:5e-3"\nCAP_S = 720\n'}      # Amendment 12: each model its own two points; cap 0.2 GPU-h       # job_e3.py runs one of two parts, chosen by the line prepended here
 KERNEL_SOURCES = {"len": ["krishangraju/mamba-scratch-job-m"]}        # the checkpoints of Job M are that kernel's output; a kernel source mounts it under /kaggle/input/
 DATASETS = {"e5": ["krishangraju/tinystories-bpe4096-100m"], "e5p": ["krishangraju/tinystories-bpe4096-100m"], "e5q": ["krishangraju/tinystories-bpe4096-100m"],
@@ -57,11 +61,13 @@ def build(job: str) -> pathlib.Path:
             z.write(ROOT / path, arc)
     out = ROOT / "kaggle" / "jobs" / job
     out.mkdir(parents=True, exist_ok=True)
-    code = PREFIX.get(job, "") + (ROOT / "kaggle" / entry).read_text()
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "mamba", "tests", "scripts", "kaggle"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
+    code = f'COMMIT = "{commit}"\nDIRTY = {dirty}\n' + PREFIX.get(job, "") + (ROOT / "kaggle" / entry).read_text()
     (out / "script.py").write_text(f'PAYLOAD = "{base64.b64encode(buf.getvalue()).decode()}"\n{code}')
     (out / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{USER}/{slug}", "title": slug, "code_file": "script.py", "language": "python",
-        "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": False,
+        "kernel_type": "script", "is_private": True, "enable_gpu": job not in CPU_ONLY, "enable_internet": False,
         "dataset_sources": DATASETS.get(job, []), "competition_sources": [], "kernel_sources": KERNEL_SOURCES.get(job, [])}, indent=1))
     return out
 
@@ -72,6 +78,6 @@ if __name__ == "__main__":
     entry, slug, timeout = JOBS[job]
     k = f"{USER}/{slug}"
     print(f"Built {out}\n\nRun in cmd.exe from the repo root:\n"
-          f"  .venv\\Scripts\\kaggle.exe kernels push -p {out.relative_to(ROOT)} --accelerator NvidiaTeslaT4 -t {timeout}\n"
+          f"  .venv\\Scripts\\kaggle.exe kernels push -p {out.relative_to(ROOT)}{'' if job in CPU_ONLY else ' --accelerator NvidiaTeslaT4'} -t {timeout}\n"
           f"  .venv\\Scripts\\kaggle.exe kernels status {k}\n"
           f"  .venv\\Scripts\\kaggle.exe kernels output {k} -p runs\\kaggle_{job}")
