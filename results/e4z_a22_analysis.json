@@ -140,5 +140,31 @@
    "max_fp16_fraction": 0.0016783326209086468,
    "max_fp16_tensor": "layers.1.mlp.w2"
   }
+ },
+ "first_steps": {
+  "e4z_mamba_p16_lr0.003_s1": {
+   "0.5": 42500,
+   "0.9": 47500
+  },
+  "e4z_mamba_p16_lr0.003_s2": {
+   "0.5": null,
+   "0.9": null
+  },
+  "e4z_mamba_p16_lr0.003_s3": {
+   "0.5": 62500,
+   "0.9": 70000
+  },
+  "e4z_transformer_p16_lr0.003_s1": {
+   "0.5": null,
+   "0.9": null
+  },
+  "e4z_transformer_p16_lr0.003_s2": {
+   "0.5": 10000,
+   "0.9": 10000
+  },
+  "e4z_transformer_p16_lr0.003_s3": {
+   "0.5": null,
+   "0.9": null
+  }
  }
 }

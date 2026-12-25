@@ -23,7 +23,7 @@ Criteria were fixed in EXPERIMENTS.md before the runs; every change is a dated a
 | C3 Which of delta, B, C matter | not resolved | induction heads at L=256 is at the ceiling for every variant |
 | C4 The convolution | not resolved | 0.930 / 0.487 / 0.916 against 1.000; interval includes 0 |
 | C5 Exact ZOH changes nothing | uninformative | both at the ceiling |
-| C6 MQAR capacity | **no reading** | our original MQAR-style format was not learnable by either model; in the Zoology query format both learn 4 pairs (Mamba 0.999 / 0.995 / 0.990, transformer 1.000; difference -0.005 +- 0.011, not resolved) and neither learns 16 (0.000). Exploratory, not tests of C6 (REPORT sections 27, 28): at 16 pairs the transformer learns at lr 3e-3 and 3x the steps, and one Mamba run there reaches 0.985 (seed 0 only); on CPU, power-law query positions alone decide whether the format is learned |
+| C6 MQAR capacity | **no reading** | our original MQAR-style format was not learnable by either model; in the Zoology query format both learn 4 pairs (Mamba 0.999 / 0.995 / 0.990, transformer 1.000; difference -0.005 +- 0.011, not resolved) and neither learns 16 (0.000). Exploratory, not tests of C6 (REPORT sections 27, 28): at 16 pairs the transformer learns at lr 3e-3 and 3x the steps, and one Mamba run there reaches 0.985 (seed 0 only); on CPU, power-law query positions alone decide whether the format is learned. Test at fresh seeds 1 to 3, same settings (Amendment 22, REPORT section 30): rule label "against" (one Mamba seed below 0.9), paired difference +0.324 +- 2.848, not resolved; Mamba learned in 2 of 3 seeds, the transformer in 1 of 3; the seed effect dominates; no overall C6 verdict |
 | C7 Parity at small scale (TinyStories) | resolved difference, Mamba lower; parity not claimed | -0.062 +- 0.018 nats; one dataset, one size, pilot-picked learning rates |
 | C8 Per-token cost | measured once | d=256, 4 layers (REPORT.md section 5) |
 | C9 Selective delta helps length generalisation (pre-registered) | **for**, one task | +0.474 +- 0.414 at L=4096, fresh seeds 3 to 7; lower end +0.060 |
@@ -99,7 +99,7 @@ The no-delta observation was then pre-registered as **C9 (Amendment 14): default
 
 ## Future work (none of it run; as of 2026-12-25)
 
-- **C6 at 16 pairs** is being run under Amendment 22 (EXPERIMENTS.md; pushed before the run). Its results are not in this README yet. C6 at 64 pairs, if that amendment's budget rule could not fit it.
+- **C6 at 16 pairs with enough seeds to estimate how often each model learns:** Amendment 22's 3 seeds were dominated by the seed (REPORT section 30). C6 at 64 pairs: not run, the budget rule stopped it.
 - **Why power-law query positions make the Zoology format learnable** (Amendment 20, CPU, transformer, 4 pairs). Whether the same holds for Mamba, and at 16 pairs.
 - **C3 to C5** need a task below the ceiling: every variant reached 1.000 on induction heads.
 - **Length extrapolation (C1):** why Mamba extrapolates less than the paper reports is untested beyond step count (Amendment 15).

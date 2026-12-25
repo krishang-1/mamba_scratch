@@ -14,5 +14,16 @@ Paired token accuracy difference, Mamba minus transformer: +0.239 +- 2.075 (95% 
 
 Status: all runs healthy
 
+First periodic eval (every 2,500 steps) at sequence accuracy >= 0.5 and >= 0.9 (descriptive, not part of any rule):
+
+| run | >= 0.5 | >= 0.9 |
+|---|---|---|
+| e4z_mamba_p16_lr0.003_s1 | 42500 | 47500 |
+| e4z_mamba_p16_lr0.003_s2 | never | never |
+| e4z_mamba_p16_lr0.003_s3 | 62500 | 70000 |
+| e4z_transformer_p16_lr0.003_s1 | never | never |
+| e4z_transformer_p16_lr0.003_s2 | 10000 | 10000 |
+| e4z_transformer_p16_lr0.003_s3 | never | never |
+
 ## 64 pairs: not run (budget rule (an earlier step was not run); budget rule (probe))
 

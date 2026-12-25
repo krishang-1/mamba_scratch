@@ -5,7 +5,8 @@
 
 Health per run (Amendment 4a) comes from the job's own record, which was computed on Kaggle with the checkpoints (they are not downloaded): a run
 the record marks failed counts as failed even if its loss scales alone would pass. A pair count with no run is listed with the record's reason.
-Writes OUT_PREFIX.json and OUT_PREFIX.md.
+Writes OUT_PREFIX.json and OUT_PREFIX.md. The learning-step table (first eval at sequence accuracy >= 0.5 and >= 0.9) was added on 2026-12-25
+after the results were read; it is descriptive and no rule uses it.
 """
 import json
 import pathlib
@@ -17,6 +18,12 @@ import analyze_e4 as e4
 PAIRS = (16, 64)
 
 
+def first_steps(run_dir):
+    """Step of the first periodic eval at sequence accuracy >= 0.5 and >= 0.9 (None if never), from metrics.jsonl."""
+    ev = [e for e in map(json.loads, open(pathlib.Path(run_dir) / "metrics.jsonl")) if "eval_seq_acc" in e]
+    return {t: next((e["step"] for e in ev if e["eval_seq_acc"] >= t), None) for t in (0.5, 0.9)}
+
+
 def main(root, record, prefix):
     rec = json.loads(pathlib.Path(record).read_text())
     health = {r["run"]: r["health"] for r in rec["runs"]}
@@ -25,7 +32,8 @@ def main(root, record, prefix):
         for s, r in cell.items():
             h = health.get(f"e4z_{m}_p{p}_lr0.003_s{s}")
             r["failed"] = True if h is None or h["failed"] else r["failed"]      # a run the record does not know is not counted as healthy
-    res = {"by_pairs": {}, "not_run": rec.get("not_run", []), "health": health}
+    res = {"by_pairs": {}, "not_run": rec.get("not_run", []), "health": health,
+           "first_steps": {d.name: first_steps(d) for d in sorted(pathlib.Path(root).glob("e4z_*")) if (d / "metrics.jsonl").exists()}}
     for p in PAIRS:
         if any(k[1] == p for k in runs):
             res["by_pairs"][p] = {**e4.per_pairs(runs, p), "c6_rule_as_c1": e4.c6_rule_as_c1(runs, p)}
@@ -52,7 +60,12 @@ def main(root, record, prefix):
             if key in r:
                 d = r[key]
                 lines.append(f"\nPaired {label} accuracy difference, Mamba minus transformer: {d['mean']:+.3f} +- {d['half_width_95']:.3f} (95% t, n = {d['n']}): {d['reading']}")
-        lines += ["", f"Status: {r['status']}", ""]
+        lines += ["", f"Status: {r['status']}", "", "First periodic eval (every 2,500 steps) at sequence accuracy >= 0.5 and >= 0.9 (descriptive, not part of any rule):", "",
+                  "| run | >= 0.5 | >= 0.9 |", "|---|---|---|"]
+        for n, f in res["first_steps"].items():
+            if f"_p{p}_" in n:
+                lines.append(f"| {n} | {f[0.5] or 'never'} | {f[0.9] or 'never'} |")
+        lines.append("")
     pathlib.Path(prefix + ".md").write_text("\n".join(lines) + "\n")
     for p, r in res["by_pairs"].items():
         print(p, r["c6_rule_as_c1"])
