@@ -1,0 +1,32 @@
+{
+ "loss": 7.834077528912076e-07,
+ "token_acc": 1.0,
+ "seq_acc": 1.0,
+ "n_target_tokens": 16384,
+ "run": "e4z_transformer_p16_lr0.003_s7",
+ "exp": "a23",
+ "model": "transformer",
+ "seed": 7,
+ "pairs": 16,
+ "lr": 0.003,
+ "batch": 64,
+ "steps": 90000,
+ "steps_done": 22500,
+ "early_stopped_at": 22500,
+ "check_seq_acc": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.8125,
+  1.0,
+  1.0
+ ],
+ "stopped_loss_scale_below_1_at_step": null,
+ "eval_sequences": 1024,
+ "check_sequences": 256,
+ "params": 71040,
+ "seconds_this_process": 1235.1
+}

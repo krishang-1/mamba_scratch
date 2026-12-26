@@ -1,0 +1,17 @@
+copied the previous session's output from /kaggle/input/notebooks/krishangraju/mamba-scratch-job-a23s1
+commit 2d15433ba1b6654f6037e4ff5bbe8fae0d545fb3 dirty False session 2
+GPU 0: Tesla T4 (UUID: GPU-561907d5-ddd0-cd07-7da3-5d4175d225b5)
+GPU 1: Tesla T4 (UUID: GPU-4a1c1c6b-28b3-a795-b644-61fb5e5fe98f)
+['/usr/bin/python3', '/kaggle/working/repo/scripts/run_a23.py', '/kaggle/working/e4z_a23_runs', '/kaggle/working/a23_record.json', '--n', '11', '--k', '3', '--est', '{"mamba": {"1": 2309.1, "2": 3673.8, "3": 5586.4}, "transformer": {"1": 2050.2, "2": 3613.9, "3": 5529.5}}', '--cap-total-s', '25200.0', '--session-cap-s', '14052.874614715576']
+e4z_transformer_p16_lr0.003_s10 done 4899.2 s
+e4z_mamba_p16_lr0.003_s12 done 1828.2 s
+e4z_mamba_p16_lr0.003_s10 done 5430.2 s
+e4z_transformer_p16_lr0.003_s11 done 4719.8 s
+e4z_transformer_p16_lr0.003_s12 done 4778.7 s
+e4z_mamba_p16_lr0.003_s11 done 5407.2 s
+e4z_transformer_p16_lr0.003_s13 done 4497.6 s
+e4z_mamba_p16_lr0.003_s14 done 1495.1 s
+e4z_mamba_p16_lr0.003_s13 done 4430.1 s
+e4z_transformer_p16_lr0.003_s14 done 2237.0 s
+SESSION DONE wall_s 6428.7 done 22 of 22 stop None
+returncode 0 session_seconds 6476.4
