@@ -2,15 +2,19 @@
 
 [![tests](https://github.com/krishang-1/mamba_scratch/actions/workflows/tests.yml/badge.svg)](https://github.com/krishang-1/mamba_scratch/actions/workflows/tests.yml)
 
-Mamba ([Gu & Dao, 2023](https://arxiv.org/abs/2312.00752)) written from scratch in PyTorch: the
-selective state space layer, the Mamba block and a small language model, each checked against a slow
-reference. A Triton GPU scan kernel (validated on one Kaggle T4) and the code for a controlled comparison with a same-size
-transformer exist. A first batch of comparison runs (E1 induction heads, E2a selective copying; REPORT.md section 7) had **6 of its 9 Mamba runs
-fail numerically under fp16** (NaN weights or a collapsed loss scale), so they did not test the claims they were meant to test. The cause was traced
-to an fp16 overflow in the Mamba mixer and fixed (REPORT.md section 8, bug B14), and the 9 Mamba runs were repeated with the fix (REPORT.md section 9):
-**all 9 stayed numerically healthy**. Results are summarised under "E1 and E2a results" below. The MQAR-style task here is not a Zoology reproduction (REPORT.md section 6).
+Mamba ([Gu & Dao, 2023](https://arxiv.org/abs/2312.00752)) written from scratch in PyTorch, with the evidence for what
+works and what was not tested. It contains the selective state space layer, the Mamba block and a small language model, each checked
+against a slow reference scan; a chunked PyTorch scan with a hand-written backward; a Triton scan kernel; Mamba-2 (SSD) reference
+forms and an SSD Triton kernel; and a matched RoPE transformer. Nine claims were tested with tiny models on Kaggle T4s, under criteria fixed in
+`EXPERIMENTS.md` before the runs, with every later change a dated amendment. Two fp16 bugs found through failed runs (B14, B15) were fixed
+before the comparisons were repeated. The project is closed at tag `v1.2`; the claims table below is final.
 
-The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes.
+- **Results:** [REPORT.md](REPORT.md) (section 15 is the claims table; section 14 lists the amendments). **Plan and amendments:** [EXPERIMENTS.md](EXPERIMENTS.md). **Decisions:** [PROJECT_LOG.md](PROJECT_LOG.md).
+- **CPU tests** (Windows `cmd.exe`, after the set-up under "Run the tests"): `.venv\Scripts\python.exe -m pytest` (about 6 minutes; GPU tests skip without CUDA and Triton).
+- **Regenerate every results table** from the raw run outputs in `results/` and compare with the committed ones: `.venv\Scripts\python.exe scripts\make_all_tables.py` (exit code 0 if all are unchanged; CI runs it on every push).
+- **GPU:** the Triton kernels need a CUDA GPU and Triton. They were tested on Kaggle Tesla T4s only (sm_75, Triton 3.6.0, torch 2.11.0+cu130); other GPUs and Triton versions are untested. fp16 with loss scaling, no bf16.
+
+The model code does not use `mamba_ssm`, `causal-conv1d` or Hugging Face model classes. MIT licence ([LICENSE](LICENSE)).
 
 ## Results by claim (one screen; details in REPORT.md section 15)
 
@@ -23,12 +27,12 @@ Criteria were fixed in EXPERIMENTS.md before the runs; every change is a dated a
 | C3 Which of delta, B, C matter | not resolved | induction heads at L=256 is at the ceiling for every variant |
 | C4 The convolution | not resolved | 0.930 / 0.487 / 0.916 against 1.000; interval includes 0 |
 | C5 Exact ZOH changes nothing | uninformative | both at the ceiling |
-| C6 MQAR capacity | **no reading** | our original MQAR-style format was not learnable by either model; in the Zoology query format both learn 4 pairs (Mamba 0.999 / 0.995 / 0.990, transformer 1.000; difference -0.005 +- 0.011, not resolved) and neither learns 16 (0.000). Exploratory, not tests of C6 (REPORT sections 27, 28): at 16 pairs the transformer learns at lr 3e-3 and 3x the steps, and one Mamba run there reaches 0.985 (seed 0 only); on CPU, power-law query positions alone decide whether the format is learned. Test at fresh seeds 1 to 3, same settings (Amendment 22, REPORT section 30): rule label "against" (one Mamba seed below 0.9), paired difference +0.324 +- 2.848, not resolved; Mamba learned in 2 of 3 seeds, the transformer in 1 of 3; the seed effect dominates; no overall C6 verdict |
+| C6 Mamba's MQAR accuracy falls faster with pairs | **no reading** (no verdict across pair counts) | our original format: neither model learned it. Zoology format: 4 pairs not resolved (-0.005 +- 0.011). 16 pairs, lr 3e-3: 3 seeds (A22) not resolved (+0.324 +- 2.848). Then 11 seeds per model (A23, REPORT section 31): **resolved at 16 pairs under these settings** (Fisher p = 0.0237; Mamba learned 7 of 11, 0.636 [0.308, 0.891]; transformer 1 of 11, 0.091 [0.002, 0.413]). Not a C6 verdict: the rate was picked on one transformer pilot and seems poor for the transformer |
 | C7 Parity at small scale (TinyStories) | resolved difference, Mamba lower; parity not claimed | -0.062 +- 0.018 nats; one dataset, one size, pilot-picked learning rates |
 | C8 Per-token cost | measured once | d=256, 4 layers (REPORT.md section 5) |
 | C9 Selective delta helps length generalisation (pre-registered) | **for**, one task | +0.474 +- 0.414 at L=4096, fresh seeds 3 to 7; lower end +0.060 |
 
-What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed beyond one T4 at the benchmark's shapes; a reading of C6.
+What is not shown: anything at scale, on other GPUs or Triton versions, or with the papers' step counts; Mamba-2 speed beyond one T4 at the benchmark's shapes; a reading of C6. Runs of one configuration are not reproducible bit for bit on the T4 (REPORT section 31), so differences between seeds include run-to-run variation.
 
 ## Status
 
@@ -49,10 +53,14 @@ What is not shown: anything at scale, on other GPUs or Triton versions, or with 
 | 4i | E4 redone in the Zoology query format at 4 and 16 pairs (Amendments 17 and 18, section 26; jobs r and s, 12 runs) | all runs healthy; both models learn 4 pairs (**C6 at 4 pairs: not resolved**), neither learns 16 (not assessable): **still no C6 reading** |
 | 4j | MQAR at 16 pairs, transformer at 3 learning rates and 3x the steps, then one Mamba run (Amendment 19, section 27; job a19, seed 0; exploratory pilot, not a test of C6) | all 4 runs healthy; transformer learns 16 pairs at 3e-3 only (sequence accuracy 1.000); Mamba at 3e-3: 0.985 |
 | 4k | Which MQAR format difference matters: the three crossed, transformer only, 2 seeds, CPU, 4 pairs (Amendment 20, section 28; exploratory) | power-law query positions sufficient and necessary in both seeds (without them at most 0.565 token accuracy); the other two differences neither |
+| 4l | C6 at 16 pairs, lr 3e-3, 90,000 steps, fresh seeds 1 to 3 (Amendment 22, section 30) | all 6 runs healthy; not resolved; each run learned or stayed stuck |
+| 4m | How often each model learns 16-pair MQAR, 11 fresh seeds per model, n fixed in advance (Amendment 23, section 31) | all 22 runs healthy; **resolved under these settings** (Mamba 7 of 11, transformer 1 of 11); not a C6 verdict |
+| 4n | The MQAR format ablation with six more seeds (Amendment 25, section 33; exploratory, CPU) | the format gap reproduces in 6 of 8 seeds, power-law positions sufficient and necessary in all six; seeds 4 and 7 are exceptions |
 | 5 | Mamba-2 / SSD: three reference forms on CPU, tested equal. No speed claims | done (reference only) |
 | 5b | Mamba-2 / SSD Triton kernel, forward and backward, tiled for the T4 (REPORT.md section 29; jobs ssd and ssdb) | on one T4: 38 of 38 GPU tests pass after bug B22 (37 of 38 before it, under the rule set before that run); 49 of 49 planted bugs caught; faster than the PyTorch chunked form at d_state 16, slower at d_state 64 for long sequences; no model trained with it |
+| 5c | SSD kernel tile sweep on one T4 (Amendment 24, section 32) | null result: no setting faster than the default in every benchmark cell, default kept; the three 64 x 64 settings do not fit the T4's shared memory |
 
-Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 20: REPORT.md sections 21 to 28 (the amendments table is REPORT.md section 14).
+Benchmarks and smoke runs are in REPORT.md sections 2, 3 and 5. E6 has been measured once only (REPORT.md section 5); E2b is deferred. Amendments 12 to 25: REPORT.md sections 21 to 33 (the amendments table is REPORT.md section 14).
 
 ## E1 and E2a results (3 seeds per cell, fp16, one Kaggle T4 session each; Mamba from the repeat with the B14 fix, transformer from Job I)
 
@@ -97,15 +105,19 @@ A finer, symmetric grid around both picks (Amendment 12, REPORT.md section 21) c
 Beyond the training length, the model without selective delta scored lower than the default at L=4096 (0.268 / 0.332 / 0.131 against 0.658 / 1.000 / 0.994), and so did the all-fixed model, while dropping selective B or C did not lower the mean.
 The no-delta observation was then pre-registered as **C9 (Amendment 14): default against no-delta at L=4096, on fresh seeds 3 to 7** (the seeds above do not count). **Result: "for"**: default minus no-delta **+0.474 +- 0.414** (95% t-interval, +0.060 to +0.889; default higher in 5 of 5 seeds), all 10 runs healthy (REPORT.md section 23). The lower end is close to 0 and the default itself varies a lot between seeds (0.34 to 1.00). The secondary lengths (1024, 16384) point the same way but are not resolved. Scope: one task, training length 256, lr 1e-3, d=64; no-delta also has 3% fewer parameters.
 
-## Future work (none of it run; as of 2026-12-25)
+## Not done / future work (none of it run; the project closed at v1.2)
 
-- **C6 at 16 pairs with enough seeds to estimate how often each model learns:** Amendment 22's 3 seeds were dominated by the seed (REPORT section 30); Amendment 23 (11 seeds per model, pushed before its runs) is running, no results yet. C6 at 64 pairs: not run; a 90,000-step run there would take about 2,900 s (Mamba) and 2,800 s (transformer) on one T4 (an estimate from a 200-step timing, EXPERIMENTS.md Amendment 23).
-- **Why power-law query positions make the Zoology format learnable** (Amendment 20, CPU, transformer, 4 pairs). Whether the same holds for Mamba, and at 16 pairs.
+- **C6 overall:** a verdict needs accuracy at several pair counts under one setup in which both models learn; there is none. At 16 pairs only the success-rate comparison at one learning rate exists (Amendment 23).
+- **C6 at 64 pairs:** not run (the budget rule stopped it in Amendment 22). A 90,000-step run would take about 2,900 s (Mamba) and 2,800 s (transformer) on one T4 alone (an estimate from a 200-step timing, REPORT section 31).
+- **A transformer learning-rate sweep for MQAR** (and one for Mamba): every 16-pair run used lr 3e-3, picked on one transformer pilot run; the transformer's 1 of 11 suggests it does not suit the transformer.
+- **Why power-law query positions make the Zoology format learnable** (Amendments 20 and 25: CPU, transformer, 4 pairs; two seeds of eight are exceptions), and whether that holds for Mamba and at 16 pairs.
 - **C3 to C5** need a task below the ceiling: every variant reached 1.000 on induction heads.
 - **Length extrapolation (C1):** why Mamba extrapolates less than the paper reports is untested beyond step count (Amendment 15).
-- **SSD kernel:** a tile sweep ran under Amendment 24 (results not yet in this README); other GPUs and Triton versions; use in a model.
-- **Kernel launch setting:** tuned for the scan alone at two shapes on one T4; its effect on a training step is not measured.
-- Larger models and the papers' step counts.
+- **E2b** (Selective Copying at L=4096) and **E6** beyond its one measurement.
+- **Run-to-run non-determinism on the T4:** its source is not identified.
+- **SSD kernel:** per-shape tile choices (one default was kept, Amendment 24); other GPUs and Triton versions; use in a model.
+- **Kernel launch setting:** tuned for the scan alone at two shapes on one T4; its effect on a training step and on other GPUs is not measured. The cause of the Job I E2a failures is not diagnosed.
+- **Larger models** and the papers' step counts.
 
 ## Layout
 
@@ -127,11 +139,12 @@ mamba/
   block.py      RMSNorm, Mamba block, residual wrapper, per-layer recurrent state
   model.py      MambaLM: full-sequence forward() and one-token step()
   utils.py      seeding, RunLogger (JSONL + CSV, optional W&B)
-tests/          CPU tests run in about 30 s; tests marked `gpu` need CUDA and Triton and are skipped otherwise
+tests/          CPU tests run in about 6 minutes; tests marked `gpu` need CUDA and Triton and are skipped otherwise
 scripts/        benchmarks, statistics, CPU smoke runs
 results/        raw outputs of the Kaggle T4 runs that the numbers in REPORT.md come from
 kaggle/         builds private Kaggle jobs (one code file with the package embedded)
-REPORT.md       the maths, and later the experiments
+REPORT.md       the maths, the verification and the experiments
+EXPERIMENTS.md  the frozen run plan and its dated amendments
 PROJECT_LOG.md  decisions, results and open questions
 ```
 

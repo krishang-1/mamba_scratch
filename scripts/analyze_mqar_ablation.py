@@ -1,6 +1,6 @@
 """Amendment 20: the reading of the factorial MQAR format ablation (CPU, tiny scale, transformer only; exploratory).
 
-    .venv\\Scripts\\python.exe scripts\\analyze_mqar_ablation.py RUN_DIR OUT_PREFIX         (writes OUT_PREFIX.json and OUT_PREFIX.md)
+    .venv\\Scripts\\python.exe scripts\\analyze_mqar_ablation.py RUN_DIR [RUN_DIR ...] OUT_PREFIX   (writes OUT_PREFIX.json and OUT_PREFIX.md)
 
 RUN_DIR holds scripts/mqar_ablation.py's <cell>_s<seed>.json files. Learned = query token accuracy >= 0.9 (the rule of scripts/mqar_format_check.py).
 Per factor F (fixed before the runs):
@@ -66,8 +66,13 @@ def table(recs):
     return "\n".join(out) + "\n"
 
 
-def main(root, prefix):
-    recs = load(root)
+def main(roots, prefix):
+    """roots: one run folder or several (Amendment 25 adds seeds 2 to 7 in a second folder); a run present twice is an error."""
+    recs = [r for root in ([roots] if isinstance(roots, str) else roots) for r in load(root)]
+    ids = [(r["cell"], r["seed"]) for r in recs]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        raise SystemExit(f"runs in more than one folder: {dup}")
     res = {**analyse(recs), "runs": recs}
     pathlib.Path(prefix + ".json").write_text(json.dumps(res, indent=1))
     pathlib.Path(prefix + ".md").write_text(table(recs))
@@ -76,4 +81,4 @@ def main(root, prefix):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1:-1], sys.argv[-1])

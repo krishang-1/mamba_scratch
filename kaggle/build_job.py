@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 USER = "krishangraju"           # kaggle username, used only to form the kernel id
 # Amendment 23: each session's -t, set from the quota left before its push (operational; the total cap of 7.0 h is the driver's budget rule).
 # Sessions before the 00:00 UTC reset also stop at 23:30 UTC.
-A23_T = {1: 11000, 2: 32400, 3: 21600, 4: 21600}
+A23_T = {1: 11000, 2: 14400, 3: 21600, 4: 21600}
 A23_DEADLINE = {1: "2026-12-25T23:30:00", 2: None, 3: None, 4: None}
 JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "b": ("job_b.py", "mamba-scratch-job-b", 25 * 60 + 300),
