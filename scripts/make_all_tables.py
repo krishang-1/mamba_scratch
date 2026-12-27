@@ -61,6 +61,18 @@ def regenerate(out_dir, results=RESULTS):
     run(s / "analyze_mqar_ablation.py", results / "cpu_mqar_ablation_runs", out / "cpu_mqar_ablation")
     (out / "cpu_mqar_ablation.json").replace(out / "cpu_mqar_ablation_analysis.json")
     (out / "cpu_mqar_ablation.md").replace(out / "cpu_mqar_ablation_tables.md")
+    run(s / "analyze_a23.py", results / "e4z_a23_runs", results / "e4z_a23_record.json", 11, out / "e4z_a23")   # Amendment 23 (REPORT 31)
+    (out / "e4z_a23.json").replace(out / "e4z_a23_analysis.json")
+    (out / "e4z_a23.md").replace(out / "e4z_a23_tables.md")
+    run(s / "analyze_mqar_ablation.py", results / "cpu_mqar_ablation_runs", results / "cpu_mqar_ablation_a25_runs", out / "cpu_mqar_ablation_a25")   # Amendment 25: seeds 0 to 7
+    (out / "cpu_mqar_ablation_a25.json").replace(out / "cpu_mqar_ablation_a25_analysis.json")
+    (out / "cpu_mqar_ablation_a25.md").replace(out / "cpu_mqar_ablation_a25_tables.md")
+    run(s / "analyze_mqar_ablation.py", results / "cpu_mqar_ablation_a25_runs", out / "cpu_mqar_ablation_a25_s2to7")   # the same over the new seeds only (25b)
+    (out / "cpu_mqar_ablation_a25_s2to7.json").replace(out / "cpu_mqar_ablation_a25_s2to7_analysis.json")
+    (out / "cpu_mqar_ablation_a25_s2to7.md").replace(out / "cpu_mqar_ablation_a25_s2to7_tables.md")
+    run(s / "analyze_ssd_tiles.py", results / "ssd_tiles_t4", out / "ssd_tiles")                                 # Amendment 24 (REPORT 32)
+    (out / "ssd_tiles.json").replace(out / "ssd_tiles_analysis.json")
+    (out / "ssd_tiles.md").replace(out / "ssd_tiles_tables.md")
     t, o = results / "ssd_kernel_t4", out / "ssd_kernel_t4"                 # the SSD kernel's T4 runs (REPORT section 29)
     o.mkdir(exist_ok=True)
     for r in ("1", "2", "4"):
@@ -74,6 +86,8 @@ def regenerate(out_dir, results=RESULTS):
 
 
 NAMES = ["e4z_a22_analysis.json", "e4z_a22_tables.md", "e1_e2a_analysis.json", "e1_e2a_tables.md", "e1_e2a_rerun_analysis.json", "e1_e2a_rerun_tables.md", "e3_optionA_analysis.json", "e4_analysis.json", "e5_analysis.json", "e5_pilot_pick.json", "e5_pilot_a12_pick.json", "len_eval_analysis.json", "len_eval_tables.md", "mqar_pilot_a13_analysis.json", "mqar_pilot_a13_tables.md", "c9_analysis.json", "c9_tables.md", "e1_long_a15_analysis.json", "e1_long_a15_tables.md", "e4z_a17_analysis.json", "e3_allfixed_analysis.json", "costs_analysis.json", "e4z_a19_analysis.json", "e4z_a19_tables.md", "cpu_mqar_ablation_analysis.json", "cpu_mqar_ablation_tables.md",
+         "e4z_a23_analysis.json", "e4z_a23_tables.md", "cpu_mqar_ablation_a25_analysis.json", "cpu_mqar_ablation_a25_tables.md",
+         "cpu_mqar_ablation_a25_s2to7_analysis.json", "cpu_mqar_ablation_a25_s2to7_tables.md", "ssd_tiles_analysis.json", "ssd_tiles_tables.md",
          "ssd_kernel_t4/ssd_kernel_run1.json", "ssd_kernel_t4/ssd_kernel_run1.md", "ssd_kernel_t4/ssd_kernel_run2.json", "ssd_kernel_t4/ssd_kernel_run2.md",
          "ssd_kernel_t4/ssd_kernel_run4.json", "ssd_kernel_t4/ssd_kernel_run4.md", "ssd_kernel_t4/bench_run2_vs_run3.md", "ssd_kernel_t4/bench_run2_vs_run4.md"]
 
