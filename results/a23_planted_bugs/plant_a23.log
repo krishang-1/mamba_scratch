@@ -1,0 +1,32 @@
+commit 4299ebb50f026661f309e21abd9081fee9640d8a dirty False python 3.13.18 cpus 4
+caught     early stop at one eval
+caught     early stop on any two evals
+caught     early stop threshold exclusive
+caught     evals after the checkpoint counted
+caught (hang, 900 s) resume restarts from step 0
+SURVIVED   chunk overshoots the step count
+caught     scored eval on the check set
+caught     check eval on the training split
+caught     wrong learning rate
+caught     deadline ignored
+caught     weight decay dropped
+caught     budget without the 1.5 factor
+caught     estimate always at K
+caught     finished runs counted for concurrency
+caught     budget boundary exclusive
+caught     earlier sessions not charged
+caught     GPUs swapped
+caught     k + 1 runs per GPU
+caught (hang, 900 s) crashed runs rerun
+caught     lost runs not resumed
+caught     queue not interleaved
+caught     deadline ignored when starting
+caught     learned threshold 0.99
+caught     early stop not counted as learned
+caught     Fisher one-sided
+caught     Clopper-Pearson at alpha, not alpha/2
+caught     unhealthy runs allowed
+caught     resolved at twice alpha
+
+planted 28 (1 equivalent); of the 27 that change behaviour, caught 27, not caught 0: []
+returncode 0 session_seconds 2162.1
