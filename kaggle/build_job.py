@@ -54,9 +54,10 @@ JOBS = {"a": ("job_a.py", "mamba-scratch-job-a", 15 * 60 + 300),
         "abl5": ("job_abl.py", "mamba-scratch-job-abl5", 12 * 3600),  # Amendment 25: seed 5, CPU only
         "abl6": ("job_abl.py", "mamba-scratch-job-abl6", 12 * 3600),  # Amendment 25: seed 6, CPU only
         "abl7": ("job_abl.py", "mamba-scratch-job-abl7", 12 * 3600),  # Amendment 25: seed 7, CPU only
-        "ssdt": ("job_ssdt.py", "mamba-scratch-job-ssdt", 2520),       # Amendment 24: SSD tile sweep, cap 0.7 GPU-h
+        "ssdt": ("job_ssdt.py", "mamba-scratch-job-ssdt", 2520),
+        "plant23": ("job_plant23.py", "mamba-scratch-job-plant23", 10800),  # CPU only: the A23 planted-bug check (closing session, block 2)       # Amendment 24: SSD tile sweep, cap 0.7 GPU-h
         **{f"a23s{i}": ("job_a23.py", f"mamba-scratch-job-a23s{i}", A23_T[i]) for i in A23_T}}       # Amendment 23 sessions (operational: -t set before each push)
-CPU_ONLY = {"abl0", "abl1", "pa23cpu", "suite"} | {f"abl{k}" for k in range(2, 8)}
+CPU_ONLY = {"abl0", "abl1", "pa23cpu", "suite", "plant23"} | {f"abl{k}" for k in range(2, 8)}
 INTERNET = {"suite"}                                                 # the suite job clones the public repository                                         # pushed without --accelerator; enable_gpu false
 
 # data files embedded in a job's payload (not code, so not under mamba/, tests/ or scripts/): arcname -> path relative to the repo root

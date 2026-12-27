@@ -1,14 +1,15 @@
 """Plant bugs in scripts/a23_run.py, scripts/run_a23.py and scripts/analyze_a23.py one at a time in scratch copies; run
 tests/test_a23_run.py, tests/test_run_a23.py and tests/test_analyze_a23.py on each, one at a time.
 
-    .venv\\Scripts\\python.exe scripts\\planted_bugs\\plant_a23.py . .venv\\Scripts\\python.exe
+    .venv\\Scripts\\python.exe scripts\\planted_bugs\\plant_a23.py . .venv\\Scripts\\python.exe [RECORD.json]
 """
-import pathlib, shutil, subprocess, sys, tempfile
+import json, pathlib, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(sys.argv[1]).resolve(); PY = str(pathlib.Path(sys.argv[2]).resolve())
 W, R, A = "scripts/a23_run.py", "scripts/run_a23.py", "scripts/analyze_a23.py"
-# Removed after the run of 2026-12-25: "chunk overshoots the step count" (stop_at=done + chunk) is equivalent: train() clips stop_at
-# to cfg.steps (mamba/train.py), so no behaviour changes.
+# Equivalent mutants: planted and run like the others, but expected to survive (they change no behaviour). "chunk overshoots the step
+# count" (stop_at=done + chunk) is equivalent because train() clips stop_at to cfg.steps (mamba/train.py); found in the run of 2026-12-25.
+EQUIVALENT = {"chunk overshoots the step count"}
 BUGS = [
  (W, "early stop at one eval", "return len(check_accs) >= STOP_TIMES and all(a >= STOP_AT for a in check_accs[-STOP_TIMES:])",
   "return len(check_accs) >= 1 and all(a >= STOP_AT for a in check_accs[-1:])"),
@@ -16,6 +17,7 @@ BUGS = [
  (W, "early stop threshold exclusive", "all(a >= STOP_AT for a in", "all(a > STOP_AT for a in"),
  (W, "evals after the checkpoint counted", 'if "eval_seq_acc" in e and e["step"] <= upto]', 'if "eval_seq_acc" in e]'),
  (W, "resume restarts from step 0", "        done = ckpt_step(d)                                          # a checkpoint", "        done = 0  # "),
+ (W, "chunk overshoots the step count", "stop_at=min(done + chunk, steps), device=device)", "stop_at=done + chunk, device=device)"),
  (W, "scored eval on the check set", 'scored = evaluate(model, lambda i: make("eval", i), SCORED_BATCHES, device, amp)',
   'scored = evaluate(model, lambda i: make("eval", i), CHECK_BATCHES, device, amp)'),
  (W, "check eval on the training split", "make = lambda split, i: zoology_mqar_batch(task, BATCH, seed, split, i)",
@@ -72,5 +74,12 @@ if __name__ == "__main__":
     for i, (f, name, old, new) in enumerate(BUGS):
         res.append(one(i, f, name, old, new, tmp))
         print(f"{res[-1][1]:10s} {name}", flush=True)
-    bad = [n for n, v in res if not v.startswith("caught")]
-    print(f"\nplanted {len(BUGS)}, caught {len(BUGS) - len(bad)}, not caught {len(bad)}: {bad}")
+    bad = [n for n, v in res if not v.startswith("caught") and n not in EQUIVALENT]
+    caught_equivalent = [n for n, v in res if v.startswith("caught") and n in EQUIVALENT]
+    real = len(BUGS) - len(EQUIVALENT)
+    print(f"\nplanted {len(BUGS)} ({len(EQUIVALENT)} equivalent); of the {real} that change behaviour, caught {real - len(bad)}, not caught {len(bad)}: {bad}")
+    if caught_equivalent:
+        print(f"equivalent mutants that a test failed on (look at them): {caught_equivalent}")
+    if len(sys.argv) > 3:                                              # optional: a json record
+        pathlib.Path(sys.argv[3]).write_text(json.dumps({"planted": len(BUGS), "equivalent": sorted(EQUIVALENT), "results": res, "not_caught": bad}, indent=1))
+    sys.exit(1 if bad else 0)
