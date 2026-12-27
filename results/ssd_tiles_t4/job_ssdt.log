@@ -1,0 +1,6 @@
+commit b43b4ea9942e22997b9f6621816669a7e9eefb90 dirty False
+GPU 0: Tesla T4 (UUID: GPU-0f36760b-2493-90d0-4c05-4e035403e105)
+GPU 1: Tesla T4 (UUID: GPU-2e194ff5-69fe-9ce5-f130-d6d1c37cd740)
+['/usr/bin/python3', '/kaggle/working/repo/scripts/sweep_ssd_tiles.py', '/kaggle/working/ssdt', '--cap-s', '2399.9753580093384']
+{"pick": null, "why": "no setting faster than the default in every cell", "candidates": [], "budget_stop": null, "elapsed_s": 791.2}
+returncode 0 session_seconds 791.4

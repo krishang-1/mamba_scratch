@@ -1,0 +1,565 @@
+{
+ "runs": {
+  "e4z_mamba_p16_lr0.003_s4": {
+   "model": "mamba",
+   "seed": 4,
+   "gpu": 0,
+   "seconds": 5616.4,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 512.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0009713147288715193,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s5": {
+   "model": "mamba",
+   "seed": 5,
+   "gpu": 0,
+   "seconds": 4870.8,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 2048.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0021468154616511967,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s6": {
+   "model": "mamba",
+   "seed": 6,
+   "gpu": 0,
+   "seconds": 5200.3,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 512.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0012403822667318026,
+    "max_fp16_tensor": "layers.1.mixer.in_proj"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s4": {
+   "model": "transformer",
+   "seed": 4,
+   "gpu": 1,
+   "seconds": 4935.3,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 64.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0013224383243771373,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s5": {
+   "model": "transformer",
+   "seed": 5,
+   "gpu": 1,
+   "seconds": 4950.1,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 512.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0016878740229604298,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s6": {
+   "model": "transformer",
+   "seed": 6,
+   "gpu": 1,
+   "seconds": 4948.5,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 128.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0012718688935026868,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s7": {
+   "model": "mamba",
+   "seed": 7,
+   "gpu": 0,
+   "seconds": 3923.3,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 512.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0008983230031753786,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s7": {
+   "model": "transformer",
+   "seed": 7,
+   "gpu": 1,
+   "seconds": 1241.2,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 2048.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0014731924767953102,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s8": {
+   "model": "transformer",
+   "seed": 8,
+   "gpu": 1,
+   "seconds": 5031.3,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 512.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0012050790791402052,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s9": {
+   "model": "transformer",
+   "seed": 9,
+   "gpu": 1,
+   "seconds": 5031.2,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 128.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0013749160356619442,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s8": {
+   "model": "mamba",
+   "seed": 8,
+   "gpu": 0,
+   "seconds": 4713.4,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 1024.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.00202086895456766,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s9": {
+   "model": "mamba",
+   "seed": 9,
+   "gpu": 0,
+   "seconds": 4079.1,
+   "sessions": [
+    0
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 1024.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0010686370297997069,
+    "max_fp16_tensor": "layers.1.mixer.conv1d"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s10": {
+   "model": "transformer",
+   "seed": 10,
+   "gpu": 1,
+   "seconds": 4899.2,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 64.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0010161593185148998,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s10": {
+   "model": "mamba",
+   "seed": 10,
+   "gpu": 0,
+   "seconds": 5430.2,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 512.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0018624816805080605,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s11": {
+   "model": "mamba",
+   "seed": 11,
+   "gpu": 0,
+   "seconds": 5407.2,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 2048.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0035474932828529556,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s12": {
+   "model": "mamba",
+   "seed": 12,
+   "gpu": 0,
+   "seconds": 1828.2,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 1024.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0019292714948705423,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s11": {
+   "model": "transformer",
+   "seed": 11,
+   "gpu": 1,
+   "seconds": 4719.8,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 128.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0017966460063507572,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s12": {
+   "model": "transformer",
+   "seed": 12,
+   "gpu": 1,
+   "seconds": 4778.7,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 128.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0016029555446995603,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s13": {
+   "model": "mamba",
+   "seed": 13,
+   "gpu": 0,
+   "seconds": 4430.1,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 256.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0012022166585246702,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_mamba_p16_lr0.003_s14": {
+   "model": "mamba",
+   "seed": 14,
+   "gpu": 0,
+   "seconds": 1495.1,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 1024.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0007594956033219345,
+    "max_fp16_tensor": "layers.1.mixer.ssm.x_proj"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s13": {
+   "model": "transformer",
+   "seed": 13,
+   "gpu": 1,
+   "seconds": 4497.6,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 1024.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0013205300439667806,
+    "max_fp16_tensor": "layers.0.mlp.w2"
+   }
+  },
+  "e4z_transformer_p16_lr0.003_s14": {
+   "model": "transformer",
+   "seed": 14,
+   "gpu": 1,
+   "seconds": 2237.0,
+   "sessions": [
+    0,
+    1
+   ],
+   "status": "done",
+   "health": {
+    "failed": false,
+    "reasons": [],
+    "min_loss_scale": 256.0,
+    "params_all_finite": true,
+    "stopped_at_step": null,
+    "headroom_flag": false,
+    "max_fp16_fraction": 0.0021200995359062043,
+    "max_fp16_tensor": "layers.1.mlp.w2"
+   }
+  }
+ },
+ "sessions": [
+  {
+   "start_epoch": 1798216391.683836,
+   "wall_s": 10561.4,
+   "started": [
+    "e4z_mamba_p16_lr0.003_s4",
+    "e4z_mamba_p16_lr0.003_s5",
+    "e4z_mamba_p16_lr0.003_s6",
+    "e4z_transformer_p16_lr0.003_s4",
+    "e4z_transformer_p16_lr0.003_s5",
+    "e4z_transformer_p16_lr0.003_s6",
+    "e4z_mamba_p16_lr0.003_s7",
+    "e4z_transformer_p16_lr0.003_s7",
+    "e4z_transformer_p16_lr0.003_s8",
+    "e4z_transformer_p16_lr0.003_s9",
+    "e4z_mamba_p16_lr0.003_s8",
+    "e4z_mamba_p16_lr0.003_s9",
+    "e4z_transformer_p16_lr0.003_s10",
+    "e4z_mamba_p16_lr0.003_s10",
+    "e4z_mamba_p16_lr0.003_s11",
+    "e4z_mamba_p16_lr0.003_s12",
+    "e4z_transformer_p16_lr0.003_s11",
+    "e4z_transformer_p16_lr0.003_s12",
+    "e4z_mamba_p16_lr0.003_s13",
+    "e4z_mamba_p16_lr0.003_s14",
+    "e4z_transformer_p16_lr0.003_s13",
+    "e4z_transformer_p16_lr0.003_s14"
+   ],
+   "cut": [
+    "e4z_mamba_p16_lr0.003_s11",
+    "e4z_mamba_p16_lr0.003_s13",
+    "e4z_mamba_p16_lr0.003_s10",
+    "e4z_mamba_p16_lr0.003_s14",
+    "e4z_mamba_p16_lr0.003_s12",
+    "e4z_transformer_p16_lr0.003_s11",
+    "e4z_transformer_p16_lr0.003_s13",
+    "e4z_transformer_p16_lr0.003_s14",
+    "e4z_transformer_p16_lr0.003_s12",
+    "e4z_transformer_p16_lr0.003_s10"
+   ],
+   "budget_stop": null,
+   "n": 11,
+   "k": 3,
+   "estimates_s": {
+    "mamba": {
+     "1": 2309.1,
+     "2": 3673.8,
+     "3": 5586.4
+    },
+    "transformer": {
+     "1": 2050.2,
+     "2": 3613.9,
+     "3": 5529.5
+    }
+   },
+   "cap_total_s": 25200.0,
+   "session_cap_s": 10699.967492580414,
+   "deadline_epoch": 1798227091.7
+  },
+  {
+   "start_epoch": 1798243575.3638844,
+   "wall_s": 6428.7,
+   "started": [
+    "e4z_mamba_p16_lr0.003_s10",
+    "e4z_mamba_p16_lr0.003_s11",
+    "e4z_mamba_p16_lr0.003_s12",
+    "e4z_transformer_p16_lr0.003_s10",
+    "e4z_transformer_p16_lr0.003_s11",
+    "e4z_transformer_p16_lr0.003_s12",
+    "e4z_transformer_p16_lr0.003_s13",
+    "e4z_mamba_p16_lr0.003_s13",
+    "e4z_mamba_p16_lr0.003_s14",
+    "e4z_transformer_p16_lr0.003_s14"
+   ],
+   "cut": [],
+   "budget_stop": null,
+   "n": 11,
+   "k": 3,
+   "estimates_s": {
+    "mamba": {
+     "1": 2309.1,
+     "2": 3673.8,
+     "3": 5586.4
+    },
+    "transformer": {
+     "1": 2050.2,
+     "2": 3613.9,
+     "3": 5529.5
+    }
+   },
+   "cap_total_s": 25200.0,
+   "session_cap_s": 14052.874614715576,
+   "deadline_epoch": 1798257628.2
+  }
+ ],
+ "environment": {
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu": "Tesla T4",
+  "gpu_count": 2,
+  "triton": "3.6.0",
+  "kernel_launch_n16": [
+   64,
+   16,
+   4
+  ],
+  "kernel_env": {
+   "MAMBA_KERNEL_BD": null,
+   "MAMBA_KERNEL_WARPS16": null
+  }
+ }
+}

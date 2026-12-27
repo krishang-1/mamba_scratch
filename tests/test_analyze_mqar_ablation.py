@@ -86,3 +86,17 @@ def test_runner_builds_the_task_each_cell_names(tmp_path, monkeypatch):
     assert m.cell_name((True, False, True)) == "qall_echo0_pow" and len(set(map(m.cell_name, m.CELLS))) == 8
     cfg = seen["cfg"]
     assert (cfg.steps, cfg.batch_size, cfg.lr, cfg.weight_decay, cfg.warmup_steps, cfg.eval_batches, cfg.amp) == (3000, 64, 1e-3, 0.1, 100, 16, False)
+
+
+def test_main_reads_several_folders_and_refuses_a_run_present_twice(tmp_path):
+    write(tmp_path / "a", lambda q, e, p, s: 1.0 if p else 0.35, seeds=(0, 1))
+    write(tmp_path / "b", lambda q, e, p, s: 1.0 if p else 0.35, seeds=(2, 3))
+    a.main([str(tmp_path / "a"), str(tmp_path / "b")], str(tmp_path / "out"))
+    res = json.loads((tmp_path / "out.json").read_text())
+    assert sorted({r["seed"] for r in res["runs"]}) == [0, 1, 2, 3] and res["factors"]["power_law"]["sufficient"]
+    write(tmp_path / "c", lambda q, e, p, s: 1.0, seeds=(3,))
+    try:
+        a.main([str(tmp_path / "b"), str(tmp_path / "c")], str(tmp_path / "out2"))
+        raise AssertionError("a run present twice was accepted")
+    except SystemExit as e:
+        assert "more than one folder" in str(e)

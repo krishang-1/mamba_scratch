@@ -1,0 +1,74 @@
+{
+ "commit": "864680898b2dd11fff37deb3534d470d21d30491",
+ "dirty": false,
+ "seeds": [
+  3
+ ],
+ "runs": [
+  {
+   "run": "qhalf_echo0_uni_s3",
+   "result": "done",
+   "token_acc": 0.31689453125,
+   "seq_acc": 0.0771484375,
+   "seconds": 814.7
+  },
+  {
+   "run": "qhalf_echo0_pow_s3",
+   "result": "done",
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "seconds": 821.3
+  },
+  {
+   "run": "qhalf_echo1_uni_s3",
+   "result": "done",
+   "token_acc": 0.36083984375,
+   "seq_acc": 0.11328125,
+   "seconds": 844.0
+  },
+  {
+   "run": "qhalf_echo1_pow_s3",
+   "result": "done",
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "seconds": 825.1
+  },
+  {
+   "run": "qall_echo0_uni_s3",
+   "result": "done",
+   "token_acc": 0.3359375,
+   "seq_acc": 0.0,
+   "seconds": 811.4
+  },
+  {
+   "run": "qall_echo0_pow_s3",
+   "result": "done",
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "seconds": 877.1
+  },
+  {
+   "run": "qall_echo1_uni_s3",
+   "result": "done",
+   "token_acc": 0.574951171875,
+   "seq_acc": 0.068359375,
+   "seconds": 829.2
+  },
+  {
+   "run": "qall_echo1_pow_s3",
+   "result": "done",
+   "token_acc": 1.0,
+   "seq_acc": 1.0,
+   "seconds": 906.5
+  }
+ ],
+ "environment": {
+  "torch": "2.11.0+cpu",
+  "python": "3.13.18",
+  "cpu_count": 4,
+  "processor": "x86_64",
+  "cuda_available": false,
+  "torch_config": "ATen/Parallel:\n\tat::get_num_threads() : 2\n\tat::get_num_interop_threads() : 2\nOpenMP 201511 (a.k.a. OpenMP 4.5)\n\tomp_get_max_threads() : 2\nIntel(R) oneAPI Math Kernel Library Version 2024.2-Product Build 20240605 for Intel(R) 64 architecture applications\n\tmkl_get_max_threads() : 2\nIntel(R) MKL-DNN v3.10.2 (Git Hash f1d471933dc852f956fd05389f9313c7148783d5)\nstd::thread::hardware_concurrency() : 4\nEnvironment variables:\n\tOMP_NUM_THREADS : [not set]\n\tMKL_NUM_THREADS : [not set]\nATen parallel backend: OpenMP\n"
+ },
+ "session_seconds": 6735.7
+}

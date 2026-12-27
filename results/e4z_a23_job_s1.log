@@ -1,0 +1,28 @@
+commit b542ffeca2fe8dacb6335f63add1dda22810af66 dirty False session 1
+GPU 0: Tesla T4 (UUID: GPU-737c47a4-6cd1-3dbb-84de-cf2c79f446e2)
+GPU 1: Tesla T4 (UUID: GPU-eeeb52ee-98ca-2c30-4c9c-3da264cad0ab)
+['/usr/bin/python3', '/kaggle/working/repo/scripts/run_a23.py', '/kaggle/working/e4z_a23_runs', '/kaggle/working/a23_record.json', '--n', '11', '--k', '3', '--est', '{"mamba": {"1": 2309.1, "2": 3673.8, "3": 5586.4}, "transformer": {"1": 2050.2, "2": 3613.9, "3": 5529.5}}', '--cap-total-s', '25200.0', '--session-cap-s', '10699.967492580414', '--deadline', '1798241400']
+e4z_mamba_p16_lr0.003_s5 done 4870.8 s
+e4z_transformer_p16_lr0.003_s4 done 4935.3 s
+e4z_transformer_p16_lr0.003_s6 done 4948.5 s
+e4z_transformer_p16_lr0.003_s5 done 4950.1 s
+e4z_mamba_p16_lr0.003_s6 done 5200.3 s
+e4z_mamba_p16_lr0.003_s4 done 5616.4 s
+e4z_transformer_p16_lr0.003_s7 done 1241.2 s
+e4z_mamba_p16_lr0.003_s7 done 3923.3 s
+e4z_mamba_p16_lr0.003_s9 done 4079.1 s
+e4z_mamba_p16_lr0.003_s8 done 4713.4 s
+e4z_transformer_p16_lr0.003_s9 done 5031.2 s
+e4z_transformer_p16_lr0.003_s8 done 5031.3 s
+e4z_mamba_p16_lr0.003_s11 cut 779.4 s
+e4z_mamba_p16_lr0.003_s13 cut 5.1 s
+e4z_mamba_p16_lr0.003_s10 cut 1689.4 s
+e4z_mamba_p16_lr0.003_s14 cut 4.5 s
+e4z_mamba_p16_lr0.003_s12 cut 607.6 s
+e4z_transformer_p16_lr0.003_s11 cut 539.1 s
+e4z_transformer_p16_lr0.003_s13 cut 2.9 s
+e4z_transformer_p16_lr0.003_s14 cut 2.3 s
+e4z_transformer_p16_lr0.003_s12 cut 552.4 s
+e4z_transformer_p16_lr0.003_s10 cut 4368.0 s
+SESSION DONE wall_s 10561.4 done 12 of 22 stop None
+returncode 0 session_seconds 10562.1
